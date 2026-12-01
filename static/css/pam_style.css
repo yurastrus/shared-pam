@@ -3818,3 +3818,27 @@ body.dark-theme .svp-btn:hover { background: #333; }
 .pam-flagged-body audio { width: 100%; }
 .pam-flagged-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: auto; }
 .pam-flagged-actions form { margin: 0; }
+
+/* ── Downloadable report page (pam_report.html, Beta) ── */
+.rep-lead { color: #495057; max-width: 62rem; margin: 0 auto 1rem; text-align: center; }
+.rep-badge { font-size: .7rem; vertical-align: middle; background: #ffc107; color: #212529;
+             border-radius: 4px; padding: 2px 6px; margin-left: 6px; font-weight: 600; }
+.rep-layout { display: grid; grid-template-columns: 360px 1fr; gap: 1rem; align-items: start; }
+.rep-form { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 1rem; min-width: 0; }
+.rep-form fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+.rep-form legend { font-size: 1rem; font-weight: 600; margin-bottom: .4rem; }
+.rep-form label { font-weight: normal; display: flex; gap: 6px; align-items: baseline; cursor: pointer; margin-bottom: 4px; }
+.rep-form select, .rep-form input[type=text], .rep-form input[type=date] { width: 100%; }
+.rep-sub { margin: 4px 0 8px 22px; }
+.rep-hint { font-size: .8rem; color: #6c757d; margin: 2px 0 6px; }
+.rep-results { list-style: none; padding: 0; margin: 4px 0; max-height: 220px; overflow: auto;
+               border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
+.rep-results li { padding: 4px 8px; cursor: pointer; font-size: .85rem; border-bottom: 1px solid #f1f3f5; }
+.rep-results li:hover, .rep-results li.active { background: #e7f1ff; }
+.rep-results small { color: #6c757d; display: block; }
+#rep-map { height: 560px; border-radius: 8px; border: 1px solid #dee2e6; }
+.rep-status { margin-top: .75rem; font-size: .9rem; min-height: 1.4rem; }
+.rep-progress { height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.rep-progress > div { height: 100%; width: 0; background: #198754; transition: width .4s; }
+.rep-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 900px) { .rep-layout { grid-template-columns: 1fr; } #rep-map { height: 380px; } }

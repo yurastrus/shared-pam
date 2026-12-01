@@ -1,0 +1,299 @@
+{% extends "pam_base.html" %}
+
+{% block title %}{{ _('Звіт для завантаження') }}{% endblock %}
+
+{% block pam_head_extra %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+{% endblock %}
+
+{% block pam_content %}
+<div class="page-container">
+    <h1 class="text-center">{{ _('Звіт для завантаження') }}<span class="rep-badge">Beta</span></h1>
+    <p class="rep-lead">{{ _('Зведення акустичних даних установи за рік або довільний період: зусилля, видовий склад, види Червоної книги, карти, сезонна й добова активність. Звіт формується у форматі DOCX як чернетка для подальшого редагування.') }}</p>
+
+    <div class="rep-layout">
+        <form id="rep-form" class="rep-form" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <fieldset>
+                <legend>{{ _('Установа') }}</legend>
+                <select name="institution_id" id="rep-inst">
+                    {% for inst in institutions %}
+                    <option value="{{ inst.id }}">{{ inst.name }}</option>
+                    {% endfor %}
+                </select>
+            </fieldset>
+
+            <fieldset>
+                <legend>{{ _('Період') }}</legend>
+                <label><input type="radio" name="period" value="year" checked> {{ _('Рік') }}</label>
+                <div class="rep-sub" id="rep-year-box">
+                    <select name="year" id="rep-year"><option value="{{ current_year }}">{{ current_year }}</option></select>
+                </div>
+                <label><input type="radio" name="period" value="dates"> {{ _('Довільні дати') }}</label>
+                <div class="rep-sub rep-dates" id="rep-dates-box" hidden>
+                    <input type="date" name="start_date" id="rep-start">
+                    <input type="date" name="end_date" id="rep-end">
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>{{ _('Межі території') }}</legend>
+                {% if geodata %}
+                <label><input type="radio" name="boundary_mode" value="layer" checked> {{ _('Вибрати зі списку') }}</label>
+                <div class="rep-sub" id="rep-layer-box">
+                    <select name="boundary_ref" id="rep-ref"></select>
+                    <p class="rep-hint">{{ _('Немає в списку? Знайдіть у реєстрі ПЗФ (ДЗК, менш точні межі):') }}</p>
+                    <input type="text" id="rep-dzk-q" placeholder="{{ _('Назва території') }}">
+                    <ul class="rep-results" id="rep-dzk-results" hidden></ul>
+                </div>
+                {% endif %}
+                <label><input type="radio" name="boundary_mode" value="kml" {% if not geodata %}checked{% endif %}> {{ _('Завантажити KML/KMZ') }}</label>
+                <div class="rep-sub" id="rep-kml-box" {% if geodata %}hidden{% endif %}>
+                    <input type="file" name="kml" id="rep-kml" accept=".kml,.kmz">
+                    <p class="rep-hint">{{ _('Полігон меж у координатах WGS84, до %(n)s МБ. Використовується лише для цього звіту.', n=max_kml_mb) }}</p>
+                </div>
+                <label><input type="radio" name="boundary_mode" value="none"> {{ _('Без меж (карти за локаціями)') }}</label>
+                {% if not geodata %}
+                <p class="rep-hint">{{ _('База меж територій на цьому сервері недоступна, тому список вимкнено.') }}</p>
+                {% endif %}
+            </fieldset>
+
+            <fieldset>
+                <legend>{{ _('Поріг балу класифікатора') }}</legend>
+                <input type="number" name="threshold" min="{{ threshold_min }}" max="{{ threshold_max }}"
+                       step="0.01" value="{{ threshold_default }}">
+                <p class="rep-hint">{{ _('Детекція BirdNET враховується, якщо бал не нижчий за поріг. Підтверджені верифікаторами враховуються завжди, відхилені ніколи.') }}</p>
+            </fieldset>
+
+            {% if not docx_ok %}
+            <p class="rep-hint">{{ _('На цьому сервері не встановлено пакет python-docx, тому звіт сформувати не можна.') }}</p>
+            {% endif %}
+            <button type="submit" class="btn btn-primary" id="rep-go"{% if not docx_ok %} disabled{% endif %}>{{ _('Сформувати звіт') }}</button>
+            <div class="rep-status" id="rep-status" role="status"></div>
+            <div class="rep-progress" id="rep-progress" hidden><div></div></div>
+        </form>
+
+        <div>
+            <div id="rep-map"></div>
+            <p class="rep-hint">{{ _('Прев\'ю: межі території (зелені) і реєстратори установи (сині). Карти у звіті центруються на межах.') }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+    const API = {{ url_for('pam.api_pam_report_options', lang_code=g.lang_code)|tojson }}.replace(/options$/, '');
+    const GEODATA = {{ geodata|tojson }};
+    const T = {
+        suggested: {{ _('рекомендовано')|tojson }},
+        searching: {{ _('Пошук…')|tojson }},
+        nothing: {{ _('Нічого не знайдено.')|tojson }},
+        noYears: {{ _('Для цієї установи ще немає даних.')|tojson }},
+        queued: {{ _('Звіт формується…')|tojson }},
+        done: {{ _('Готово. Завантаження почалося.')|tojson }},
+        again: {{ _('Завантажити ще раз')|tojson }},
+        failed: {{ _('Не вдалося сформувати звіт:')|tojson }},
+        needKml: {{ _('Виберіть файл KML або KMZ.')|tojson }},
+        needDates: {{ _('Вкажіть обидві дати.')|tojson }},
+        dzk: {{ _('ДЗК')|tojson }},
+    };
+    const form = document.getElementById('rep-form');
+    const inst = document.getElementById('rep-inst');
+    const yearSel = document.getElementById('rep-year');
+    const refSel = document.getElementById('rep-ref');
+    const statusEl = document.getElementById('rep-status');
+    const progress = document.getElementById('rep-progress');
+    const go = document.getElementById('rep-go');
+
+    const map = L.map('rep-map').setView([49.0, 31.0], 6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    const boundaryLayer = L.geoJSON(null, {style: {color: '#1b5e20', weight: 2, fillOpacity: 0.08}}).addTo(map);
+    const locLayer = L.layerGroup().addTo(map);
+
+    function fit() {
+        const b = boundaryLayer.getLayers().length ? boundaryLayer.getBounds() : null;
+        const pts = locLayer.getLayers().map(m => m.getLatLng());
+        if (b && b.isValid()) { map.fitBounds(b.pad(0.12)); }
+        else if (pts.length) { map.fitBounds(L.latLngBounds(pts).pad(0.12)); }
+    }
+
+    function mode() { return form.querySelector('input[name=boundary_mode]:checked').value; }
+    function period() { return form.querySelector('input[name=period]:checked').value; }
+
+    function syncBoxes() {
+        const m = mode();
+        const lb = document.getElementById('rep-layer-box');
+        if (lb) lb.hidden = m !== 'layer';
+        document.getElementById('rep-kml-box').hidden = m !== 'kml';
+        document.getElementById('rep-year-box').hidden = period() !== 'year';
+        document.getElementById('rep-dates-box').hidden = period() !== 'dates';
+    }
+
+    async function showRef(ref) {
+        boundaryLayer.clearLayers();
+        if (!ref) { fit(); return; }
+        try {
+            const r = await fetch(API + 'boundaries/preview?ref=' + encodeURIComponent(ref), {credentials: 'same-origin'});
+            if (r.ok) { boundaryLayer.addData((await r.json()).geometry); }
+        } catch (e) { /* preview only */ }
+        fit();
+    }
+
+    async function showKml() {
+        boundaryLayer.clearLayers();
+        const file = document.getElementById('rep-kml').files[0];
+        if (!file) { fit(); return; }
+        const fd = new FormData();
+        fd.append('kml', file);
+        fd.append('csrf_token', form.csrf_token.value);
+        const r = await fetch(API + 'kml-preview', {
+            method: 'POST', body: fd, credentials: 'same-origin',
+            headers: {'X-CSRFToken': form.csrf_token.value}});
+        const data = await r.json().catch(() => ({}));
+        if (r.ok) { boundaryLayer.addData(data.geometry); statusEl.textContent = ''; }
+        else { statusEl.textContent = data.error || r.statusText; }
+        fit();
+    }
+
+    function refreshBoundary() {
+        const m = mode();
+        if (m === 'layer' && refSel) return showRef(refSel.value);
+        if (m === 'kml') return showKml();
+        boundaryLayer.clearLayers(); fit();
+    }
+
+    async function loadInstitution() {
+        const id = inst.value;
+        const [opts, locs] = await Promise.all([
+            fetch(API + 'options?institution_id=' + id, {credentials: 'same-origin'}).then(r => r.json()),
+            fetch(API + 'locations?institution_id=' + id, {credentials: 'same-origin'}).then(r => r.json()),
+        ]);
+        yearSel.innerHTML = '';
+        (opts.years || []).forEach(y => yearSel.add(new Option(y, y)));
+        statusEl.textContent = (opts.years || []).length ? '' : T.noYears;
+        if (refSel) {
+            refSel.innerHTML = '';
+            (opts.groups || []).forEach(gr => {
+                const og = document.createElement('optgroup');
+                og.label = gr.label;
+                gr.items.forEach(it => {
+                    const o = new Option(it.name + (it.ref === opts.suggested ? ' (' + T.suggested + ')' : ''), it.ref);
+                    og.appendChild(o);
+                });
+                refSel.appendChild(og);
+            });
+            if (opts.suggested) { refSel.value = opts.suggested; }
+            else if (GEODATA && mode() === 'layer') {
+                // No partner park matches: the first option is a guess, so start
+                // without boundaries rather than drawing someone else's park.
+                form.querySelector('input[name=boundary_mode][value=none]').checked = true;
+                syncBoxes();
+            }
+        }
+        locLayer.clearLayers();
+        (locs.locations || []).forEach(l => L.circleMarker([l.lat, l.lon], {
+            radius: 4, color: '#0d47a1', weight: 1, fillColor: '#1565c0', fillOpacity: .8
+        }).bindTooltip(l.name).addTo(locLayer));
+        await refreshBoundary();
+    }
+
+    // DZK search
+    const q = document.getElementById('rep-dzk-q');
+    const results = document.getElementById('rep-dzk-results');
+    let timer = null;
+    if (q) q.addEventListener('input', () => {
+        clearTimeout(timer);
+        const v = q.value.trim();
+        if (v.length < 2) { results.hidden = true; return; }
+        timer = setTimeout(async () => {
+            results.hidden = false;
+            results.innerHTML = '<li>' + T.searching + '</li>';
+            const r = await fetch(API + 'boundaries/search?q=' + encodeURIComponent(v), {credentials: 'same-origin'});
+            const data = await r.json().catch(() => ({items: []}));
+            results.innerHTML = '';
+            if (!data.items.length) { results.innerHTML = '<li>' + T.nothing + '</li>'; return; }
+            data.items.forEach(it => {
+                const li = document.createElement('li');
+                li.textContent = it.name;
+                const s = document.createElement('small');
+                s.textContent = it.detail || '';
+                li.appendChild(s);
+                li.addEventListener('click', () => {
+                    let og = refSel.querySelector('optgroup[data-dzk]');
+                    if (!og) {
+                        og = document.createElement('optgroup');
+                        og.label = T.dzk; og.dataset.dzk = '1';
+                        refSel.appendChild(og);
+                    }
+                    if (!refSel.querySelector('option[value="' + it.ref + '"]')) og.appendChild(new Option(it.name, it.ref));
+                    refSel.value = it.ref;
+                    results.hidden = true;
+                    showRef(it.ref);
+                });
+                results.appendChild(li);
+            });
+        }, 300);
+    });
+
+    form.addEventListener('change', e => {
+        if (e.target.name === 'boundary_mode' || e.target.name === 'period') { syncBoxes(); }
+        if (e.target.name === 'boundary_mode' || e.target === refSel || e.target.id === 'rep-kml') { refreshBoundary(); }
+        if (e.target === inst) { loadInstitution(); }
+    });
+
+    let lastDownload = null;
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (mode() === 'kml' && !document.getElementById('rep-kml').files.length) { statusEl.textContent = T.needKml; return; }
+        if (period() === 'dates' && !(form.start_date.value && form.end_date.value)) { statusEl.textContent = T.needDates; return; }
+        go.disabled = true;
+        statusEl.textContent = T.queued;
+        progress.hidden = false;
+        progress.firstElementChild.style.width = '2%';
+        const fd = new FormData(form);
+        try {
+            const r = await fetch(API + 'start', {method: 'POST', body: fd, credentials: 'same-origin',
+                                                 headers: {'X-CSRFToken': form.csrf_token.value}});
+            const data = await r.json().catch(() => ({}));
+            if (r.status !== 202) { throw new Error(data.error || r.statusText); }
+            await poll(data.job_id);
+        } catch (err) {
+            statusEl.textContent = T.failed + ' ' + err.message;
+            progress.hidden = true;
+        } finally {
+            go.disabled = false;
+        }
+    });
+
+    async function poll(jobId) {
+        for (;;) {
+            await new Promise(res => setTimeout(res, 1500));
+            const r = await fetch(API + 'status/' + jobId, {credentials: 'same-origin'});
+            const s = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(s.error || r.statusText);
+            progress.firstElementChild.style.width = Math.max(2, s.progress || 0) + '%';
+            if (s.status === 'done') {
+                const url = API + 'download/' + jobId;
+                window.location.href = url;
+                statusEl.innerHTML = '';
+                statusEl.append(T.done + ' ');
+                const a = document.createElement('a');
+                a.href = url; a.textContent = T.again;
+                statusEl.appendChild(a);
+                return;
+            }
+            if (s.status === 'failed') throw new Error(s.message || '');
+        }
+    }
+
+    syncBoxes();
+    loadInstitution();
+})();
+</script>
+{% endblock %}
