@@ -680,11 +680,12 @@ class DocxWriter:
     def heading(self, text, level=1):
         self.doc.add_heading(text, level=level)
 
-    def para(self, text, italic=False, size=None):
+    def para(self, text, italic=False, size=None, bold=False):
         from docx.shared import Pt
         p = self.doc.add_paragraph()
         run = p.add_run(text)
         run.italic = italic
+        run.bold = bold
         if size:
             run.font.size = Pt(size)
         return p

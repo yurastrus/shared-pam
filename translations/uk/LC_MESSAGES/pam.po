@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 18:17+0200\n"
+"POT-Creation-Date: 2026-12-01 21:53+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -53,27 +53,33 @@ msgstr ""
 msgid "Немає установ, для яких можна сформувати звіт."
 msgstr ""
 
-#: app/pam/report_routes.py:198 app/pam/report_routes.py:262
+#: app/pam/report_routes.py:199 app/pam/report_routes.py:284
 #, python-format
 msgid "Файл не містить придатного полігона (%(e)s)."
 msgstr ""
 
-#: app/pam/report_routes.py:246 app/pam/templates/pam_report.html:70
+#: app/pam/report_routes.py:217 app/pam/report_routes.py:272
+msgid "Немає доступу до цієї установи."
+msgstr ""
+
+#: app/pam/report_routes.py:220 app/pam/report_routes.py:275
+msgid "Неправильний період."
+msgstr ""
+
+#: app/pam/report_routes.py:268 app/pam/templates/pam_report.html:78
 msgid ""
 "На цьому сервері не встановлено пакет python-docx, тому звіт сформувати "
 "не можна."
 msgstr ""
 
-#: app/pam/report_routes.py:250
-msgid "Немає доступу до цієї установи."
-msgstr ""
-
-#: app/pam/report_routes.py:253
-msgid "Неправильний період."
-msgstr ""
-
-#: app/pam/report_routes.py:268
+#: app/pam/report_routes.py:290
 msgid "Невідомі межі."
+msgstr ""
+
+#: app/pam/report_routes.py:300 app/pam/templates/pam_report.html:120
+msgid ""
+"За обраний період немає жодної детекції, підтвердженої верифікаторами, "
+"тож звіт з галочкою «Лише верифіковані дані» був би порожнім."
 msgstr ""
 
 #: app/pam/routes.py:302 app/pam/routes.py:341
@@ -233,6 +239,7 @@ msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:36
 #: app/pam/templates/pam_evaluation_species_detail.html:123
+#: app/pam/templates/pam_report.html:63
 msgid "Дані"
 msgstr ""
 
@@ -404,7 +411,7 @@ msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:146
 #: app/pam/templates/manage_pam_locations.html:256
-#: app/pam/templates/pam_import.html:105
+#: app/pam/templates/pam_import.html:105 app/pam/templates/pam_report.html:87
 #: app/pam/templates/pam_species_admin_edit.html:74
 msgid "Скасувати"
 msgstr ""
@@ -3476,68 +3483,110 @@ msgstr ""
 msgid "База меж територій на цьому сервері недоступна, тому список вимкнено."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:63
-msgid "Поріг балу класифікатора"
+#: app/pam/templates/pam_report.html:65
+msgid "Лише верифіковані дані"
 msgstr ""
 
 #: app/pam/templates/pam_report.html:66
+msgid ""
+"Увімкнено: у звіт ідуть лише детекції, підтверджені верифікаторами. Звіт "
+"надійний, але неповний: види, записи яких ще не перевірили, у нього не "
+"потраплять."
+msgstr ""
+
+#: app/pam/templates/pam_report.html:67
+msgid ""
+"Вимкнено: у звіт ідуть автоматичні детекції BirdNET вище порогу. Серед "
+"них багато хибних, зокрема види, яких на території бути не може. Такий "
+"звіт не можна переносити в Літопис природи чи інші документи без "
+"перевірки фахівцем."
+msgstr ""
+
+#: app/pam/templates/pam_report.html:71
+msgid "Поріг балу класифікатора"
+msgstr ""
+
+#: app/pam/templates/pam_report.html:74
 msgid ""
 "Детекція BirdNET враховується, якщо бал не нижчий за поріг. Підтверджені "
 "верифікаторами враховуються завжди, відхилені ніколи."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:72
+#: app/pam/templates/pam_report.html:80
 msgid "Сформувати звіт"
 msgstr ""
 
-#: app/pam/templates/pam_report.html:79
+#: app/pam/templates/pam_report.html:83
+msgid ""
+"Якщо зняти галочку, звіт міститиме автоматичні детекції BirdNET без "
+"перевірки. Серед них багато хибних, зокрема види, яких на території бути "
+"не може, тож такий звіт не можна переносити в Літопис природи без "
+"перевірки фахівцем."
+msgstr ""
+
+#: app/pam/templates/pam_report.html:85
+msgid "Сформувати з верифікованими"
+msgstr ""
+
+#: app/pam/templates/pam_report.html:86
+msgid "Зняти галочку і сформувати"
+msgstr ""
+
+#: app/pam/templates/pam_report.html:96
 msgid ""
 "Прев'ю: межі території (зелені) і реєстратори установи (сині). Карти у "
 "звіті центруються на межах."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:92
+#: app/pam/templates/pam_report.html:109
 msgid "рекомендовано"
 msgstr ""
 
-#: app/pam/templates/pam_report.html:93
+#: app/pam/templates/pam_report.html:110
 msgid "Пошук…"
 msgstr ""
 
-#: app/pam/templates/pam_report.html:94
+#: app/pam/templates/pam_report.html:111
 msgid "Нічого не знайдено."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:95
+#: app/pam/templates/pam_report.html:112
 msgid "Для цієї установи ще немає даних."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:96
+#: app/pam/templates/pam_report.html:113
 msgid "Звіт формується…"
 msgstr ""
 
-#: app/pam/templates/pam_report.html:97
+#: app/pam/templates/pam_report.html:114
 msgid "Готово. Завантаження почалося."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:98
+#: app/pam/templates/pam_report.html:115
 msgid "Завантажити ще раз"
 msgstr ""
 
-#: app/pam/templates/pam_report.html:99
+#: app/pam/templates/pam_report.html:116
 msgid "Не вдалося сформувати звіт:"
 msgstr ""
 
-#: app/pam/templates/pam_report.html:100
+#: app/pam/templates/pam_report.html:117
 msgid "Виберіть файл KML або KMZ."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:101
+#: app/pam/templates/pam_report.html:118
 msgid "Вкажіть обидві дати."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:102
+#: app/pam/templates/pam_report.html:119
 msgid "ДЗК"
+msgstr ""
+
+#: app/pam/templates/pam_report.html:121
+#, python-format
+msgid ""
+"Підтверджених верифікаторами детекційних діб: %(days)s, видів: "
+"%(species)s. Звіт з галочкою «Лише верифіковані дані» буде дуже неповним."
 msgstr ""
 
 #: app/pam/templates/pam_sample_upload.html:18
@@ -5724,5 +5773,12 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "можна кілька; не вибрано = усі"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Верифікаторами підтверджено лише %(days)s "
+#~ "детекційних діб (%(species)s видів). Звіт "
+#~ "з галочкою «Лише верифіковані дані» буде"
+#~ " дуже неповним."
 #~ msgstr ""
 

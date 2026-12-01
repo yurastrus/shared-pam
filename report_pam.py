@@ -9,6 +9,10 @@ rules so the numbers agree with the gap-analysis page:
   calendar day (Europe/Kyiv) with a classifier score at or above the chosen
   threshold; detections rejected by verification never count, confirmed ones
   always count;
+* ``verified_only`` (the page default) keeps only detection days confirmed by
+  verifiers: BirdNET gives many false positives, including species that
+  cannot occur on the territory, and a reader of the report may not catch
+  them;
 * effort is recorder-days (days with at least one recording) and recording
   hours;
 * species visibility follows the user's role (``required_role``), as on every
@@ -17,6 +21,7 @@ rules so the numbers agree with the gap-analysis page:
 Generic parts (boundaries, maps, DOCX, jobs) are in ``report_kit.py``.
 """
 from collections import Counter, defaultdict
+from dataclasses import replace
 from datetime import date
 
 from sqlalchemy import text
@@ -25,6 +30,9 @@ from . import gap_analysis as ga
 from . import report_kit as rk
 
 MAX_SPECIES_MAPS = 12
+# Fewer verified detection days than this: the page warns that the verified
+# report will be thin and offers to build from all detections instead.
+VERIFIED_FEW_DAYS = 20
 TOP_CHART_SPECIES = 20
 SEASON_SPECIES = 6
 DIEL_SPECIES = 6
@@ -63,6 +71,17 @@ T = {
             'Реєстраторо-доба: день, коли реєстратор зробив хоча б один запис. Тривалість записів наведено окремо в годинах.',
             'Частота: детекційні доби на 100 реєстраторо-діб, сумарно по всіх реєстраторах. Автоматичні визначення не перевірено поштучно: для рідкісних і схожих на голос видів частина детекцій може бути хибною.',
         ],
+        'rules_verified': [
+            'Детекційна доба: один вид на одному реєстраторі за одну календарну добу (київський час), якщо верифікатори підтвердили хоча б одну детекцію виду за цю добу. Кілька детекцій виду за день дають одну детекційну добу.',
+            'Автоматичні детекції класифікатора (BirdNET) без підтвердження не враховано за будь-якого балу. Тому звіт показує мінімум підтвердженого, а не повний видовий склад: якщо виду немає у звіті, це не означає, що його немає на території.',
+            'Реєстраторо-доба: день, коли реєстратор зробив хоча б один запис. Тривалість записів наведено окремо в годинах.',
+            'Частота: підтверджені детекційні доби на 100 реєстраторо-діб, сумарно по всіх реєстраторах. Вона залежить від того, скільки записів перевірено, тож придатна лише для грубого порівняння.',
+        ],
+        'mode_label': 'Відбір даних',
+        'mode_verified': 'лише підтверджені верифікаторами',
+        'mode_auto': 'автоматичні детекції, не перевірені поштучно',
+        'unverified_warn': 'Увага: звіт побудовано на автоматичних детекціях класифікатора BirdNET, більшість із яких не перевірено людиною. Серед них є хибні, зокрема види, яких на території бути не може. Не переносьте видовий склад у Літопис природи чи інші офіційні документи без перевірки фахівцем.',
+        'no_records_verified': 'За обраний період підтверджених верифікаторами детекцій немає.',
         'facts': [
             ('n_locations', 'Реєстраторів (локацій) із записами'),
             ('n_inside', 'З них у межах території'),
@@ -126,6 +145,17 @@ T = {
             'Recorder-day: a day on which the recorder made at least one recording. Recording time is given separately in hours.',
             'Rate: detection days per 100 recorder-days, summed over all recorders. Automatic identifications are not checked one by one: for rare species and look-alike songs some detections may be false.',
         ],
+        'rules_verified': [
+            'Detection day: one species at one recorder on one calendar day (Kyiv time) on which verifiers confirmed at least one detection of the species. Several detections of a species on a day make one detection day.',
+            'Automatic classifier (BirdNET) detections without confirmation are left out at any score. The report therefore shows the confirmed minimum, not the full species list: a species missing from the report may still occur on the territory.',
+            'Recorder-day: a day on which the recorder made at least one recording. Recording time is given separately in hours.',
+            'Rate: confirmed detection days per 100 recorder-days, summed over all recorders. It depends on how many recordings were checked, so use it for rough comparison only.',
+        ],
+        'mode_label': 'Data selection',
+        'mode_verified': 'confirmed by verifiers only',
+        'mode_auto': 'automatic detections, not checked one by one',
+        'unverified_warn': "Caution: this report is built on automatic BirdNET detections, most of them not checked by a person. Some are false, including species that cannot occur on the territory. Do not copy the species list into the Chronicle of Nature or other official documents without a specialist's check.",
+        'no_records_verified': 'No detections confirmed by verifiers in the selected period.',
         'facts': [
             ('n_locations', 'Recorders (locations) with recordings'),
             ('n_inside', 'of them inside the territory'),
@@ -186,15 +216,50 @@ def _inst_condition(institution_id):
             {'report_inst': int(institution_id)})
 
 
+def verified_view(data):
+    """A view of ``data`` whose detections are only the days confirmed by verifiers."""
+    detections = {}
+    for lid, per in data.confirmed.items():
+        kept = {sid: set(days) for sid, days in per.items() if days}
+        if kept:
+            detections[lid] = kept
+    return replace(data, detections=detections, threshold=None)
+
+
+def count_verified(conn, institution_id, start, end, species_condition='TRUE', species_params=None):
+    """(detection days, species) confirmed by verifiers, counted as the verified report counts them."""
+    cond, params = _inst_condition(institution_id)
+    p = dict(params, **(species_params or {}), tz=ga.LOCAL_TZ, start=start, end=end,
+             classes=list(ga.TAXON_GROUPS['all']))
+    local = "(r.datetime_start AT TIME ZONE :tz)"
+    row = conn.execute(text(f"""
+        SELECT COUNT(DISTINCT (r.location_id, {local}::date, d.species_id)),
+               COUNT(DISTINCT d.species_id)
+        FROM detection_verification_map dvm
+        JOIN detections d ON d.detection_id = dvm.detection_id
+        JOIN recordings r ON r.recording_id = d.recording_id
+        JOIN locations l ON l.location_id = r.location_id
+        JOIN species s ON s.species_id = d.species_id
+        WHERE dvm.verification_result = 1
+          AND {cond}
+          AND r.datetime_start IS NOT NULL
+          AND {local}::date BETWEEN :start AND :end
+          AND s.class = ANY(:classes)
+          AND ({species_condition})
+    """), p).fetchone()
+    return int(row[0] or 0), int(row[1] or 0)
+
+
 def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
             species_condition='TRUE', species_params=None,
-            score_sql='d.confidence', score_filter_sql='d.confidence >= :confidence'):
+            score_sql='d.confidence', score_filter_sql='d.confidence >= :confidence',
+            verified_only=False):
     """Everything the report prints, as plain Python structures."""
     cond, params = _inst_condition(institution_id)
     raw = ga.fetch_gap_data(conn, cond, params, start_date=start, end_date=end, taxon='all',
                             species_condition=species_condition, species_params=species_params,
                             score_sql=score_sql, score_filter_sql=score_filter_sql)
-    data = ga.apply_threshold(raw, threshold)
+    data = verified_view(raw) if verified_only else ga.apply_threshold(raw, threshold)
 
     species_ids = sorted(data.species)
     meta = {}
@@ -207,7 +272,11 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
             meta[sid] = {'class': cls, 'order': order_rank, 'family': family, 'redbook': rb}
 
     # Diel: location-days per species and local hour with a detection above
-    # the threshold (rejected ones out, confirmed ones in, as above).
+    # the threshold (rejected ones out, confirmed ones in, as above), or with
+    # a confirmed detection only.
+    keep_sql = ("dvm.verification_result = 1" if verified_only else
+                f"({score_filter_sql}) AND dvm.verification_result IS DISTINCT FROM 0 "
+                "OR dvm.verification_result = 1")
     p = dict(params, **(species_params or {}), tz=ga.LOCAL_TZ, start=start, end=end,
              confidence=threshold, ids=species_ids or [0])
     local = "((r.datetime_start + d.start_s * INTERVAL '1 second') AT TIME ZONE :tz)"
@@ -219,8 +288,7 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
         JOIN locations l ON l.location_id = r.location_id
         JOIN species s ON s.species_id = d.species_id
         LEFT JOIN detection_verification_map dvm ON dvm.detection_id = d.detection_id
-        WHERE (({score_filter_sql}) AND dvm.verification_result IS DISTINCT FROM 0
-               OR dvm.verification_result = 1)
+        WHERE ({keep_sql})
           AND {cond}
           AND (r.datetime_start AT TIME ZONE :tz)::date BETWEEN :start AND :end
           AND d.species_id = ANY(:ids)
@@ -232,7 +300,9 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
         if h is not None and 0 <= h < 24:
             diel[sid][h] += n
 
-    return summarize(data, meta, diel)
+    report = summarize(data, meta, diel)
+    report['verified_only'] = bool(verified_only)
+    return report
 
 
 def summarize(data, meta, diel):
@@ -470,6 +540,7 @@ def _fmt_rate(v):
 def write_docx(report, path, *, lang, institution_name, start, end, boundary=None,
                boundary_name=None, tiles=None, progress=None, threshold=ga.DEFAULT_THRESHOLD):
     """Write the DOCX for a computed ``report`` (output of ``collect``)."""
+    verified = bool(report.get('verified_only'))
     lang = 'en' if lang == 'en' else 'uk'
     t = T[lang]
     progress = progress or (lambda *a, **k: None)
@@ -479,6 +550,10 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     inside = rk.points_inside(boundary, points)
     if inside is not None:
         facts['n_inside'] = inside
+    if verified:
+        facts.pop('threshold', None)
+    fact_rows = [(label, facts[key]) for key, label in t['facts'] if key in facts]
+    fact_rows.append((t['mode_label'], t['mode_verified'] if verified else t['mode_auto']))
 
     subtitle = [institution_name, t['period'].format(start=_fmt_date(start), end=_fmt_date(end))]
     if boundary is not None:
@@ -488,15 +563,17 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
         subtitle.append(t['no_boundary'])
     w.title(t['title'], subtitle)
     w.para(t['generated'].format(date=date.today().strftime('%d.%m.%Y')), italic=True, size=9)
+    if not verified:
+        w.para(t['unverified_warn'], bold=True)
 
     w.heading(t['h_summary'])
     w.table(t['h_summary'].split('. ', 1)[-1], None,
-            [(label, facts[key]) for key, label in t['facts'] if key in facts],
+            fact_rows,
             col_widths_cm=[11, 4], font_size=10)
     if inside is not None and points and inside < len(points):
         w.para(t['outside_note'].format(n=len(points) - inside, total=len(points)))
     w.heading(t['h_rules'], level=2)
-    w.bullets([r.format(thr=threshold) for r in t['rules']])
+    w.bullets([r.format(thr=threshold) for r in t['rules_verified' if verified else 'rules']])
     progress(30)
 
     extent = rk.map_extent(boundary, points, aspect=MAP_ASPECT)
@@ -519,7 +596,7 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     w.heading(t['h_species'])
     species = report['species']
     if not species:
-        w.para(t['no_records'])
+        w.para(t['no_records_verified' if verified else 'no_records'])
     else:
         rows, n = [], 0
         cats = CLASS_ORDER + tuple(sorted({r['category'] for r in species} - set(CLASS_ORDER)))
@@ -553,7 +630,7 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
              _fmt_date(r['last']))
             for r in red
         ], col_widths_cm=[3.3, 3.5, 2.2, 1.6, 1.4, 1.2, 1.9, 1.9], font_size=8,
-            note=t['redbook_warn'])
+            note=None if verified else t['redbook_warn'])
 
     if species:
         top_maps = species[:MAX_SPECIES_MAPS]

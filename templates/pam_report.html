@@ -7,8 +7,8 @@
 {% endblock %}
 
 {% block pam_content %}
-<div class="page-container">
-    <h1 class="text-center">{{ _('Звіт для завантаження') }}<span class="rep-badge">Beta</span></h1>
+<div class="rep-page">
+    <h1>{{ _('Звіт для завантаження') }}<span class="rep-badge">Beta</span></h1>
     <p class="rep-lead">{{ _('Зведення акустичних даних установи за рік або довільний період: зусилля, видовий склад, види Червоної книги, карти, сезонна й добова активність. Звіт формується у форматі DOCX як чернетка для подальшого редагування.') }}</p>
 
     <div class="rep-layout">
@@ -60,6 +60,14 @@
             </fieldset>
 
             <fieldset>
+                <legend>{{ _('Дані') }}</legend>
+                <label><input type="checkbox" name="verified_only" value="1" id="rep-verified" checked>
+                    {{ _('Лише верифіковані дані') }}</label>
+                <p class="rep-hint">{{ _('Увімкнено: у звіт ідуть лише детекції, підтверджені верифікаторами. Звіт надійний, але неповний: види, записи яких ще не перевірили, у нього не потраплять.') }}</p>
+                <p class="rep-hint rep-hint--warn">{{ _('Вимкнено: у звіт ідуть автоматичні детекції BirdNET вище порогу. Серед них багато хибних, зокрема види, яких на території бути не може. Такий звіт не можна переносити в Літопис природи чи інші документи без перевірки фахівцем.') }}</p>
+            </fieldset>
+
+            <fieldset id="rep-threshold-box" hidden>
                 <legend>{{ _('Поріг балу класифікатора') }}</legend>
                 <input type="number" name="threshold" min="{{ threshold_min }}" max="{{ threshold_max }}"
                        step="0.01" value="{{ threshold_default }}">
@@ -70,6 +78,15 @@
             <p class="rep-hint">{{ _('На цьому сервері не встановлено пакет python-docx, тому звіт сформувати не можна.') }}</p>
             {% endif %}
             <button type="submit" class="btn btn-primary" id="rep-go"{% if not docx_ok %} disabled{% endif %}>{{ _('Сформувати звіт') }}</button>
+            <div class="rep-verify-note" id="rep-verify-note" role="alert" hidden>
+                <p id="rep-verify-text"></p>
+                <p class="rep-hint rep-hint--warn">{{ _('Якщо зняти галочку, звіт міститиме автоматичні детекції BirdNET без перевірки. Серед них багато хибних, зокрема види, яких на території бути не може, тож такий звіт не можна переносити в Літопис природи без перевірки фахівцем.') }}</p>
+                <div class="rep-verify-actions">
+                    <button type="button" class="btn btn-primary" id="rep-verify-keep">{{ _('Сформувати з верифікованими') }}</button>
+                    <button type="button" class="btn btn-outline-secondary" id="rep-verify-drop">{{ _('Зняти галочку і сформувати') }}</button>
+                    <button type="button" class="btn btn-link" id="rep-verify-cancel">{{ _('Скасувати') }}</button>
+                </div>
+            </div>
             <div class="rep-status" id="rep-status" role="status"></div>
             <div class="rep-progress" id="rep-progress" hidden><div></div></div>
         </form>
@@ -100,7 +117,10 @@
         needKml: {{ _('Виберіть файл KML або KMZ.')|tojson }},
         needDates: {{ _('Вкажіть обидві дати.')|tojson }},
         dzk: {{ _('ДЗК')|tojson }},
+        verifiedNone: {{ _('За обраний період немає жодної детекції, підтвердженої верифікаторами, тож звіт з галочкою «Лише верифіковані дані» був би порожнім.')|tojson }},
+        verifiedFew: {{ _('Підтверджених верифікаторами детекційних діб: %(days)s, видів: %(species)s. Звіт з галочкою «Лише верифіковані дані» буде дуже неповним.')|tojson }},
     };
+    const VERIFIED_FEW = {{ verified_few_days|tojson }};
     const form = document.getElementById('rep-form');
     const inst = document.getElementById('rep-inst');
     const yearSel = document.getElementById('rep-year');
@@ -133,7 +153,14 @@
         document.getElementById('rep-kml-box').hidden = m !== 'kml';
         document.getElementById('rep-year-box').hidden = period() !== 'year';
         document.getElementById('rep-dates-box').hidden = period() !== 'dates';
+        document.getElementById('rep-threshold-box').hidden = verifiedBox.checked;
     }
+
+    const verifiedBox = document.getElementById('rep-verified');
+    const note = document.getElementById('rep-verify-note');
+    const noteText = document.getElementById('rep-verify-text');
+    const keepBtn = document.getElementById('rep-verify-keep');
+    function hideNote() { note.hidden = true; }
 
     async function showRef(ref) {
         boundaryLayer.clearLayers();
@@ -242,16 +269,57 @@
     });
 
     form.addEventListener('change', e => {
-        if (e.target.name === 'boundary_mode' || e.target.name === 'period') { syncBoxes(); }
+        hideNote();
+        if (e.target.name === 'boundary_mode' || e.target.name === 'period' || e.target === verifiedBox) { syncBoxes(); }
         if (e.target.name === 'boundary_mode' || e.target === refSel || e.target.id === 'rep-kml') { refreshBoundary(); }
         if (e.target === inst) { loadInstitution(); }
     });
 
-    let lastDownload = null;
+    // With "verified only" on, ask first how much is verified: none or few
+    // means an empty or thin report, so offer to drop the tick (and say why
+    // that is risky) instead of silently building it.
+    async function verifiedCheck() {
+        const fd = new FormData(form);
+        const params = new URLSearchParams();
+        ['institution_id', 'period', 'year', 'start_date', 'end_date'].forEach(k => {
+            if (fd.get(k) !== null) params.set(k, fd.get(k));
+        });
+        const r = await fetch(API + 'verified-count?' + params, {credentials: 'same-origin'});
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) { throw new Error(data.error || r.statusText); }
+        return data;
+    }
+
     form.addEventListener('submit', async e => {
         e.preventDefault();
         if (mode() === 'kml' && !document.getElementById('rep-kml').files.length) { statusEl.textContent = T.needKml; return; }
         if (period() === 'dates' && !(form.start_date.value && form.end_date.value)) { statusEl.textContent = T.needDates; return; }
+        hideNote();
+        if (verifiedBox.checked) {
+            go.disabled = true;
+            let c;
+            try { c = await verifiedCheck(); }
+            catch (err) { statusEl.textContent = T.failed + ' ' + err.message; go.disabled = false; return; }
+            go.disabled = false;
+            if (c.days < VERIFIED_FEW) {
+                noteText.textContent = c.days === 0 ? T.verifiedNone
+                    : T.verifiedFew.replace('%(days)s', c.days).replace('%(species)s', c.species);
+                keepBtn.hidden = c.days === 0;
+                note.hidden = false;
+                statusEl.textContent = '';
+                return;
+            }
+        }
+        await build();
+    });
+
+    keepBtn.addEventListener('click', () => { hideNote(); build(); });
+    document.getElementById('rep-verify-drop').addEventListener('click', () => {
+        verifiedBox.checked = false; syncBoxes(); hideNote(); build();
+    });
+    document.getElementById('rep-verify-cancel').addEventListener('click', hideNote);
+
+    async function build() {
         go.disabled = true;
         statusEl.textContent = T.queued;
         progress.hidden = false;
@@ -269,7 +337,7 @@
         } finally {
             go.disabled = false;
         }
-    });
+    }
 
     async function poll(jobId) {
         for (;;) {

@@ -121,6 +121,7 @@ def _render_report_page(lang_code):
         max_kml_mb=rk.MAX_KML_BYTES // (1024 * 1024),
         threshold_min=ga.MIN_THRESHOLD, threshold_max=ga.MAX_THRESHOLD,
         threshold_default=ga.DEFAULT_THRESHOLD,
+        verified_few_days=report_pam.VERIFIED_FEW_DAYS,
     )
 
 
@@ -204,6 +205,27 @@ def api_pam_report_locations(lang_code):
     return _guard(_report_locations)(lang_code)
 
 
+@pam_bp.route('/<lang_code>/pam/api/report/verified-count')
+def api_pam_report_verified_count(lang_code):
+    return _guard(_verified_count)(lang_code)
+
+
+def _verified_count(lang_code):
+    """How much the verified-only report would hold, before building it."""
+    inst = _institution_or_none(request.args.get('institution_id', type=int))
+    if inst is None:
+        return jsonify({'error': _('Немає доступу до цієї установи.')}), 403
+    start, end = _period_from_form(request.args)
+    if start is None:
+        return jsonify({'error': _('Неправильний період.')}), 400
+    species_condition, species_params = _species_condition()
+    with get_pam_engine().connect() as conn:
+        days, species = report_pam.count_verified(conn, inst.id, start, end,
+                                                  species_condition, species_params)
+    return jsonify({'days': days, 'species': species,
+                    'few': days < report_pam.VERIFIED_FEW_DAYS})
+
+
 def _report_locations(lang_code):
     """Valid locations of the institution, for the preview map."""
     inst = _institution_or_none(request.args.get('institution_id', type=int))
@@ -269,13 +291,21 @@ def _report_start(lang_code):
 
     threshold = ga.clamp_threshold(form.get('threshold', ga.DEFAULT_THRESHOLD))
     species_condition, species_params = _species_condition()
+    verified_only = form.get('verified_only') == '1'
+    if verified_only:
+        with get_pam_engine().connect() as conn:
+            n_days, _n_species = report_pam.count_verified(conn, inst.id, start, end,
+                                                           species_condition, species_params)
+        if n_days == 0:
+            return jsonify({'error': _('За обраний період немає жодної детекції, підтвердженої верифікаторами, тож звіт з галочкою «Лише верифіковані дані» був би порожнім.'),
+                            'no_verified': True}), 409
     lang = 'en' if g.lang_code == 'en' else 'uk'
     store = _store()
     job_id = store.create(current_user.id, meta={'institution_id': inst.id})
     inst_name = _inst_name(inst, lang)
     inst_id = inst.id
     filename = (f"PAM_report_{rk.safe_filename(inst.code or inst.name_en or str(inst.id))}_"
-                f"{start.isoformat()}_{end.isoformat()}.docx")
+                f"{start.isoformat()}_{end.isoformat()}{'_verified' if verified_only else ''}.docx")
     store.update(job_id, filename=filename)
     app = current_app._get_current_object()
     user_agent = app.config.get('REPORT_TILE_USER_AGENT', 'biomon-report/1.0 (+https://biomon.app)')
@@ -290,7 +320,7 @@ def _report_start(lang_code):
         progress(5)
         with get_pam_engine().connect() as conn:
             report = report_pam.collect(
-                conn, inst_id, start, end, threshold=threshold,
+                conn, inst_id, start, end, threshold=threshold, verified_only=verified_only,
                 species_condition=species_condition, species_params=species_params,
                 score_sql=_confidence_value_sql(), score_filter_sql=_confidence_filter_sql())
         progress(25)
