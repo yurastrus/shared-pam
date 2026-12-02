@@ -8,6 +8,7 @@ import os
 import math
 import re
 import threading
+from collections import defaultdict
 import pandas as pd
 from .pam_upload_utils import process_zip_archive, get_upload_statistics
 from .pam_import_utils import IMPORTERS, PAMImportProcessor
@@ -5752,6 +5753,10 @@ def api_sample_plan_window(lang_code):
         if conn:
             conn.close()
 
+# Extensions the browser cutter treats as one recording in different containers.
+RECORDING_AUDIO_EXTS = ('.wav', '.flac', '.mp3')
+
+
 @pam_bp.route('/<lang_code>/api/pam/sample/recording-locations', methods=['POST'])
 @_pam_manager_required
 def api_sample_recording_locations(lang_code):
@@ -5762,6 +5767,21 @@ def api_sample_recording_locations(lang_code):
             not isinstance(name, str) or not 1 <= len(name) <= 255
             or any(char in name for char in ('/', '\\', '\x00')) for name in names):
         return jsonify({'error': 'Invalid filenames'}), 400
+
+    # The local archive may hold a recording as .flac while pam_db lists it
+    # as .wav (or the other way round), so each name is looked up in every
+    # spelling and answered under the name the browser sent. Matching stays
+    # on exact `filename` values so the index on it is still used.
+    by_stem = defaultdict(set)
+    spellings = set()
+    for name in set(names):
+        stem, ext = os.path.splitext(name)
+        if ext.lower() in RECORDING_AUDIO_EXTS:
+            by_stem[stem.lower()].add(name)
+            spellings.update(stem + e for e in ('.wav', '.WAV', '.flac', '.FLAC'))
+        else:
+            by_stem[name.lower()].add(name)
+        spellings.add(name)
 
     conn = get_pam_db_connection()
     try:
@@ -5778,23 +5798,30 @@ def api_sample_recording_locations(lang_code):
                 ) legacy
                 WHERE (strpos(r.filename, '/') > 0 OR strpos(r.filename, chr(92)) > 0)
                   AND legacy.filename = ANY(:names)
-            ), matches AS (
-                SELECT filename, min(location_id) AS location_id
+            ), stems AS (
+                SELECT lower(regexp_replace(filename, '\\.(wav|flac|mp3)$', '', 'i')) AS stem,
+                       location_id
                 FROM candidates
-                GROUP BY filename
+            ), matches AS (
+                SELECT stem, min(location_id) AS location_id
+                FROM stems
+                GROUP BY stem
                 HAVING count(DISTINCT location_id) = 1
             )
-            SELECT m.filename, l.location_id, l.lat, l.lon
+            SELECT m.stem, l.location_id, l.lat, l.lon
             FROM matches m JOIN locations l ON l.location_id = m.location_id
             WHERE (:admin OR l.location_id = ANY(:managed))
-        """), {'names': list(set(names)), 'admin': admin, 'managed': managed}).mappings()
-        return jsonify({'locations': {
-            row['filename']: {
+        """), {'names': sorted(spellings), 'admin': admin, 'managed': managed}).mappings()
+        locations = {}
+        for row in rows:
+            found = {
                 'location_id': row['location_id'],
                 'lat': float(row['lat']) if row['lat'] is not None else None,
                 'lon': float(row['lon']) if row['lon'] is not None else None,
-            } for row in rows
-        }})
+            }
+            for name in by_stem.get(row['stem'], ()):
+                locations[name] = found
+        return jsonify({'locations': locations})
     finally:
         conn.close()
 

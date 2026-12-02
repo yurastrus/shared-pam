@@ -526,6 +526,36 @@ until the existing cutter uploads the selected clips. The mode requires a
 browser that supports the local directory picker and write access to the
 archive. Unchecking the index option uses the regular folder input.
 
+### FLAC archives (since 2026-12-02)
+
+pam_db lists most recordings as `.wav`, while local archives are being
+converted to `.flac`. All three cutting paths (sample upload, local export,
+segment window) therefore match a recording by its name **without** the audio
+extension (`PamSegmentCutter.recordingKey`, `PamRecordingIndex.key`): a plan
+naming `X.wav` finds `X.flac` and vice versa. In a picked folder holding both,
+the WAV wins (it is cut without decoding). The recording-locations endpoint
+looks each name up in every spelling (`.wav/.WAV/.flac/.FLAC`, exact values,
+so the filename index is used) and groups by stem. Stems are unique per
+location in pam_db (checked 2026-12-02), so dropping the extension is safe.
+
+A clip cut from FLAC is byte-identical to the same clip cut from the WAV:
+
+* FLAC is decoded in an `OfflineAudioContext` at the file's own rate, read from
+  STREAMINFO. A normal `AudioContext` resamples to the sound card rate (48 kHz)
+  and would change sound and spectrogram. An unreadable FLAC header fails the
+  clip instead of falling back to resampling.
+* Floats follow Chromium's int16 convention (negative / 0x8000, positive /
+  0x7FFF) in both the WAV byte path and `encodeWav`, with rounding, so 16-bit
+  sources come back bit for bit. Before 2026-12-02 positive WAV samples lost
+  one LSB to truncation. Other browsers' decoders may scale differently; the
+  index mode is Chromium-only anyway.
+* At most two recordings are decoded at once (`MAX_PARALLEL_DECODES`), since a
+  decoded 60-minute file holds about 350 MB.
+* The server's WAV→FLAC encoding of uploaded clips is lossless (verified).
+
+`tests/test_pam_flac_cut_identity.py` runs the real cutter in headless Chrome
+and pins all of this against the source samples.
+
 ### Local export from the sample uploader (since 2026-11-25)
 
 The sample-upload page has a **destination** switch. "To the server" is the

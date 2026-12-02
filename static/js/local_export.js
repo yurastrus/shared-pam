@@ -28,8 +28,8 @@
         'verification_state', 'consensus', 'votes', 'positive_votes',
         'segment_start_s', 'segment_duration_s'
     ];
-    // Output of a cut is always 16-bit PCM WAV; FLAC/MP3 sources have no cheap
-    // header to read, so their size is estimated at 48 kHz mono.
+    // Output of a cut is always 16-bit PCM WAV at the source's own rate. WAV and
+    // FLAC headers give that rate; an MP3 is estimated at 48 kHz mono.
     const FALLBACK_BYTES_PER_SECOND = 48000 * 2;
 
     // Mirrors pam_segment_sampling._safe_species_dirname, so a local export and
@@ -76,7 +76,7 @@
             const file = fileFor(seg);
             const fileKey = global.PamRecordingIndex
                 ? global.PamRecordingIndex.key(seg)
-                : String(seg.recording_filename || '').toLowerCase();
+                : global.PamSegmentCutter.recordingKey(seg.recording_filename);
             let name;
             if (unit === 'files') {
                 const id = species + '\u0000' + fileKey;
@@ -103,11 +103,12 @@
     async function bytesPerSecond(file, cache) {
         if (cache.has(file)) return cache.get(file);
         let rate = FALLBACK_BYTES_PER_SECOND;
-        if (/\.wav$/i.test(file.name)) {
+        if (/\.(wav|flac)$/i.test(file.name)) {
             try {
-                const header = global.PamSegmentCutter.parseWavHeader(
-                    new DataView(await file.slice(0, 65536).arrayBuffer()));
-                if (header) rate = header.fmt.sampleRate * header.fmt.numChannels * 2;
+                const view = new DataView(await file.slice(0, 65536).arrayBuffer());
+                const wav = global.PamSegmentCutter.parseWavHeader(view);
+                const info = wav ? wav.fmt : global.PamSegmentCutter.parseFlacHeader(view);
+                if (info) rate = info.sampleRate * info.numChannels * 2;
             } catch (error) { /* keep the fallback */ }
         }
         cache.set(file, rate);

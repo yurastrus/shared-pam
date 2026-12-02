@@ -309,9 +309,9 @@
 </div>
 
 {# Browser-side WAV cutting + upload pool, shared with pam_segment_window.html. #}
-<script src="{{ url_for('pam.serve_pam_static', filename='js/segment_cutter.js', lang_code=g.lang_code) }}?v=4"></script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/recording_index.js', lang_code=g.lang_code) }}?v=4"></script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/local_export.js', lang_code=g.lang_code) }}?v=1"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/segment_cutter.js', lang_code=g.lang_code) }}?v=5"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/recording_index.js', lang_code=g.lang_code) }}?v=5"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/local_export.js', lang_code=g.lang_code) }}?v=2"></script>
 <script>
 "use strict";
 (function () {
@@ -331,7 +331,7 @@
     let gapPlan = false;
     let prefillPending = true;
     let exactPeriod = null;               // {from, to} from the species dashboard
-    let fileMap = new Map();              // basename(lower) -> File
+    let fileMap = new Map();              // recordingKey (name without extension) -> File
     let archiveRoot = null;
     let busy = false;
     let outputDir = null;                 // local export target
@@ -698,7 +698,7 @@
     function fileForPlanItem(seg) {
         return archiveRoot
             ? fileMap.get(PamRecordingIndex.key(seg))
-            : fileMap.get(String(seg.recording_filename || '').toLowerCase());
+            : fileMap.get(PamSegmentCutter.recordingKey(seg.recording_filename));
     }
 
     // ── STEP 5: run pipeline (cut → upload) with a small concurrency pool ────

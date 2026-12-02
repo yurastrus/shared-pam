@@ -21,8 +21,21 @@
 
     const AUDIO_EXT = /\.(wav|flac|mp3)$/i;
 
+    // A recording is identified by its name WITHOUT the audio extension: the
+    // database lists most recordings as .wav while the local archive has been
+    // converted to .flac. Stems are unique per location in pam_db, so the
+    // extension carries no information worth matching on.
+    function recordingKey(filename) {
+        return String(filename || '').split(/[\\/]/).at(-1).replace(AUDIO_EXT, '').toLowerCase();
+    }
+
 // ── audio cutting ────────────────────────────────────────────────────────
 // Encode Float32 (or Int16) PCM channels into a 16-bit PCM WAV Blob.
+// Floats follow Chromium's int16 convention (negative / 0x8000, positive /
+// 0x7FFF), which is how its FLAC decoder hands samples over and how the WAV
+// fast path below reads them. Scaling back the same way with rounding makes a
+// 16-bit source come back bit for bit, whichever container it was read from
+// (pinned by tests/test_pam_flac_cut_identity.py).
 function encodeWav(channels, sampleRate) {
     const numCh = channels.length;
     const numFrames = channels[0].length;
@@ -43,8 +56,9 @@ function encodeWav(channels, sampleRate) {
     let off = 44;
     for (let i = 0; i < numFrames; i++) {
         for (let c = 0; c < numCh; c++) {
-            let s = Math.max(-1, Math.min(1, channels[c][i]));
-            view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            const f = channels[c][i];
+            const s = Math.round(f < 0 ? f * 0x8000 : f * 0x7FFF);
+            view.setInt16(off, s > 0x7FFF ? 0x7FFF : (s < -0x8000 ? -0x8000 : s), true);
             off += 2;
         }
     }
@@ -103,23 +117,95 @@ async function cutWavByBytes(file, startSec, durSec) {
         for (let c = 0; c < fmt.numChannels; c++) {
             const o = (i * fmt.numChannels + c) * (bps / 8);
             let v = 0;
-            if (bps === 16) v = dv.getInt16(o, true) / 0x8000;
-            else if (bps === 8) v = (dv.getUint8(o) - 128) / 128;
-            else if (bps === 24) { const b0 = dv.getUint8(o), b1 = dv.getUint8(o+1), b2 = dv.getUint8(o+2); let x = (b2 << 16) | (b1 << 8) | b0; if (x & 0x800000) x -= 0x1000000; v = x / 0x800000; }
-            else if (bps === 32) v = dv.getInt32(o, true) / 0x80000000;
+            // Same asymmetric scaling as the decoder path (see encodeWav).
+            if (bps === 16) { const x = dv.getInt16(o, true); v = x < 0 ? x / 0x8000 : x / 0x7FFF; }
+            else if (bps === 8) { const x = dv.getUint8(o) - 128; v = x < 0 ? x / 128 : x / 127; }
+            else if (bps === 24) { const b0 = dv.getUint8(o), b1 = dv.getUint8(o+1), b2 = dv.getUint8(o+2); let x = (b2 << 16) | (b1 << 8) | b0; if (x & 0x800000) x -= 0x1000000; v = x < 0 ? x / 0x800000 : x / 0x7FFFFF; }
+            else if (bps === 32) { const x = dv.getInt32(o, true); v = x < 0 ? x / 0x80000000 : x / 0x7FFFFFFF; }
             channels[c][i] = v;
         }
     }
     return encodeWav(channels, fmt.sampleRate);
 }
 
+// FLAC STREAMINFO (always the first metadata block): sample rate, channels,
+// bits per sample. Skips a leading ID3v2 tag. Returns null if not FLAC.
+function parseFlacHeader(dv) {
+    let off = 0;
+    if (dv.byteLength >= 10 && dv.getUint8(0) === 0x49 && dv.getUint8(1) === 0x44 && dv.getUint8(2) === 0x33) {
+        const size = (dv.getUint8(6) << 21) | (dv.getUint8(7) << 14) | (dv.getUint8(8) << 7) | dv.getUint8(9);
+        off = 10 + size;
+    }
+    if (off + 42 > dv.byteLength || dv.getUint32(off, false) !== 0x664C6143 /*fLaC*/) return null;
+    if ((dv.getUint8(off + 4) & 0x7F) !== 0) return null;          // not STREAMINFO
+    const p = off + 8 + 10;                                        // after block sizes
+    const b0 = dv.getUint8(p), b1 = dv.getUint8(p + 1), b2 = dv.getUint8(p + 2), b3 = dv.getUint8(p + 3);
+    return {
+        sampleRate: (b0 << 12) | (b1 << 4) | (b2 >> 4),
+        numChannels: ((b2 >> 1) & 0x07) + 1,
+        bitsPerSample: (((b2 & 0x01) << 4) | (b3 >> 4)) + 1,
+    };
+}
+
+// The sample rate the file was recorded at, read from its own header.
+function nativeSampleRate(buf) {
+    const dv = new DataView(buf, 0, Math.min(buf.byteLength, 65536));
+    const flac = parseFlacHeader(dv);
+    if (flac) return flac.sampleRate;
+    const wav = parseWavHeader(dv);
+    return wav ? wav.fmt.sampleRate : null;
+}
+
+// A whole decoded recording is large (5 min at 24 kHz ≈ 30 MB, 60 min ≈ 350 MB),
+// so at most two are held at once whatever the caller's concurrency.
+const MAX_PARALLEL_DECODES = 2;
+let _decoding = 0;
+const _decodeQueue = [];
+async function withDecodeSlot(task) {
+    if (_decoding >= MAX_PARALLEL_DECODES) await new Promise(resolve => _decodeQueue.push(resolve));
+    _decoding++;
+    try {
+        return await task();
+    } finally {
+        _decoding--;
+        const next = _decodeQueue.shift();
+        if (next) next();
+    }
+}
+
 // Fallback for FLAC/MP3 (or non-PCM WAV): decode the whole file, then slice.
-// Heavier on memory — used only when the byte-slice path can't apply.
+// Decoding happens in an OfflineAudioContext running at the file's OWN rate:
+// a regular AudioContext resamples to the sound card rate (usually 48 kHz),
+// which would make a clip cut from FLAC differ from the same clip cut from
+// the WAV. At the native rate a lossless FLAC yields exactly the WAV samples.
 let _audioCtx = null;
-async function cutByDecode(file, startSec, durSec) {
+async function decodeNative(buf, name) {
+    const rate = nativeSampleRate(buf);
+    if (rate && typeof OfflineAudioContext === 'function') {
+        try {
+            return await new OfflineAudioContext(1, 1, rate).decodeAudioData(buf);
+        } catch (error) {
+            // Rate outside what the browser allows: no lossless option left.
+            if (error.name !== 'NotSupportedError') throw error;
+        }
+    }
+    const magic = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
+    if (magic === 'fLaC' || /\.flac$/i.test(name || '')) {
+        // Never cut a FLAC through the resampling path: the clip would not
+        // match what the same recording gives as WAV.
+        throw new Error('Unreadable FLAC header');
+    }
     if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return _audioCtx.decodeAudioData(buf);    // mp3 / odd wav
+}
+
+async function cutByDecode(file, startSec, durSec) {
+    return withDecodeSlot(() => cutDecoded(file, startSec, durSec));
+}
+
+async function cutDecoded(file, startSec, durSec) {
     const buf = await file.arrayBuffer();
-    const audio = await _audioCtx.decodeAudioData(buf);
+    const audio = await decodeNative(buf, file.name);
     const sr = audio.sampleRate;
     let startFrame = Math.max(0, Math.floor(startSec * sr));
     if (startFrame >= audio.length) return null;
@@ -151,7 +237,7 @@ async function cutByDecode(file, startSec, durSec) {
     async function uploadOne(seg, opts) {
         const file = opts.fileForSegment
             ? opts.fileForSegment(seg)
-            : opts.fileMap.get((seg.recording_filename || '').toLowerCase());
+            : opts.fileMap.get(recordingKey(seg.recording_filename));
         if (!file) return { status: 'nofile' };
         try {
             const blob = await cut(file, seg, opts.duration, opts.shift);
@@ -210,22 +296,28 @@ async function cutByDecode(file, startSec, durSec) {
         return done;
     }
 
-    // Index a picked folder by lowercase basename, which is how a plan's
-    // `recording_filename` is matched.
+    // Index a picked folder by recordingKey (lowercase name without the audio
+    // extension), which is how a plan's `recording_filename` is matched. If
+    // both X.wav and X.flac are there, the WAV wins: it is cut without decoding.
     function indexFolder(files) {
         const map = new Map();
         for (const f of files) {
-            if (AUDIO_EXT.test(f.name)) map.set(f.name.toLowerCase(), f);
+            if (!AUDIO_EXT.test(f.name)) continue;
+            const key = recordingKey(f.name);
+            if (!map.has(key) || /\.wav$/i.test(f.name)) map.set(key, f);
         }
         return map;
     }
 
     global.PamSegmentCutter = {
         AUDIO_EXT: AUDIO_EXT,
+        recordingKey: recordingKey,
         encodeWav: encodeWav,
         parseWavHeader: parseWavHeader,
+        parseFlacHeader: parseFlacHeader,
         cutWavByBytes: cutWavByBytes,
         cutByDecode: cutByDecode,
+        nativeSampleRate: nativeSampleRate,
         cut: cut,
         uploadOne: uploadOne,
         run: run,

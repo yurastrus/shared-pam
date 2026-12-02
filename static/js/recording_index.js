@@ -48,12 +48,37 @@
             ) && validLocations(folder.locations));
     }
 
+    // Recordings are matched by name without the audio extension: pam_db
+    // mostly lists .wav while the archive holds the same recording as .flac.
     function key(segment) {
-        return segment.location_id + ':' + basename(segment.recording_filename).toLowerCase();
+        return segment.location_id + ':' + global.PamSegmentCutter.recordingKey(segment.recording_filename);
     }
 
     function basename(filename) {
         return filename.split(/[\\/]/).at(-1);
+    }
+
+    // Names to try in one folder, most likely first: the archive is mostly
+    // FLAC, then the exact name from the database, then the other spellings.
+    function candidates(filename) {
+        const name = basename(filename);
+        const stem = name.replace(global.PamSegmentCutter.AUDIO_EXT, '');
+        if (stem === name) return [name];
+        return [...new Set([stem + '.flac', name, stem + '.wav', stem + '.FLAC', stem + '.WAV'])];
+    }
+
+    // First candidate present in `dir`, or null. A name the file system
+    // rejects is rejected in every spelling, so the search stops there.
+    async function findIn(dir, filename) {
+        for (const name of candidates(filename)) {
+            try {
+                return await dir.getFileHandle(name);
+            } catch (error) {
+                if (rejectedName(error)) return null;
+                if (!absent(error)) throw error;
+            }
+        }
+        return null;
     }
 
     async function rebuild(root, lookup, missing, onProgress) {
@@ -85,12 +110,8 @@
                     recording.locationIds.some(id => !known.has(id)));
                 for (let i = 0; i < wanted.length; i += 16) {
                     await Promise.all(wanted.slice(i, i + 16).map(async ({ filename }) => {
-                        try {
-                            const handle = await dir.getFileHandle(filename);
-                            names.push(handle.name);
-                        } catch (error) {
-                            if (!absent(error) && !rejectedName(error)) throw error;
-                        }
+                        const handle = await findIn(dir, filename);
+                        if (handle) names.push(handle.name);
                     }));
                 }
                 const locations = await updateLocations(dir, saved, names, true);
@@ -105,7 +126,7 @@
                     children.push(entry);
                 } else if (global.PamSegmentCutter.AUDIO_EXT.test(entry.name)) {
                     hasAudio = true;
-                    const wanted = missing?.get(entry.name.toLowerCase());
+                    const wanted = missing?.get(global.PamSegmentCutter.recordingKey(entry.name));
                     if (!saved || wanted?.locationIds.some(id => !saved.locations.some(loc => loc.location_id === id))) {
                         names.push(entry.name);
                     }
@@ -158,27 +179,23 @@
                 let found = null;
                 const filename = basename(segment.recording_filename);
                 for (const path of byLocation.get(segment.location_id) || []) {
+                    let handle;
                     try {
-                        const dir = await directory(path);
-                        const handle = await dir.getFileHandle(filename);
-                        const file = await handle.getFile();
-                        if (found) {
-                            ambiguous++;
-                            return;
-                        }
-                        found = file;
+                        handle = await findIn(await directory(path), filename);
                     } catch (error) {
-                        if (rejectedName(error)) {
-                            missingCount++;
-                            return;
-                        }
-                        if (!absent(error)) throw error;
+                        if (!absent(error)) throw error;    // folder moved away
                     }
+                    if (!handle) continue;
+                    if (found) {
+                        ambiguous++;
+                        return;
+                    }
+                    found = await handle.getFile();
                 }
                 if (found) {
                     files.set(id, found);
                 } else {
-                    const name = filename.toLowerCase();
+                    const name = global.PamSegmentCutter.recordingKey(filename);
                     if (!missing.has(name)) missing.set(name, { filename, locationIds: [] });
                     missing.get(name).locationIds.push(segment.location_id);
                     missingCount++;

@@ -119,8 +119,8 @@
 
 {% block scripts %}
 {# The WAV cutting and the upload pool are shared with pam_sample_upload.html. #}
-<script src="{{ url_for('pam.serve_pam_static', filename='js/segment_cutter.js', lang_code=g.lang_code) }}?v=2"></script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/recording_index.js', lang_code=g.lang_code) }}?v=4"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/segment_cutter.js', lang_code=g.lang_code) }}?v=5"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/recording_index.js', lang_code=g.lang_code) }}?v=5"></script>
 <script>
 "use strict";
 (function () {
@@ -369,7 +369,7 @@
 
     $('sw-folder').addEventListener('change', function () {
         fileMap = PamSegmentCutter.indexFolder($('sw-folder').files);
-        const needed = new Set(plan.map(s => (s.recording_filename || '').toLowerCase()));
+        const needed = new Set(plan.map(s => PamSegmentCutter.recordingKey(s.recording_filename)));
         let found = 0;
         needed.forEach(n => { if (fileMap.has(n)) found++; });
         $('sw-folder-info').textContent =
