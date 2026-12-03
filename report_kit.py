@@ -646,53 +646,270 @@ def points_inside(boundary, points):
     return sum(1 for lon, lat in points if pb.covers(Point(lon, lat)))
 
 
+# ─── Systematic order ─────────────────────────────────────────────────────────
+#
+# Systematic order of species in report tables.
+#
+# The Chronicle of Nature programme (2002) asks for species lists «з дотриманням
+# останніх класифікаційних систем», i.e. class → order → family → species, not
+# alphabetical and not by count. Classes and orders follow the sequence used in
+# Ukrainian checklists; families inside an order and species inside a family are
+# alphabetical, which is an approximation of the phylogenetic sequence.
+
+CLASS_SEQUENCE = ('Mammalia', 'Aves', 'Reptilia', 'Amphibia', 'Actinopterygii', 'Insecta')
+
+ORDER_SEQUENCE = (
+    # Mammalia
+    'Erinaceomorpha', 'Soricomorpha', 'Eulipotyphla', 'Chiroptera', 'Primates', 'Lagomorpha',
+    'Rodentia', 'Carnivora', 'Perissodactyla', 'Artiodactyla',
+    # Aves (Voous-style sequence, as in the species tables)
+    'Gaviiformes', 'Podicipediformes', 'Procellariiformes', 'Pelecaniformes', 'Ciconiiformes',
+    'Phoenicopteriformes', 'Anseriformes', 'Accipitriformes', 'Falconiformes', 'Galliformes',
+    'Gruiformes', 'Charadriiformes', 'Columbiformes', 'Cuculiformes', 'Strigiformes',
+    'Caprimulgiformes', 'Apodiformes', 'Coraciiformes', 'Upupiformes', 'Upupiiformes',
+    'Bucerotiformes', 'Piciformes', 'Passeriformes',
+    # Reptilia, Amphibia
+    'Testudines', 'Squamata', 'Caudata', 'Anura',
+)
+
+
+def systematic_key(row):
+    """Sort key for a species row with optional 'class', 'order', 'family', 'latin'."""
+    def pos(seq, value):
+        return (seq.index(value), '') if value in seq else (len(seq), value or '￿')
+    return (pos(CLASS_SEQUENCE, row.get('class')), pos(ORDER_SEQUENCE, row.get('order')),
+            row.get('family') or '￿', row.get('latin') or '')
+
+
 # ─── DOCX helpers ─────────────────────────────────────────────────────────────
 
+NUMBER_RE = re.compile(r'^-?\d+(?:[.,]\d+)?$')   # numeric text: right-aligned
+
+
 class DocxWriter:
-    """Thin layer over python-docx with numbered tables and figures."""
+    """python-docx in Chronicle-of-Nature style, with numbering done by Word.
+
+    Typography follows the Chronicle volumes (``REPORT_FORMAT.md``): A4, margins
+    3/1/2/2 cm, Times New Roman 14 pt, line spacing 1.5, first-line indent 1.25 cm.
+
+    Nothing is numbered in plain text, so sections, tables and figures can be
+    moved or the report pasted into a Chronicle volume and Word renumbers them:
+
+    * headings carry a multilevel list (1., 1.1., 1.1.1.) bound to the Heading
+      styles, so the numbers are not part of the heading text;
+    * table and figure numbers are ``SEQ`` fields (the same ones Word's
+      «Insert Caption» makes); the number is written as the field's current
+      result, and F9 refreshes it after a move.
+    """
+
+    FONT = 'Times New Roman'
+    BODY_PT = 14
+    TABLE_PT = 11
+    SEQ_NAMES = {'Рис.': 'Рисунок', 'Fig.': 'Figure'}
 
     def __init__(self, table_word='Таблиця', figure_word='Рис.'):
         from docx import Document
-        from docx.shared import Cm, Pt
+        from docx.shared import Cm
         self.doc = Document()
         section = self.doc.sections[0]
         section.page_height, section.page_width = Cm(29.7), Cm(21.0)
-        for side in ('left_margin', 'right_margin'):
-            setattr(section, side, Cm(2.0))
+        section.left_margin, section.right_margin = Cm(3.0), Cm(1.0)
         section.top_margin = section.bottom_margin = Cm(2.0)
-        style = self.doc.styles['Normal']
-        style.font.name = 'Calibri'
-        style.font.size = Pt(11)
         self.table_word = table_word
         self.figure_word = figure_word
+        self.table_seq = table_word
+        self.figure_seq = self.SEQ_NAMES.get(figure_word, figure_word.rstrip('.'))
         self.n_tables = 0
         self.n_figures = 0
         self.content_width_cm = 17.0
+        self.latin_names = set()     # printed in italics wherever they occur
+        self.red_names = set()       # Red Data Book species: printed in red
+        self._name_re = None
+        self._setup_styles()
+        self._setup_heading_numbering()
 
+    # ── styles ──
+    @classmethod
+    def _set_font(cls, rpr_owner, name=None):
+        """Font on every script slot; theme fonts removed so they cannot override it."""
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+        rpr = rpr_owner.get_or_add_rPr()
+        rfonts = rpr.find(qn('w:rFonts'))
+        if rfonts is None:
+            rfonts = OxmlElement('w:rFonts')
+            rpr.insert(0, rfonts)
+        for attr in ('w:asciiTheme', 'w:hAnsiTheme', 'w:cstheme', 'w:eastAsiaTheme'):
+            rfonts.attrib.pop(qn(attr), None)
+        for attr in ('w:ascii', 'w:hAnsi', 'w:cs', 'w:eastAsia'):
+            rfonts.set(qn(attr), name or cls.FONT)
+
+    def _setup_styles(self):
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        from docx.shared import Cm, Pt, RGBColor
+        styles = self.doc.styles
+        normal = styles['Normal']
+        normal.font.size = Pt(self.BODY_PT)
+        self._set_font(normal.element)
+        pf = normal.paragraph_format
+        pf.line_spacing = 1.5
+        pf.space_before = pf.space_after = Pt(0)
+        pf.first_line_indent = Cm(1.25)
+        pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        for level in (1, 2, 3):
+            st = styles[f'Heading {level}']
+            self._set_font(st.element)
+            st.font.size = Pt(self.BODY_PT)
+            st.font.bold = True
+            st.font.italic = False
+            st.font.color.rgb = RGBColor(0, 0, 0)
+            hpf = st.paragraph_format
+            hpf.first_line_indent = Cm(0)
+            hpf.left_indent = Cm(0)
+            hpf.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            hpf.space_before = Pt(12)
+            hpf.space_after = Pt(6)
+            hpf.line_spacing = 1.0
+            hpf.keep_with_next = True
+        bullet = styles['List Bullet']
+        bullet.paragraph_format.first_line_indent = Cm(-0.63)
+        bullet.paragraph_format.left_indent = Cm(1.88)
+
+    def _setup_heading_numbering(self):
+        """Multilevel list 1. / 1.1. / 1.1.1. bound to Heading 1-3."""
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import nsdecls, qn
+        numbering = self.doc.part.numbering_part.element
+        abstract_ids = [int(a.get(qn('w:abstractNumId'))) for a in numbering.findall(qn('w:abstractNum'))]
+        num_ids = [int(n.get(qn('w:numId'))) for n in numbering.findall(qn('w:num'))]
+        abstract_id = max(abstract_ids, default=0) + 1
+        num_id = max(num_ids, default=0) + 1
+        levels = ''.join(
+            f'<w:lvl w:ilvl="{i}"><w:start w:val="1"/><w:numFmt w:val="decimal"/>'
+            f'<w:pStyle w:val="Heading{i + 1}"/><w:suff w:val="space"/>'
+            f'<w:lvlText w:val="{"".join(f"%{k + 1}." for k in range(i + 1))}"/>'
+            f'<w:lvlJc w:val="left"/><w:pPr><w:ind w:left="0" w:firstLine="0"/></w:pPr></w:lvl>'
+            for i in range(3))
+        abstract = parse_xml(f'<w:abstractNum {nsdecls("w")} w:abstractNumId="{abstract_id}">'
+                             f'<w:multiLevelType w:val="multilevel"/>{levels}</w:abstractNum>')
+        first_num = numbering.find(qn('w:num'))
+        if first_num is not None:
+            first_num.addprevious(abstract)
+        else:
+            numbering.append(abstract)
+        numbering.append(parse_xml(f'<w:num {nsdecls("w")} w:numId="{num_id}">'
+                                   f'<w:abstractNumId w:val="{abstract_id}"/></w:num>'))
+        for level in (1, 2, 3):
+            numpr = self.doc.styles[f'Heading {level}'].element.get_or_add_pPr().get_or_add_numPr()
+            numpr.get_or_add_ilvl().val = level - 1
+            numpr.get_or_add_numId().val = num_id
+
+    # ── text with Latin names in italics and Red Book names in red ──
+    def set_names(self, latin=(), red=()):
+        """Names to italicise (Latin) and to print red (Red Data Book species, any language)."""
+        self.latin_names = {n for n in latin if n}
+        self.red_names = {n for n in red if n}
+        names = sorted(self.latin_names | self.red_names, key=len, reverse=True)
+        self._name_re = (re.compile(r'(?<!\w)(' + '|'.join(re.escape(n) for n in names) + r')(?!\w)')
+                         if names else None)
+
+    def _add_text(self, p, text, bold=False, italic=False, size=None, red_ok=True):
+        from docx.shared import Pt, RGBColor
+        text = '' if text is None else str(text)
+        pieces = []
+        if self._name_re is None:
+            pieces = [(text, False, False)]
+        else:
+            pos = 0
+            for m in self._name_re.finditer(text):
+                if m.start() > pos:
+                    pieces.append((text[pos:m.start()], False, False))
+                name = m.group(0)
+                pieces.append((name, name in self.latin_names, red_ok and name in self.red_names))
+                pos = m.end()
+            if pos < len(text):
+                pieces.append((text[pos:], False, False))
+        for piece, is_latin, is_red in pieces:
+            run = p.add_run(piece)
+            run.bold = bold or None
+            run.italic = (italic or is_latin) or None
+            if size:
+                run.font.size = Pt(size)
+            if is_red:
+                run.font.color.rgb = RGBColor(0xC0, 0, 0)
+        return p
+
+    def _plain(self, p, align=None, line_spacing=None, indent=False):
+        from docx.shared import Cm
+        pf = p.paragraph_format
+        if not indent:
+            pf.first_line_indent = Cm(0)
+        if align is not None:
+            pf.alignment = align
+        if line_spacing is not None:
+            pf.line_spacing = line_spacing
+        return p
+
+    @staticmethod
+    def _mark_size(p, pt):
+        """Font size of the paragraph mark, which sets the height of an empty line."""
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+        ppr = p._p.get_or_add_pPr()
+        rpr = ppr.find(qn('w:rPr'))
+        if rpr is None:
+            rpr = OxmlElement('w:rPr')
+            ppr.append(rpr)
+        for tag in ('w:sz', 'w:szCs'):
+            el = rpr.find(qn(tag))
+            if el is None:
+                el = OxmlElement(tag)
+                rpr.append(el)
+            el.set(qn('w:val'), str(int(pt * 2)))
+
+    def _field(self, p, instr, result, bold=False):
+        """A Word field (SEQ, REF …) with its current result already shown."""
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+
+        def char(kind):
+            r = p.add_run()
+            el = OxmlElement('w:fldChar')
+            el.set(qn('w:fldCharType'), kind)
+            r._r.append(el)
+        char('begin')
+        r = p.add_run()
+        it = OxmlElement('w:instrText')
+        it.set(qn('xml:space'), 'preserve')
+        it.text = f' {instr} '
+        r._r.append(it)
+        char('separate')
+        shown = p.add_run(str(result))
+        shown.bold = bold or None
+        char('end')
+
+    # ── blocks ──
     def title(self, text, subtitle_lines=()):
         from docx.enum.text import WD_ALIGN_PARAGRAPH
-        p = self.doc.add_heading(text, level=0)
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        from docx.shared import Pt
+        p = self._plain(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 1.0)
+        p.paragraph_format.space_after = Pt(6)
+        self._add_text(p, text, bold=True, size=16)
         for line in subtitle_lines:
-            sp = self.doc.add_paragraph(line)
-            sp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            self._add_text(self._plain(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER), line)
+        self.doc.add_paragraph()
 
     def heading(self, text, level=1):
         self.doc.add_heading(text, level=level)
 
     def para(self, text, italic=False, size=None, bold=False):
-        from docx.shared import Pt
         p = self.doc.add_paragraph()
-        run = p.add_run(text)
-        run.italic = italic
-        run.bold = bold
-        if size:
-            run.font.size = Pt(size)
+        self._add_text(p, text, bold=bold, italic=italic, size=size)
         return p
 
     def bullets(self, items):
         for item in items:
-            self.doc.add_paragraph(item, style='List Bullet')
+            self._add_text(self.doc.add_paragraph(style='List Bullet'), item)
 
     def next_table_number(self):
         return self.n_tables + 1
@@ -700,32 +917,57 @@ class DocxWriter:
     def next_figure_number(self):
         return self.n_figures + 1
 
-    def table(self, caption, header, rows, col_widths_cm=None, font_size=9, note=None):
-        """Numbered table. ``header`` may be None (a two-column fact sheet, say)."""
+    def table(self, caption, header, rows, col_widths_cm=None, font_size=None, note=None,
+              group_rows=(), red_rows=(), name_cols=()):
+        """Numbered table: «Таблиця N» right-aligned, the title centred below it.
+
+        ``header`` may be None (a two-column fact sheet, say). ``group_rows``
+        are row indices printed bold (class headings); ``red_rows`` are Red
+        Data Book species, whose cells in ``name_cols`` are printed red.
+        """
         from docx.enum.table import WD_TABLE_ALIGNMENT
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
         from docx.shared import Cm, Pt
+        size = font_size or self.TABLE_PT
         self.n_tables += 1
-        cap = self.doc.add_paragraph()
-        r = cap.add_run(f'{self.table_word} {self.n_tables}. ')
-        r.bold = True
-        cap.add_run(caption)
+        num = self._plain(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.RIGHT)
+        num.paragraph_format.space_before = Pt(10)
+        num.paragraph_format.keep_with_next = True
+        num.add_run(f'{self.table_word} ')
+        self._field(num, f'SEQ {self.table_seq} \\* ARABIC', self.n_tables)
+        cap = self._plain(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 1.0)
+        cap.paragraph_format.space_after = Pt(4)
+        cap.paragraph_format.keep_with_next = True
+        self._add_text(cap, caption)
+
         ncols = len(header) if header else len(rows[0]) if rows else 1
         table = self.doc.add_table(rows=1 if header else 0, cols=ncols)
         table.style = 'Table Grid'
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
         table.autofit = False
+
+        head_size = min(size, 9) if ncols >= 6 else size
+
+        def fill(cell, value, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT, red_ok=False, pt=size):
+            p = cell.paragraphs[0]
+            for r in list(p.runs):
+                r._r.getparent().remove(r._r)
+            p = self._plain(p, align, 1.0)
+            self._mark_size(p, pt)       # empty cells must not keep the 14 pt line height
+            self._add_text(p, '' if value is None else value, bold=bold, size=pt, red_ok=red_ok)
+
         for i, h in enumerate(header or ()):
-            cell = table.rows[0].cells[i]
-            cell.text = ''
-            run = cell.paragraphs[0].add_run(str(h))
-            run.bold = True
-            run.font.size = Pt(font_size)
-        for row in rows:
+            fill(table.rows[0].cells[i], h, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, pt=head_size)
+        if header:
+            table.rows[0].repeat_table_header = True
+        group_rows, red_rows, name_cols = set(group_rows), set(red_rows), set(name_cols)
+        for ri, row in enumerate(rows):
             cells = table.add_row().cells
             for i, value in enumerate(row):
-                cells[i].text = ''
-                run = cells[i].paragraphs[0].add_run('' if value is None else str(value))
-                run.font.size = Pt(font_size)
+                numeric = (isinstance(value, (int, float)) and not isinstance(value, bool)) or                     bool(isinstance(value, str) and NUMBER_RE.match(value))
+                fill(cells[i], value, bold=ri in group_rows,
+                     align=WD_ALIGN_PARAGRAPH.RIGHT if numeric else WD_ALIGN_PARAGRAPH.LEFT,
+                     red_ok=ri in red_rows and i in name_cols)
         if col_widths_cm:
             for i, w in enumerate(col_widths_cm):
                 if i < len(table.columns) and w:
@@ -735,21 +977,28 @@ class DocxWriter:
                     if i < len(row.cells) and w:
                         row.cells[i].width = Cm(w)
         if note:
-            self.para(note, italic=True, size=8)
+            p = self._plain(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.JUSTIFY, 1.0)
+            p.paragraph_format.space_before = Pt(4)
+            self._add_text(p, note, size=size)
         self.doc.add_paragraph()
         return self.n_tables
 
     def figure(self, png, caption, width_cm=None):
+        """Picture with «Рис. N. caption» centred below it."""
         from docx.enum.text import WD_ALIGN_PARAGRAPH
-        from docx.shared import Cm
+        from docx.shared import Cm, Pt
         self.n_figures += 1
         self.doc.add_picture(png, width=Cm(width_cm or self.content_width_cm))
-        self.doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        cap = self.doc.add_paragraph()
-        cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r = cap.add_run(f'{self.figure_word} {self.n_figures}. ')
-        r.bold = True
-        cap.add_run(caption)
+        pic = self._plain(self.doc.paragraphs[-1], WD_ALIGN_PARAGRAPH.CENTER, 1.0)
+        pic.paragraph_format.space_before = Pt(8)
+        pic.paragraph_format.keep_with_next = True
+        cap = self._plain(self.doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 1.0)
+        cap.paragraph_format.space_before = Pt(4)
+        cap.paragraph_format.space_after = Pt(10)
+        cap.add_run(f'{self.figure_word} ')
+        self._field(cap, f'SEQ {self.figure_seq} \\* ARABIC', self.n_figures)
+        cap.add_run('. ')
+        self._add_text(cap, caption, red_ok=False)
         return self.n_figures
 
     def page_break(self):
