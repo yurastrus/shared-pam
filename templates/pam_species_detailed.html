@@ -384,9 +384,9 @@
         // Helper: update a Select2 element without duplicating code.
         function updateSelectOptions(element, items, currentValue) {
             element.empty();
-            // Add an empty option for the placeholder.
-            element.append(new Option('', '', false, false));
-            
+            // Multi-selects only: select2 shows the placeholder without a blank
+            // option, and a blank one that gets selected becomes an empty chip.
+
             items.forEach(item => {
                 const option = new Option(item.text, item.id, false, false);
                 element.append(option);

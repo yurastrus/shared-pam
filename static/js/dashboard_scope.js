@@ -22,7 +22,10 @@ window.pamDashboardScope = (() => {
     function refresh(select, institutions, regions = [], selection) {
         const element = select[0];
         const selected = selection || [];
-        element.replaceChildren(new Option('', ''));
+        // No blank placeholder option: this is a multi-select, where select2
+        // shows the placeholder without one, and a blank option that ends up
+        // selected turns into an empty chip.
+        element.replaceChildren();
         for (const institution of institutions) {
             element.append(new Option(institution.text, institution.id));
         }
