@@ -28,3 +28,4 @@ from . import routes
 from . import gap_routes  # noqa: E402,F401  (registers the gap analysis routes)
 from . import species_admin  # noqa: E402,F401  (admin species editor)
 from . import report_routes  # noqa: E402,F401  (downloadable DOCX report, Beta)
+from . import weights_routes  # noqa: E402,F401  (verifier weights admin page)

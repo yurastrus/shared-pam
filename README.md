@@ -698,6 +698,61 @@ A plain `pam_verifier` keeps the read-only view of what they can see.
 
 ---
 
+## Weighted closing rule for verification (since 2026-12-07)
+
+Port of the camera-trap rule (owner's request 2026-12-07). A segment is a
+BirdNET clip of ONE species, a vote is yes (1) / no (0) / don't know (2, never
+counted), so the rule weighs "yes" against "no" rather than species against
+species.
+
+- **Weight** of a vote = `confirmed / (n + k)` for (person, species): n = how
+  many times the person voted on that species in segments where the other
+  people had a clear head majority, confirmed = how many of those votes matched
+  it (`consensus.grade_votes`). k = 10: a record of 10 out of 10 weighs 0.5.
+- **Closing:** the historical majority rule (>= 2 yes/no votes, >= 2/3 one
+  way) picks the side, and that side must lead the other by >= the threshold
+  (1.49) in weighted points. Two newcomers (0.5 + 0.5) wait for a third; two
+  experienced people close. Keeping the 2/3 head condition means every reader
+  that infers a verdict from `verification_count` / `positive_verifications`
+  stays right.
+- **BirdNET is not a vote.** Its confidence is why the clip exists, and human
+  verdicts are the yardstick for BirdNET's own evaluation (circular otherwise).
+  A one-sided "AI says yes" bonus would also block rejections.
+- **Closed segments are not recomputed:** a completed / archived segment is
+  judged by the 2/3 rule alone, so a correction that keeps the majority never
+  reopens it.
+- **Authority = the pam_db trigger** `update_segment_stats` (migration 0012),
+  which every writer of votes goes through. `consensus.closing_decision` is the
+  same rule in Python (estimate, tests); `tests/test_pam_consensus_trigger.py`
+  checks they agree on a throwaway PostgreSQL (dev package `pgserver`).
+- **Fallback:** while `pam_verifier_weights` is empty, or
+  `pam_settings.consensus_mode = 'majority'`, the trigger applies the 2/3 rule
+  exactly. A stored threshold / k outside its range is ignored (code default).
+- **Weights refresh:** `verifier_weights.refresh` rebuilds the table as a whole
+  (advisory lock 72310518); after a vote, at most every 10 min per process, a
+  background refresh starts when the newest row is older than 24 h. The first
+  fill is deliberate (init script or admin button), because it switches the
+  rule on.
+- **Admin page** `/<lang>/pam/admin/verifier-weights` (`weights_routes.py`,
+  `pam_verifier_weights.html`): accuracy per person (overall, on "yes", on
+  "no"), weights per person x species, threshold and k editor with "Estimate",
+  "Recheck waiting segments" (re-fires the trigger on pending segments with
+  >= 2 yes/no votes). Linked from the PAM admin hub and the verifiers page.
+- **Display:** a pending segment with >= 2 votes leaning one way is shown as
+  provisional (`single_*`), not as consensus.
+- **UI harness without a database:** `scripts/pam_verifier_weights_ui_harness.py`
+  (port 5085, `/__login`).
+
+### Deploy
+
+1. `venv/bin/python -m scripts.init_pam_weighted_consensus` (dry run: what the
+   rule would change), then `... --apply` (tables + trigger + seeds 1.49 / 10;
+   verdicts unchanged because the weights table is still empty).
+2. Code: `shared-pam` -> pointer in biomon (myproject has no PAM).
+3. Switch on: `... --apply --fill-weights`, or the "Recalculate now" button.
+   Revert without code: `INSERT INTO pam_settings (key, value) VALUES
+   ('consensus_mode', 'majority')` (or empty the weights table).
+
 ## Integration
 
 This package is registered in biomon's `create_app()` factory as the `pam_bp` blueprint. It connects to a dedicated PostgreSQL database (`PAM_DATABASE_URL`) and uses institution-based access control inherited from the main app's `User` / `Institution` models.

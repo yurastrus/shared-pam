@@ -444,7 +444,7 @@ def _confidence_filter_sql(mode='birdnet', model_id=None, alias='d', columns=Non
 _CONSENSUS_THRESHOLD = 2.0 / 3.0  # mirrors update_segment_stats() (migration 0004)
 
 
-def _verification_display_status(consensus_result, total_votes, positive_votes):
+def _verification_display_status(consensus_result, total_votes, positive_votes, segment_status=None):
     """Map a detection's verification state to a chart display status.
 
     Precedence:
@@ -476,6 +476,15 @@ def _verification_display_status(consensus_result, total_votes, positive_votes):
         return 'consensus_rejected'
     total = total_votes or 0
     pos = positive_votes or 0
+    if total >= 2 and segment_status == 'pending':
+        # Weighted rule (migration 0012): the votes lean one way but have not
+        # reached the threshold yet, so the segment still waits. Provisional.
+        ratio = pos / total
+        if ratio >= _CONSENSUS_THRESHOLD:
+            return 'single_confirmed'
+        if ratio <= (1 - _CONSENSUS_THRESHOLD):
+            return 'single_rejected'
+        return 'unverified'
     if total >= 2:
         ratio = pos / total
         if ratio >= _CONSENSUS_THRESHOLD:
@@ -622,7 +631,8 @@ def get_filtered_detections(species_name, start_date=None, end_date=None, confid
                 {_confidence_value_sql(mode, model_id)} AS confidence,
                 dvm.verification_result,
                 seg.verification_count,
-                seg.positive_verifications
+                seg.positive_verifications,
+                seg.status AS segment_status
             FROM detections d
             JOIN species s ON d.species_id = s.species_id
             {joins}
@@ -637,7 +647,8 @@ def get_filtered_detections(species_name, start_date=None, end_date=None, confid
                 'confidence': r['confidence'],
                 'verification_result': r['verification_result'],
                 'verification_status': _verification_display_status(
-                    r['verification_result'], r['verification_count'], r['positive_verifications'])
+                    r['verification_result'], r['verification_count'], r['positive_verifications'],
+                    r['segment_status'])
             }
             for r in db_result if r['datetime_start']
         ]
@@ -782,7 +793,8 @@ def get_time_scatter_data(species_name, start_date, end_date, confidence, locati
             "l.lon",
             "dvm.verification_result",
             "seg.verification_count",
-            "seg.positive_verifications"
+            "seg.positive_verifications",
+            "seg.status AS segment_status"
         ]
 
         # 2. Optional extra fields.
@@ -819,7 +831,8 @@ def get_time_scatter_data(species_name, start_date, end_date, confidence, locati
             'confidence': r.get('confidence', None),
             'verification_result': r['verification_result'],
             'verification_status': _verification_display_status(
-                r['verification_result'], r['verification_count'], r['positive_verifications'])
+                r['verification_result'], r['verification_count'], r['positive_verifications'],
+                r['segment_status'])
             } for r in db_result if r['datetime_start']]
         
         lat, lon = (float(db_result[0]['lat']), float(db_result[0]['lon'])) if db_result else (49.0, 32.0)
@@ -1185,6 +1198,15 @@ def get_species_ranking(lang_code, start_date=None, end_date=None, confidence=0.
                        CASE
                            WHEN dvm.verification_result = 1 THEN 'consensus_confirmed'
                            WHEN dvm.verification_result = 0 THEN 'consensus_rejected'
+                           WHEN seg.verification_count >= 2 AND seg.status = 'pending' THEN
+                               -- weighted rule: leaning one way, still waiting
+                               CASE
+                                   WHEN 3 * seg.positive_verifications >= 2 * seg.verification_count
+                                       THEN 'single_confirmed'
+                                   WHEN 3 * seg.positive_verifications <= seg.verification_count
+                                       THEN 'single_rejected'
+                                   ELSE 'mixed'
+                               END
                            WHEN seg.verification_count >= 2 THEN
                                CASE
                                    WHEN 3 * seg.positive_verifications >= 2 * seg.verification_count

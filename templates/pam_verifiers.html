@@ -12,6 +12,10 @@
         <div class="page-header mb-4">
             <h1>{{ _('Всі верифікатори') }}</h1>
             <p class="lead">{{ _('Повний перелік верифікаторів та їхній внесок за ковзні періоди.') }}</p>
+            {% if current_user.is_authenticated and current_user.has_role('admin') %}
+            <p><a href="{{ url_for('pam.pam_verifier_weights_page', lang_code=g.lang_code) }}"
+                  class="btn btn-sm btn-outline-secondary">⚖️ {{ _('Точність і ваги верифікаторів') }}</a></p>
+            {% endif %}
         </div>
 
         <!-- Filters -->

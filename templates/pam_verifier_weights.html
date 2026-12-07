@@ -1,0 +1,395 @@
+{% extends "pam_base.html" %}
+
+{% block title %}{{ _('Ваги верифікаторів') }}{% endblock %}
+
+{% macro weight_cell(w, pair) -%}
+    {%- set cls = 'vw-w-top' if pair else ('vw-w-hi' if w >= 0.9 else ('vw-w-mid' if w >= 0.7 else 'vw-w-low')) -%}
+    <td class="vw-num" data-v="{{ '%.4f'|format(w) }}">
+        <div class="vw-weight">
+            <span class="vw-bar"><span class="vw-bar__fill {{ cls }}" style="width: {{ (100 * w)|round(1) }}%"></span></span>
+            <span class="vw-weight__val">{{ '%.3f'|format(w) }}</span>
+        </div>
+    </td>
+{%- endmacro %}
+
+{% macro pct_cell(p, n=None) -%}
+    <td class="vw-num" data-v="{{ p if p is not none else -1 }}">{% if p is not none %}{{ '%.1f'|format(100 * p) }}%{% if n is not none %} <span class="vw-muted">({{ n }})</span>{% endif %}{% else %}—{% endif %}</td>
+{%- endmacro %}
+
+{% block pam_content %}
+<div class="container vw-page">
+<div class="module-hub">
+
+    <div class="hub-header">
+        <h1>⚖️ {{ _('Ваги верифікаторів') }}</h1>
+        <p>{{ _('Скільки важить голос «так» чи «ні» кожної людини за кожен вид, коли сегмент закривається.') }}</p>
+        <div class="hub-actions">
+            <a href="{{ url_for('pam.pam_admin', lang_code=g.lang_code) }}"
+               class="btn btn-sm btn-outline-secondary">← {{ _('Адміністрування PAM') }}</a>
+            {% if not missing %}
+            <form method="post" action="{{ url_for('pam.pam_verifier_weights_refresh', lang_code=g.lang_code) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-info">🔄 {{ _('Перерахувати зараз') }}</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if missing %}
+        <p class="text-muted">{{ _('Таблиці ваг ще немає. Поки її немає, сегменти закриваються за старим правилом: два голоси і 2/3 в один бік.') }}</p>
+    {% else %}
+
+    {% if not people %}
+    <div class="alert alert-warning">{{ _('Ваг ще немає: натисніть «Перерахувати зараз». Поки таблиця порожня, діє старе правило 2/3.') }}</div>
+    {% elif not weighted_on %}
+    <div class="alert alert-warning">{{ _('Ваги вимкнено (pam_settings.consensus_mode = majority): діє старе правило 2/3.') }}</div>
+    {% endif %}
+
+    <div class="vw-legend">
+        <div class="vw-legend__item vw-legend__item--wide">
+            <span class="vw-legend__label">{{ _('Вага голосу') }}</span>
+            <span class="vw-legend__value">{{ _('підтверджені') }} / (n + {{ '%g'|format(k) }})
+                {% if setting.editable %}
+                <button type="button" class="vw-edit-btn" data-open-editor
+                        aria-controls="vw-th-editor" aria-expanded="false">✏️ {{ _('Змінити') }}</button>
+                {% endif %}
+            </span>
+            <span class="vw-legend__hint">{{ _('n означає, скільки разів людина голосувала за вид у сегментах, де інші мали чітку більшість; підтверджені показують, скільки разів інші з нею погодились.') }}
+                {{ _('Чим більше k, тим довше новачок лишається новачком: 10 з 10 важить') }} {{ '%.2f'|format(10 / (10 + k)) }}.</span>
+        </div>
+        <div class="vw-legend__item vw-legend__item--threshold">
+            <span class="vw-legend__label">{{ _('Поріг закриття') }}</span>
+            <span class="vw-legend__value">{{ threshold }}
+                {% if setting.editable %}
+                <button type="button" class="vw-edit-btn" data-open-editor
+                        aria-controls="vw-th-editor" aria-expanded="false">✏️ {{ _('Змінити') }}</button>
+                {% endif %}
+            </span>
+            <span class="vw-legend__hint">{{ _('на стільки «так» має випереджати «ні» (або навпаки), і ще потрібні 2/3 голосів') }}</span>
+        </div>
+        <div class="vw-legend__item">
+            <span class="vw-legend__label">{{ _('Пара') }}</span>
+            <span class="vw-legend__value">≥ {{ '%.2f'|format(pair_weight) }}</span>
+            <span class="vw-legend__hint">{{ _('з такою вагою двоє однодумців закривають сегмент') }}</span>
+        </div>
+        <div class="vw-legend__item">
+            <span class="vw-legend__label">{{ _('Оновлено') }}</span>
+            <span class="vw-legend__value">{{ updated_at.strftime('%d.%m.%Y %H:%M') if updated_at else '—' }}</span>
+            <span class="vw-legend__hint">{% if running %}{{ _('перерахунок триває') }}{% else %}{{ _('сама раз на добу') }}{% endif %}</span>
+        </div>
+    </div>
+
+    <div class="vw-recheck">
+        <span>{{ _('Сегментів, що чекають, з двома й більше голосами') }}: <strong>{{ waiting }}</strong></span>
+        {% if waiting %}
+        <form method="post" action="{{ url_for('pam.pam_verifier_weights_recheck', lang_code=g.lang_code) }}"
+              data-confirm="{{ _('Перевірити всі сегменти, що чекають, за чинним правилом? Ті, що набрали поріг, закриються.') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary">🔁 {{ _('Перевірити сегменти, що чекають') }}</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if setting.editable %}
+    {% set labels = {'weighted_consensus_threshold': _('Поріг закриття'), 'verifier_experience_k': _('Поправка на досвід k')} %}
+    {% set hints = {'weighted_consensus_threshold': _('на стільки «так» має випереджати «ні» (або навпаки), і ще потрібні 2/3 голосів'), 'verifier_experience_k': _('вага = підтверджені / (n + k); більше k означає, що новачок довше лишається новачком')} %}
+    {% set names = {'weighted_consensus_threshold': 'threshold', 'verifier_experience_k': 'k'} %}
+    {% set steps = {'weighted_consensus_threshold': '0.01', 'verifier_experience_k': '1'} %}
+    <section class="vw-editor" id="vw-th-editor" hidden>
+        <h2 class="vw-editor__title">{{ _('Змінити правило закриття') }}</h2>
+        <form method="post" id="vw-th-form"
+              action="{{ url_for('pam.pam_verifier_weights_save_settings', lang_code=g.lang_code) }}"
+              data-estimate-url="{{ url_for('pam.pam_verifier_weights_estimate', lang_code=g.lang_code) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="vw-fields">
+            {% for key, f in setting.fields.items() %}
+            <div class="vw-field">
+                <label class="vw-field__label" for="vw-in-{{ names[key] }}">{{ labels[key] }}</label>
+                <div class="vw-stepper">
+                    <button type="button" class="btn btn-sm btn-secondary" data-step="-{{ steps[key] }}" data-for="vw-in-{{ names[key] }}" aria-label="−{{ steps[key] }}">−</button>
+                    <input type="number" name="{{ names[key] }}" id="vw-in-{{ names[key] }}" value="{{ f.value }}"
+                           data-current="{{ f.value }}" data-label="{{ labels[key] }}"
+                           min="{{ f.min }}" max="{{ f.max }}" step="{{ steps[key] }}" inputmode="decimal">
+                    <button type="button" class="btn btn-sm btn-secondary" data-step="{{ steps[key] }}" data-for="vw-in-{{ names[key] }}" aria-label="+{{ steps[key] }}">+</button>
+                    <span class="vw-stepper__hint">{{ _('від') }} {{ f.min }} {{ _('до') }} {{ f.max }}</span>
+                </div>
+                <p class="vw-field__hint">{{ hints[key] }}</p>
+                <p class="vw-editor__source">
+                    {% if f.stored %}
+                        {{ _('Зараз діє значення з бази') }}: <strong>{{ f.stored[0] }}</strong>
+                        ({{ _('змінив') }} {{ f.stored[2] or '—' }}{% if f.stored[1] %}, {{ f.stored[1].strftime('%d.%m.%Y %H:%M') }}{% endif %}).
+                        {{ _('Запасне значення в коді') }}: {{ f.fallback }}.
+                    {% else %}
+                        {{ _('У базі значення ще немає, діє запасне з коду') }}: <strong>{{ f.fallback }}</strong>.
+                    {% endif %}
+                </p>
+            </div>
+            {% endfor %}
+            </div>
+            <div class="vw-editor__actions">
+                <button type="button" class="btn btn-sm btn-info" id="vw-th-estimate">🔍 {{ _('Оцінити') }}</button>
+                <button type="submit" class="btn btn-sm btn-primary" id="vw-th-save">💾 {{ _('Зберегти') }}</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="vw-th-cancel">{{ _('Скасувати') }}</button>
+            </div>
+        </form>
+        <div class="vw-estimate" id="vw-th-result" aria-live="polite"></div>
+    </section>
+    {% endif %}
+
+    <section class="hub-section">
+        <h2 class="hub-section-title">👥 {{ _('Люди') }} <span class="vw-count">{{ people|length }}</span></h2>
+        <div class="vw-table-wrap">
+        <table class="vw-table" data-sortable>
+            <thead><tr>
+                <th data-type="text">{{ _('Людина') }}</th>
+                <th data-type="num" class="vw-num" aria-sort="descending">{{ _('Оцінених голосів') }}</th>
+                <th data-type="num" class="vw-num">{{ _('Підтверджено') }}</th>
+                <th data-type="num" class="vw-num">{{ _('Точність') }}</th>
+                <th data-type="num" class="vw-num" title="{{ _('Як часто «так» цієї людини збігалося з більшістю інших') }}">{{ _('Точність «так»') }}</th>
+                <th data-type="num" class="vw-num" title="{{ _('Як часто «ні» цієї людини збігалося з більшістю інших') }}">{{ _('Точність «ні»') }}</th>
+                <th data-type="num" class="vw-num">{{ _('Видів') }}</th>
+                <th data-type="num" class="vw-num" title="{{ _('Видів, на яких двоє таких людей закривають сегмент') }}">{{ _('Пара') }}</th>
+            </tr></thead>
+            <tbody>
+            {% for p in people %}
+            <tr>
+                <td data-v="{{ p.login|lower }}">
+                    <a class="vw-person" href="{{ url_for('pam.pam_verifier_weights_page', lang_code=g.lang_code, user=p.user_id) }}#detail">{{ p.login }}</a>
+                    {% if p.full_name %}<span class="vw-sub">{{ p.full_name }}</span>{% endif %}
+                </td>
+                <td class="vw-num" data-v="{{ p.n }}">{{ '{:,}'.format(p.n).replace(',', ' ') }}</td>
+                <td class="vw-num" data-v="{{ p.confirmed }}">{{ '{:,}'.format(p.confirmed).replace(',', ' ') }}</td>
+                {{ pct_cell(p.precision) }}
+                {{ pct_cell(p.precision_yes, p.n_yes) }}
+                {{ pct_cell(p.precision_no, p.n_no) }}
+                <td class="vw-num" data-v="{{ p.species }}">{{ p.species }}</td>
+                <td class="vw-num" data-v="{{ p.pair }}">{% if p.pair %}<span class="vw-chip">{{ p.pair }}</span>{% else %}<span class="vw-muted">—</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="hub-section" id="detail">
+        <h2 class="hub-section-title">📋 {{ _('Людина × вид') }} <span class="vw-count" id="vw-detail-count">{{ rows|length }}</span></h2>
+        <form method="get" class="vw-filters" action="#detail">
+            <select name="user" class="form-select form-select-sm" aria-label="{{ _('Людина') }}">
+                <option value="">{{ _('Усі люди') }}</option>
+                {% for uid, login in users %}
+                <option value="{{ uid }}" {% if uid == sel_user %}selected{% endif %}>{{ login }}</option>
+                {% endfor %}
+            </select>
+            <select name="species" class="form-select form-select-sm" aria-label="{{ _('Вид') }}">
+                <option value="">{{ _('Усі види') }}</option>
+                {% for sid, name in species_opts %}
+                <option value="{{ sid }}" {% if sid == sel_species %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">{{ _('Показати') }}</button>
+            {% if sel_user or sel_species %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('pam.pam_verifier_weights_page', lang_code=g.lang_code) }}#detail">{{ _('Скинути') }}</a>
+            {% endif %}
+            <input type="search" class="form-control form-control-sm vw-search" id="vw-search"
+                   placeholder="{{ _('Швидкий пошук у таблиці…') }}" aria-label="{{ _('Швидкий пошук у таблиці…') }}">
+        </form>
+        <div class="vw-table-wrap vw-table-wrap--tall">
+        <table class="vw-table" data-sortable id="vw-detail">
+            <thead><tr>
+                <th data-type="text" aria-sort="ascending">{{ _('Людина') }}</th>
+                <th data-type="text">{{ _('Вид') }}</th>
+                <th data-type="num" class="vw-num">n</th>
+                <th data-type="num" class="vw-num">{{ _('Підтверджено') }}</th>
+                <th data-type="num" class="vw-num">{{ _('Точність') }}</th>
+                <th data-type="num" class="vw-num">{{ _('Вага') }}</th>
+                <th data-type="num" class="vw-center">{{ _('Пара') }}</th>
+            </tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr>
+                <td data-v="{{ r.login|lower }}" title="{{ r.full_name }}">{{ r.login }}</td>
+                <td data-v="{{ r.species|lower }}">{{ r.species }}</td>
+                <td class="vw-num" data-v="{{ r.n }}">{{ '{:,}'.format(r.n).replace(',', ' ') }}</td>
+                <td class="vw-num" data-v="{{ r.confirmed }}">{{ '{:,}'.format(r.confirmed).replace(',', ' ') }}</td>
+                {{ pct_cell(r.precision) }}
+                {{ weight_cell(r.weight, r.pair) }}
+                <td class="vw-center" data-v="{{ 1 if r.pair else 0 }}">{% if r.pair %}<span class="vw-chip" title="{{ _('двоє людей з такою вагою закривають сегмент') }}">✓</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <p class="vw-note">{{ _('Клік на заголовок колонки сортує таблицю, повторний клік змінює напрям.') }}</p>
+    </section>
+    {% endif %}
+
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+(function () {
+    // Click a header to sort by that column; again to reverse. Cells carry
+    // their sort key in data-v (numbers raw, text lower-cased).
+    document.querySelectorAll('table[data-sortable]').forEach(function (table) {
+        var heads = table.querySelectorAll('thead th');
+        heads.forEach(function (th, col) {
+            th.tabIndex = 0;
+            function sort() {
+                var asc = th.getAttribute('aria-sort') !== 'ascending';
+                heads.forEach(function (h) { h.removeAttribute('aria-sort'); });
+                th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+                var num = th.dataset.type === 'num';
+                var body = table.tBodies[0];
+                var rows = Array.prototype.slice.call(body.rows);
+                rows.sort(function (a, b) {
+                    var x = a.cells[col].dataset.v, y = b.cells[col].dataset.v;
+                    var d = num ? (parseFloat(x) - parseFloat(y)) : x.localeCompare(y, 'uk');
+                    return asc ? d : -d;
+                });
+                rows.forEach(function (r) { body.appendChild(r); });
+            }
+            th.addEventListener('click', sort);
+            th.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sort(); }
+            });
+        });
+    });
+    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!confirm(f.dataset.confirm)) { e.preventDefault(); }
+        });
+    });
+    // Rule editor: open, step, estimate (read-only), save after a confirm.
+    var I18N = {{ {
+        'confirm': _('Зберегти зміни? Вони діятимуть для всіх нових голосів.'),
+        'same': _('Ці значення вже діють.'),
+        'bad': _('Значення поза допустимими межами.'),
+        'loading': _('Рахую…'),
+        'failed': _('Не вдалося оцінити.'),
+        'pair': _('Пара: від ваги'),
+        'gain': _('Отримають «пару»'),
+        'lose': _('Втратять «пару»'),
+        'none': _('нікого'),
+        'pending': _('Сегментів, що чекають, з двома й більше голосами'),
+        'closeNow': _('закрилося б зараз кнопкою «Перевірити сегменти, що чекають»'),
+        'was': _('зараз'),
+        'bySpecies': _('Які види закрилися б'),
+        'yes': _('так'),
+        'no': _('ні')
+    } | tojson }};
+    var form = document.getElementById('vw-th-form');
+    if (form) {
+        var editor = document.getElementById('vw-th-editor');
+        var openers = document.querySelectorAll('[data-open-editor]');
+        var inputs = form.querySelectorAll('input[type="number"]');
+        var result = document.getElementById('vw-th-result');
+        function num(input) { return Math.round(parseFloat(String(input.value).replace(',', '.')) * 100) / 100; }
+        function ok(input) {
+            var v = num(input);
+            return !isNaN(v) && v >= parseFloat(input.min) && v <= parseFloat(input.max);
+        }
+        function changed() {
+            return Array.prototype.filter.call(inputs, function (i) {
+                return num(i) !== parseFloat(i.dataset.current);
+            });
+        }
+        function show(v) { return (Math.round(v * 100) / 100).toString(); }
+        function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+        function setOpen(open) {
+            editor.hidden = !open;
+            openers.forEach(function (b) { b.setAttribute('aria-expanded', String(open)); });
+        }
+        openers.forEach(function (b) {
+            b.addEventListener('click', function () {
+                setOpen(editor.hidden);
+                if (!editor.hidden) { editor.scrollIntoView({block: 'nearest'}); inputs[0].focus(); }
+            });
+        });
+        document.getElementById('vw-th-cancel').addEventListener('click', function () {
+            inputs.forEach(function (i) { i.value = i.dataset.current; });
+            result.innerHTML = ''; setOpen(false);
+        });
+        form.querySelectorAll('[data-step]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var i = document.getElementById(b.dataset.for);
+                var v = Math.min(parseFloat(i.max), Math.max(parseFloat(i.min), num(i) + parseFloat(b.dataset.step)));
+                i.value = show(v);
+            });
+        });
+        form.addEventListener('submit', function (e) {
+            var bad = Array.prototype.some.call(inputs, function (i) { return !ok(i); });
+            if (bad) { e.preventDefault(); alert(I18N.bad); return; }
+            var diff = changed();
+            if (!diff.length) { e.preventDefault(); alert(I18N.same); return; }
+            var lines = diff.map(function (i) {
+                return i.dataset.label + ': ' + show(parseFloat(i.dataset.current)) + ' → ' + show(num(i));
+            }).join('\n');
+            inputs.forEach(function (i) { i.value = show(num(i)); });
+            if (!confirm(lines + '\n\n' + I18N.confirm)) { e.preventDefault(); }
+        });
+        function list(items) {
+            if (!items.length) { return '<span class="vw-muted">' + I18N.none + '</span>'; }
+            return '<ul class="vw-estimate__list">' + items.map(function (r) {
+                return '<li><strong>' + esc(r.login) + '</strong> · ' + esc(r.species) +
+                       ' <span class="vw-muted">' + r.weight.toFixed(3) + '</span></li>';
+            }).join('') + '</ul>';
+        }
+        document.getElementById('vw-th-estimate').addEventListener('click', function () {
+            if (Array.prototype.some.call(inputs, function (i) { return !ok(i); })) {
+                result.textContent = I18N.bad; return;
+            }
+            var q = Array.prototype.map.call(inputs, function (i) {
+                return encodeURIComponent(i.name) + '=' + encodeURIComponent(show(num(i)));
+            }).join('&');
+            result.innerHTML = '<p class="vw-muted">' + I18N.loading + '</p>';
+            fetch(form.dataset.estimateUrl + '?' + q, {headers: {'Accept': 'application/json'}})
+                .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, d: d}; }); })
+                .then(function (x) {
+                    if (!x.ok) { result.textContent = x.d.error || I18N.failed; return; }
+                    var d = x.d;
+                    var sp = d.close_now_species.length
+                        ? '<ul class="vw-estimate__chips">' + d.close_now_species.map(function (r) {
+                              return '<li>' + esc(r.species) + ' <strong>' + r.count + '</strong>' +
+                                     ' <span class="vw-muted">(' + I18N.yes + ' ' + r.yes + ', ' + I18N.no + ' ' + r.no + ')</span></li>';
+                          }).join('') + '</ul>'
+                        : '<span class="vw-muted">' + I18N.none + '</span>';
+                    result.innerHTML =
+                        '<div class="vw-estimate__grid">' +
+                        '<div><span class="vw-legend__label">' + I18N.pair + '</span>' +
+                        '<span class="vw-legend__value">' + d.pair_old.toFixed(2) + ' → ' + d.pair_new.toFixed(2) + '</span></div>' +
+                        '<div><span class="vw-legend__label">' + I18N.pending + ': ' + d.pending_total + '</span>' +
+                        '<span class="vw-legend__value">' + d.close_now_new +
+                        ' <small class="vw-muted">(' + I18N.was + ' ' + d.close_now_old + ')</small></span>' +
+                        '<span class="vw-legend__hint">' + I18N.closeNow + '</span></div>' +
+                        '</div>' +
+                        '<h3 class="vw-estimate__h">' + I18N.bySpecies + '</h3>' + sp +
+                        '<div class="vw-estimate__cols">' +
+                        '<div><h3>' + I18N.gain + ' (' + d.gained.length + ')</h3>' + list(d.gained) + '</div>' +
+                        '<div><h3>' + I18N.lose + ' (' + d.lost.length + ')</h3>' + list(d.lost) + '</div>' +
+                        '</div>';
+                })
+                .catch(function () { result.textContent = I18N.failed; });
+        });
+    }
+
+    // Quick text filter over the person x species table.
+    var search = document.getElementById('vw-search');
+    var detail = document.getElementById('vw-detail');
+    var count = document.getElementById('vw-detail-count');
+    if (search && detail) {
+        search.addEventListener('input', function () {
+            var q = search.value.trim().toLowerCase(), shown = 0;
+            Array.prototype.forEach.call(detail.tBodies[0].rows, function (r) {
+                var ok = !q || r.textContent.toLowerCase().indexOf(q) !== -1;
+                r.hidden = !ok;
+                if (ok) { shown++; }
+            });
+            if (count) { count.textContent = shown; }
+        });
+    }
+})();
+</script>
+{% endblock %}

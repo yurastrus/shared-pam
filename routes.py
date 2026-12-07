@@ -880,7 +880,8 @@ def verification_priorities(lang_code):
                 SELECT species_id,
                        COUNT(id)                                              AS total_segments,
                        SUM(CASE WHEN verification_count >= 1 THEN 1 ELSE 0 END) AS verified_segments,
-                       SUM(CASE WHEN verification_count >= 2 THEN 1 ELSE 0 END) AS consensus_segments
+                       SUM(CASE WHEN verification_count >= 2 AND status IN ('completed', 'archived')
+                                THEN 1 ELSE 0 END) AS consensus_segments
                 FROM segments
                 GROUP BY species_id
             ) seg ON seg.species_id = s.species_id
@@ -2293,6 +2294,13 @@ def api_submit_verification(lang_code):
         next_correction_token = signer.dumps(correction_scope)
         conn.commit()
 
+        # Weighted closing rule: rebuild people's records once a day (cheap check).
+        try:
+            from .verifier_weights import maybe_refresh_async
+            maybe_refresh_async(get_pam_engine())
+        except Exception as exc:  # never let it break a vote
+            current_app.logger.warning(f'pam verifier weights refresh check failed: {exc}')
+
         current_app.logger.info(
             f"Verification {action} by user {current_user.username} for segment {segment_id}: {verification_result}"
         )
@@ -2876,7 +2884,7 @@ def api_consensus_status(lang_code):
         
         consensus_stats = conn.execute("""
             SELECT 
-                COUNT(CASE WHEN verification_count >= 2 THEN 1 END) as reached_consensus,
+                COUNT(CASE WHEN verification_count >= 2 AND status IN ('completed', 'archived') THEN 1 END) as reached_consensus,
                 COUNT(CASE WHEN verification_count = 1 THEN 1 END) as need_more_verifications,
                 COUNT(CASE WHEN verification_count = 0 THEN 1 END) as no_verifications
             FROM segments
