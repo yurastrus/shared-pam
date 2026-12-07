@@ -753,6 +753,11 @@ species.
    Revert without code: `INSERT INTO pam_settings (key, value) VALUES
    ('consensus_mode', 'majority')` (or empty the weights table).
 
+Deployed on biomon.app 2026-12-07 in the order code -> migration -> weights,
+which is also safe: the new code works without the tables (the page shows
+"not created", the vote hook skips), so a pull + immediate HUP never serves
+an old worker a template that links a route it lacks.
+
 ## Integration
 
 This package is registered in biomon's `create_app()` factory as the `pam_bp` blueprint. It connects to a dedicated PostgreSQL database (`PAM_DATABASE_URL`) and uses institution-based access control inherited from the main app's `User` / `Institution` models.
