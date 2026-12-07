@@ -38,6 +38,7 @@ from datetime import date, datetime
 from sqlalchemy import text
 
 from . import gap_metrics as gm
+from .coord_privacy import shown
 from .service_forecast import PURPOSE_INSTALL, PURPOSE_REMOVED, PURPOSE_ROUTINE
 
 # Local day and clock hour of a recording. Night recordings straddle midnight;
@@ -158,6 +159,7 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
     # independent of the recording date filter used for the gap metrics.
     rows = conn.execute(text(f"""
         SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon,
+               l.lat_public, l.lon_public,
                COALESCE((
                    SELECT sv.visit_purpose_id <> :removed
                    FROM service_visits sv
@@ -170,12 +172,15 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
         WHERE {loc_where}
     """), dict(params, installed=PURPOSE_INSTALL, routine=PURPOSE_ROUTINE,
                  removed=PURPOSE_REMOVED)).fetchall()
-    for lid, name, name_en, lat, lon, is_active in rows:
+    for lid, name, name_en, lat, lon, lat_pub, lon_pub, is_active in rows:
         if lat is None or lon is None:
             continue
         x, y = gm.to_laea(lon, lat)
+        # Exact point for every computation; lat_pub/lon_pub only for display
+        # (coord_privacy.py).
         data.locations[lid] = {'name': name, 'name_en': name_en or name,
                                'lat': float(lat), 'lon': float(lon), 'x': x, 'y': y,
+                               'lat_pub': lat_pub, 'lon_pub': lon_pub,
                                'is_active': bool(is_active)}
     if not data.locations:
         return data
@@ -590,15 +595,21 @@ def build_kernel(data, bandwidth_m):
             'home_range_km2': home_range}
 
 
-def location_points(data, lang='uk'):
-    """Recorder locations with their effort and richness, for the point layer."""
+def location_points(data, lang='uk', coords=None):
+    """Recorder locations with their effort and richness, for the point layer.
+
+    ``coords`` is a coord_privacy.CoordView deciding who gets the exact point;
+    without one every point is the shifted one.
+    """
     out = []
     for lid, loc in data.locations.items():
         days = data.effort_days.get(lid, set())
         if not days:
             continue
+        lat, lon = shown(coords is not None and coords.exact(lid),
+                         loc['lat'], loc['lon'], loc.get('lat_pub'), loc.get('lon_pub'))
         diel = gm.diel_coverage(data.hour_minutes.get(lid, ()))
-        out.append({'id': lid, 'name': _location_label(loc, lang), 'lat': loc['lat'], 'lon': loc['lon'],
+        out.append({'id': lid, 'name': _location_label(loc, lang), 'lat': lat, 'lon': lon,
                     'is_active': loc.get('is_active', False),
                     'recorder_days': len(days),
                     'hours': round(sum(data.effort_minutes.get(lid, {}).values()) / 60, 1),

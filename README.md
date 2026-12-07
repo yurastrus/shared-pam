@@ -787,6 +787,36 @@ manages (`access.manage_institution_ids`).
 - The camera-trap module has its own independent copy (`shared-ct report_kit.py`).
 - Needs `python-docx`, `matplotlib`, `shapely`, `Pillow`, `requests`.
 
+## Blurred location coordinates (since 2026-12-07)
+
+A recorder's exact position on a public map invites theft, so every location
+carries a second point, `lat_public` / `lon_public`: the true point moved
+exactly `BLUR_DISTANCE_M` (100 m) in a random direction. Logic in
+`coord_privacy.py` (a copy of the shared-ct module).
+
+- **Stored, not drawn per request.** A pam_db trigger
+  (`pam_blur_location_coords`) fills the point on INSERT and draws a new one
+  only when `lat`/`lon` change; an edit of the public columns alone is ignored.
+- **Exact** for an admin and for a person who manages an institution the
+  location belongs to. **Shifted** for everyone else, verifiers included
+  (their read-only view of manage-locations too). Public locations are no
+  exception.
+- **Shifted where shown:** dashboard and species maps
+  (`get-locations-map`, `get-unique-points`, so also the detailed Excel),
+  manage-locations, `locations-with-status`, gap-analysis points,
+  co-occurrence points and CSV (`x`/`y` too).
+- **DwC data download:** exact for the institutions the person exports from;
+  a public location of another institution goes out shifted with
+  `coordinateUncertaintyInMeters` raised by the distance.
+- **Analytics stay exact:** grid, kernels, co-occurrence distances and
+  clusters, sun times and weather use the true point.
+- A missing shifted point falls back to 2 decimals (~1 km), never the exact one.
+- Changing the distance: edit `BLUR_DISTANCE_M`, then
+  `python -m scripts.init_coord_blur --apply --recompute` (in biomon).
+
+**Deploy:** `scripts.init_coord_blur --apply` BEFORE the code (queries select
+the new columns), then this submodule → pointer in biomon.
+
 ## License: GNU AGPL-3.0
 
 Copyright (C) 2025–2026 Iurii Strus.

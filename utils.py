@@ -27,6 +27,7 @@ from flask import current_app
 from flask_login import current_user
 
 from . import access as pam_access
+from .coord_privacy import BLUR_DISTANCE_M, CoordView, shown as shown_coords
 from .redbook import REDBOOK_LABELS, REDBOOK_RANK
 
 # SQLAlchemy
@@ -1053,6 +1054,8 @@ def get_unique_detection_points(lang_code, species_name, start_date=None, end_da
                 l.location_name_en, 
                 l.lat, 
                 l.lon,
+                l.lat_public,
+                l.lon_public,
                 COUNT(d.detection_id) as detection_count,
                 MAX(dvm.verification_result) = 1 as is_verified
             FROM detections d
@@ -1061,23 +1064,27 @@ def get_unique_detection_points(lang_code, species_name, start_date=None, end_da
             JOIN locations l ON r.location_id = l.location_id
             {joins}
             WHERE {where_clause}
-            GROUP BY l.location_id, l.location_name, l.location_name_en, l.lat, l.lon
+            GROUP BY l.location_id, l.location_name, l.location_name_en, l.lat, l.lon,
+                     l.lat_public, l.lon_public
             HAVING COUNT(d.detection_id) >= :min_detections
         """
 
         db_result = conn.execute(text(sql), params).mappings().fetchall()
 
         points = []
+        coords = CoordView(conn, current_user)
         for row in db_result:
             display_name = row['location_name']
             if lang_code == 'en' and row['location_name_en']:
                 display_name = row['location_name_en']
+            lat, lon = coords.point(row['location_id'], row['lat'], row['lon'],
+                                    row['lat_public'], row['lon_public'])
             
             points.append({
                 'location_id': row['location_id'],
                 'location_name': display_name,
-                'lat': float(row['lat']),
-                'lon': float(row['lon']),
+                'lat': lat,
+                'lon': lon,
                 'detection_count': row['detection_count'],
                 'is_verified': row['is_verified']
             })
@@ -1467,6 +1474,8 @@ def get_locations_for_map(lang_code, start_date=None, end_date=None, confidence=
                 l.location_name_en,
                 l.lat,
                 l.lon,
+                l.lat_public,
+                l.lon_public,
                 COUNT(d.detection_id) as detection_count, -- Changed from r.recording_id for accuracy
                 COUNT(DISTINCT s.species_id) as species_count
             FROM detections d
@@ -1480,7 +1489,8 @@ def get_locations_for_map(lang_code, start_date=None, end_date=None, confidence=
             AND DATE(r.datetime_start) <= :end_date
             AND {inst_condition}
             {condition_sql}
-            GROUP BY l.location_id, l.location_name, l.location_name_en, l.lat, l.lon
+            GROUP BY l.location_id, l.location_name, l.location_name_en, l.lat, l.lon,
+                     l.lat_public, l.lon_public
             HAVING COUNT(d.detection_id) >= :min_detections -- <-- CHANGED
             ORDER BY detection_count DESC
         """
@@ -1488,16 +1498,19 @@ def get_locations_for_map(lang_code, start_date=None, end_date=None, confidence=
         db_result = conn.execute(text(sql), params).mappings().fetchall()
         
         locations = []
+        coords = CoordView(conn, current_user)
         for row in db_result:
             location_display_name = row['location_name']
             if lang_code == 'en' and row['location_name_en']:
                 location_display_name = row['location_name_en']
+            lat, lon = coords.point(row['location_id'], row['lat'], row['lon'],
+                                    row['lat_public'], row['lon_public'])
 
             locations.append({
                 'location_id': row['location_id'],
                 'location_name': location_display_name,
-                'lat': float(row['lat']),
-                'lon': float(row['lon']),
+                'lat': lat,
+                'lon': lon,
                 'detection_count': row['detection_count'],
                 'species_count': row['species_count']
             })
@@ -1708,7 +1721,7 @@ def get_occurrence_data(filters, limit=None):
             d.detection_id, d.confidence, 
             s.scientific_name, s.kingdom, s.phylum, s.class, s.order_rank, s.family, s.genus, s.establishment_means, 
             r.datetime_start, r.recording_id, r.location_id,
-            l.lat, l.lon, l.location_name, l.state_province,
+            l.lat, l.lon, l.lat_public, l.lon_public, l.location_name, l.state_province,
             dvm.verification_result as consensus_result, dvm.positive_votes,
             eval.p0_95_threshold
         """
@@ -1885,6 +1898,10 @@ def get_occurrence_data(filters, limit=None):
         institution_code = filters.get('institution_code', 'RSNR')
         detector_name = filters.get('detector_name', 'BirdNET 2.4')
         occurrence_data = []
+        # Exact coordinates for the institutions the person exports from;
+        # a public location of another institution goes out shifted, with the
+        # shift added to the uncertainty (coord_privacy.py).
+        coords = CoordView(conn, current_user, institution_ids=user_inst_ids)
         
         for row in db_result:
             try: specific_epithet = row['scientific_name'].split(' ', 1)[1]
@@ -1892,6 +1909,9 @@ def get_occurrence_data(filters, limit=None):
 
             verifier_ids_str = row['verifier_user_ids']
             has_positive_verification = verifier_ids_str is not None
+            exact = coords.exact(row['location_id'])
+            lat, lon = shown_coords(exact, row['lat'], row['lon'],
+                                    row['lat_public'], row['lon_public'])
             
             p95 = row.get('p0_95_threshold')
             
@@ -1929,9 +1949,9 @@ def get_occurrence_data(filters, limit=None):
                 'eventDate': row['datetime_start'].strftime('%Y-%m-%d'),
                 'eventTime': row['datetime_start'].strftime('%H:%M:%S'), 'countryCode': 'UA',
                 'stateProvince': row['state_province'], 'locality': row['location_name'],
-                'decimalLatitude': float(row['lat']), 'decimalLongitude': float(row['lon']),
+                'decimalLatitude': lat, 'decimalLongitude': lon,
                 'geodeticDatum': 'WGS84',
-                'coordinateUncertaintyInMeters': 20,
+                'coordinateUncertaintyInMeters': 20 + (0 if exact else BLUR_DISTANCE_M),
                 'georeferenceSources': 'GPS (smartphone)',
                 'recordedBy': 'Automated acoustic recording station'
             })

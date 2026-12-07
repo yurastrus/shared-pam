@@ -41,6 +41,8 @@ import numpy as np
 from pyproj import CRS, Transformer
 from sqlalchemy import text
 
+from .coord_privacy import shown
+
 # --------------------------------------------------------------------------
 # Defaults and limits. The UI shows these; the API re-clamps them, because a
 # request never has to come from the UI.
@@ -358,7 +360,9 @@ LOCATIONS_SQL = """
            l.location_name,
            l.location_name_en,
            l.lat::double precision AS lat,
-           l.lon::double precision AS lon
+           l.lon::double precision AS lon,
+           l.lat_public::double precision AS lat_pub,
+           l.lon_public::double precision AS lon_pub
     FROM locations l
     WHERE l.lat IS NOT NULL AND l.lon IS NOT NULL
       AND {access}
@@ -404,8 +408,24 @@ def fetch_locations(conn, access_condition, access_params,
             "name": name,
             "lat": float(r["lat"]),
             "lon": float(r["lon"]),
+            "lat_pub": r.get("lat_pub"),
+            "lon_pub": r.get("lon_pub"),
         })
     return out
+
+
+def _display_points(locs, coords, crs):
+    """(lat, lon) and projected (x, y) to SHOW per location: exact for the
+    locations ``coords`` (a coord_privacy.CoordView) lets through, shifted for
+    the rest, shifted for all without one. Computations keep the exact point."""
+    shown_ll = {
+        r["location_id"]: shown(coords is not None and coords.exact(r["location_id"]),
+                                r["lat"], r["lon"], r.get("lat_pub"), r.get("lon_pub"))
+        for r in locs
+    }
+    ids = list(shown_ll)
+    xs, ys = project([shown_ll[i][1] for i in ids], [shown_ll[i][0] for i in ids], crs)
+    return shown_ll, {i: (float(x), float(y)) for i, x, y in zip(ids, xs, ys)}
 
 
 #: A season window is a (month, day) range that ignores the year, so the same
@@ -749,7 +769,7 @@ def run(conn, *, species, start, end, window_s, step_s, min_distance_m,
         season_from=None, season_to=None,
         verifier_user_id=None, segment_access_sql=None,
         segment_access_params=None,
-        detail_windows=DETAIL_WINDOWS, lang_code="uk"):
+        detail_windows=DETAIL_WINDOWS, lang_code="uk", coords=None):
     """The main pass: window table, spacing rule, histogram, per-window detail.
 
     ``detail_windows`` limits how many windows come back with their full point
@@ -789,6 +809,7 @@ def run(conn, *, species, start, end, window_s, step_s, min_distance_m,
     xs, ys = project(lons, lats, crs)
     xy = {lid: (float(x), float(y)) for lid, x, y in zip(loc_ids, xs, ys)}
     loc2cluster, n_clusters = _cluster(locs, xs, ys, min_distance_m, cluster_method)
+    show_ll, show_xy = _display_points(locs, coords, crs)
 
     # window_start -> {location_id: n_detections}, and the verification state
     # of the same cell kept beside it so the counting code stays about counting.
@@ -830,7 +851,8 @@ def run(conn, *, species, start, end, window_s, step_s, min_distance_m,
             "crs": crs.to_string(),
         },
         "locations": [
-            {"id": r["location_id"], "name": r["name"], "lat": r["lat"], "lon": r["lon"]}
+            {"id": r["location_id"], "name": r["name"],
+             "lat": show_ll[r["location_id"]][0], "lon": show_ll[r["location_id"]][1]}
             for r in locs
         ],
         "n_locations": len(locs),
@@ -911,10 +933,10 @@ def run(conn, *, species, start, end, window_s, step_s, min_distance_m,
             {
                 "location_id": lid,
                 "name": ll[lid]["name"],
-                "lat": ll[lid]["lat"],
-                "lon": ll[lid]["lon"],
-                "x": round(xy[lid][0], 1),
-                "y": round(xy[lid][1], 1),
+                "lat": show_ll[lid][0],
+                "lon": show_ll[lid][1],
+                "x": round(show_xy[lid][0], 1),
+                "y": round(show_xy[lid][1], 1),
                 "cluster_id": loc2cluster[lid],
                 "counted": lid in chosen,
                 "n_detections": n_det,
@@ -979,7 +1001,7 @@ def run_sweep(conn, *, species, start, end, min_distance_m, min_conf, conf_colum
               access_condition, access_params, biotope_ids=None, location_ids=None,
               season_from=None, season_to=None,
               sweep_min_s=DEFAULT_SWEEP_MIN_S, sweep_max_s=DEFAULT_SWEEP_MAX_S,
-              sweep_step_s=DEFAULT_SWEEP_STEP_S, lang_code="uk"):
+              sweep_step_s=DEFAULT_SWEEP_STEP_S, lang_code="uk", coords=None):
     """How much of the answer is the window width, and which pairs co-detect.
 
     Both come from one fetch of raw detection times: binning in SQL fixes a
@@ -1013,6 +1035,7 @@ def run_sweep(conn, *, species, start, end, min_distance_m, min_conf, conf_colum
     crs = pick_utm_crs(lons, lats)
     xs, ys = project(lons, lats, crs)
     xy = {lid: (float(x), float(y)) for lid, x, y in zip(loc_ids, xs, ys)}
+    show_ll, _show_xy = _display_points(locs, coords, crs)
 
     n_events = count_detection_events(conn, species_id, start, end,
                                       min_conf, conf_column, loc_ids,
@@ -1051,8 +1074,8 @@ def run_sweep(conn, *, species, start, end, min_distance_m, min_conf, conf_colum
         pairs.append({
             "a": la, "b": lb,
             "name_a": locs[a]["name"], "name_b": locs[b]["name"],
-            "lat_a": locs[a]["lat"], "lon_a": locs[a]["lon"],
-            "lat_b": locs[b]["lat"], "lon_b": locs[b]["lon"],
+            "lat_a": show_ll[la][0], "lon_a": show_ll[la][1],
+            "lat_b": show_ll[lb][0], "lon_b": show_ll[lb][1],
             "distance_m": round(math.dist(xy[la], xy[lb])),
             "min_window_s": round(gap, 1),
         })
@@ -1085,7 +1108,8 @@ def run_sweep(conn, *, species, start, end, min_distance_m, min_conf, conf_colum
         "first_reach": first_reach,
         "pairs": pairs,
         "locations": [
-            {"id": r["location_id"], "name": r["name"], "lat": r["lat"], "lon": r["lon"]}
+            {"id": r["location_id"], "name": r["name"],
+             "lat": show_ll[r["location_id"]][0], "lon": show_ll[r["location_id"]][1]}
             for r in locs
         ],
         "crs": crs.to_string(),

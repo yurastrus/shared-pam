@@ -21,6 +21,7 @@ from app.utils.decorators import role_required
 from . import pam_bp
 from .domain import _
 from . import access as pam_access
+from .coord_privacy import CoordView, shown as shown_coords
 from . import service_forecast
 from . import verification_priorities as pam_priorities
 from .utils import get_pam_db_connection, get_pam_engine, generate_spectrogram_image, get_occurrence_data, get_institution_filter, get_models_list, get_reference_model_id
@@ -3142,7 +3143,8 @@ def manage_pam_locations(lang_code):
 
         # 2. Fetch locations (with both name variants) from the PAM DB.
         loc_query = text("""
-            SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon, li.institution_id
+            SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon,
+                   l.lat_public, l.lon_public, li.institution_id
             FROM locations l
             LEFT JOIN location_institutions li ON l.location_id = li.location_id
             ORDER BY l.location_name
@@ -3163,8 +3165,8 @@ def manage_pam_locations(lang_code):
                 locations_dict[lid] = {
                     'location_id': lid,
                     'name': loc_name,
-                    'latitude': float(row.lat),
-                    'longitude': float(row.lon),
+                    # Exact or shifted is decided below, once 'editable' is known.
+                    '_coords': (row.lat, row.lon, row.lat_public, row.lon_public),
                     'inst_ids': [],
                     'has_name_en': bool(row.location_name_en and row.location_name_en.strip())
                 }
@@ -3190,6 +3192,11 @@ def manage_pam_locations(lang_code):
             final_locations =[loc for loc in locations_dict.values() if any(i in user_inst_ids for i in loc['inst_ids'])]
         for loc in final_locations:
             loc['editable'] = is_admin or any(i in managed_ids for i in loc['inst_ids'])
+            # Exact point only where the person manages the location
+            # (coord_privacy.py); a verifier's read-only view gets the shifted one.
+            loc['latitude'], loc['longitude'] = shown_coords(loc['editable'], *loc['_coords'])
+        for loc in locations_dict.values():
+            loc.pop('_coords', None)
 
         # 5. Institution list for the top filter.
         filter_institutions = [{'id': i_id, 'name': inst_names_map[i_id]}
@@ -4355,12 +4362,16 @@ SERVICE_VISITS_SQL = text("""
 """)
 
 
-def _service_forecast_items(conn, locations, lang_code, *, today=None):
+def _service_forecast_items(conn, locations, lang_code, *, today=None, coords=None):
     """Forecast dicts for ``locations`` (rows with location_id, names, lat, lon).
 
     Two reads (latest recording per location, every visit with its recorded
     hours) whatever the number of locations. Shared by the manage-locations
     service mode and the service plan page.
+
+    ``coords`` (a coord_privacy.CoordView) shifts the points of locations the
+    person does not manage; the rows must then carry lat_public / lon_public.
+    Without it the points are exact (the service plan lists managed ones only).
     """
     last_data_map = {
         row.location_id: row.last_data_date for row in conn.execute(text(
@@ -4379,9 +4390,15 @@ def _service_forecast_items(conn, locations, lang_code, *, today=None):
         name = loc.location_name
         if lang_code == 'en' and getattr(loc, 'location_name_en', None):
             name = loc.location_name_en
+        if coords is None:
+            lat, lon = float(loc.lat), float(loc.lon)
+        else:
+            lat, lon = coords.point(loc.location_id, loc.lat, loc.lon,
+                                    getattr(loc, 'lat_public', None),
+                                    getattr(loc, 'lon_public', None))
         response_data.append({
             'id': loc.location_id, 'name': name,
-            'latitude': float(loc.lat), 'longitude': float(loc.lon),
+            'latitude': lat, 'longitude': lon,
             'status': fc['status'],
             'status_reason': fc['reason'],
             'last_visit_date': visits[-1].visit_datetime.strftime('%d.%m.%Y') if visits else '---',
@@ -4457,14 +4474,16 @@ def api_get_pam_locations_with_status(lang_code):
         conn = get_pam_db_connection()
 
         locations = conn.execute(
-            text(f"SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon "
+            text(f"SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon, "
+                 f"l.lat_public, l.lon_public "
                  f"FROM locations l WHERE {inst_condition}"),
             inst_params
         ).fetchall()
         if not locations:
             return jsonify([])
 
-        return jsonify(_service_forecast_items(conn, locations, lang_code))
+        return jsonify(_service_forecast_items(
+            conn, locations, lang_code, coords=CoordView(conn, current_user)))
     except Exception as e:
         current_app.logger.error(f"Error fetching PAM locations with status: {e}", exc_info=True)
         return jsonify({'error': 'Failed to load location status data'}), 500
@@ -6442,7 +6461,7 @@ def api_cooccurrence_run(lang_code):
             season_from=p['season_from'], season_to=p['season_to'],
             verifier_user_id=verifier_id, segment_access_sql=seg_acc_sql,
             segment_access_params=seg_acc_params,
-            lang_code=lang_code,
+            lang_code=lang_code, coords=CoordView(conn, current_user),
         )
         return jsonify(result)
     except cooc.CooccurrenceError as e:
@@ -6477,7 +6496,7 @@ def api_cooccurrence_sweep(lang_code):
             biotope_ids=p['biotope_ids'], location_ids=p['location_ids'],
             season_from=p['season_from'], season_to=p['season_to'],
             sweep_min_s=p['sweep_min_s'], sweep_max_s=p['sweep_max_s'],
-            sweep_step_s=p['sweep_step_s'], lang_code=lang_code,
+            sweep_step_s=p['sweep_step_s'], lang_code=lang_code, coords=CoordView(conn, current_user),
         )
         return jsonify(result)
     except cooc.CooccurrenceError as e:
@@ -6524,7 +6543,7 @@ def api_cooccurrence_export(lang_code):
             season_from=p['season_from'], season_to=p['season_to'],
             verifier_user_id=verifier_id, segment_access_sql=seg_acc_sql,
             segment_access_params=seg_acc_params,
-            lang_code=lang_code,
+            lang_code=lang_code, coords=CoordView(conn, current_user),
         )
         if result.get('empty'):
             return jsonify({'error': 'Немає детекцій за цими фільтрами.'}), 400

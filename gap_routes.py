@@ -23,6 +23,7 @@ from . import pam_bp
 from . import access as pam_access
 from . import gap_analysis as ga
 from . import gap_metrics as gm
+from .coord_privacy import CoordView
 from .domain import _
 from .utils import (_confidence_filter_sql, _confidence_value_sql, _normalize_model_mode,
                     get_institution_filter, get_models_list, get_pam_db_connection)
@@ -245,7 +246,8 @@ def api_pam_gap_grid(lang_code):
     def produce(conn, p):
         data, grid = _gap_grid(conn, p)
         return jsonify({'summary': grid['summary'], 'cells': grid['cells'],
-                        'locations': ga.location_points(data, g.lang_code)})
+                        'locations': ga.location_points(
+                            data, g.lang_code, CoordView(conn, current_user))})
     return _json_endpoint(lang_code, 'grid', produce)
 
 
