@@ -269,8 +269,11 @@
                         if (requestId !== filterRequest) return;
                         
                         const refreshSelect = (el, items, placeholder, currentVal) => {
-                            // 1. Build new options.
-                            const formattedData = [{ id: '', text: '' }];
+                            // 1. Build new options. The blank placeholder option is
+                            // for single selects only: in a multi-select select2 leaves
+                            // it selected, and it shows up as an empty chip next to
+                            // the first real choice.
+                            const formattedData = el.prop('multiple') ? [] : [{ id: '', text: '' }];
                             items.forEach(item => {
                                 formattedData.push(typeof item === 'object' ? item : { id: item, text: item });
                             });
