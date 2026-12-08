@@ -3606,9 +3606,12 @@ def api_top_verifiers(lang_code):
         # Build the final result.
         verifiers_data = []
         for user_id, count in db_results:
+            username = user_map.get(user_id, f'User #{user_id}')
             verifiers_data.append({
-                'username': user_map.get(user_id, f'User #{user_id}'),
-                'verifications_count': count
+                'username': username,
+                'verifications_count': count,
+                # Import accounts ("system (import)") are not people; the page mutes them.
+                'is_system': username.lower().startswith('system'),
             })
 
         return jsonify({'verifiers': verifiers_data})

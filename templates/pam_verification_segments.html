@@ -323,23 +323,27 @@ $(document).ready(function() {
             return;
         }
 
-        // Use a numbered list for the rating.
-        let html = '<ol style="padding-left: 0; margin: 0; list-style-type: decimal; list-style-position: inside;">';
-        
-        verifiers.forEach(function(verifier, index) {
-            // Add bottom border to all items except the last.
-            const itemStyle = (index < verifiers.length - 1) ? 'padding: 6px 0; border-bottom: 1px solid #eee;' : 'padding: 6px 0;';
-            
+        // Horizontal bars: length is proportional to the top human verifier,
+        // so an import account does not squash everyone else's bars.
+        const humans = verifiers.filter(v => !v.is_system);
+        const scale = Math.max(1, ...(humans.length ? humans : verifiers).map(v => v.verifications_count));
+        let html = '<div class="top-verifiers">';
+        let rank = 0;
+        verifiers.forEach(function(verifier) {
+            const sys = !!verifier.is_system;
+            if (!sys) rank += 1;
+            const pct = Math.min(100, verifier.verifications_count / scale * 100);
+            const name = $('<div>').text(verifier.username).html();
             html += `
-                <li style="${itemStyle}">
-                    <strong>${verifier.username}</strong>: 
-                    <span style="font-weight: 600; color: #0779e4;">${verifier.verifications_count}</span>
-                    {{ _('верифікацій') }}
-                </li>
+                <div class="top-verifiers-row${sys ? ' is-system' : ''}">
+                    <span class="top-verifiers-rank">${sys ? '' : rank + '.'}</span>
+                    <span class="top-verifiers-name" title="${name}">${name}</span>
+                    <span class="top-verifiers-track"><span class="top-verifiers-bar" style="width: ${pct.toFixed(1)}%"></span></span>
+                    <span class="top-verifiers-count">${verifier.verifications_count}</span>
+                </div>
             `;
         });
-        
-        html += '</ol>';
+        html += '</div>';
         verifiersRatingContainer.html(html);
     }
     

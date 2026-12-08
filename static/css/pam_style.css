@@ -4119,3 +4119,22 @@ body.dark-theme .vw-chip { background: rgba(32, 201, 151, 0.18); color: #3ddc97;
 .vw-recheck { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: -1rem 0 2rem; }
 .vw-page .hub-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1rem; }
 .vw-page .hub-actions form { margin: 0; }
+
+/* Top verifiers on /pam/verification/segments: horizontal bars */
+.top-verifiers { display: flex; flex-direction: column; gap: 6px; }
+.top-verifiers-row {
+    display: grid; grid-template-columns: 2em 12em minmax(40px, 1fr) 4.5em;
+    align-items: center; gap: 10px; font-size: 0.95em;
+}
+.top-verifiers-rank { color: #888; text-align: right; }
+.top-verifiers-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-verifiers-track { background: #f0f3f7; border-radius: 3px; height: 14px; overflow: hidden; }
+.top-verifiers-bar { display: block; height: 100%; background: #0779e4; border-radius: 3px; }
+.top-verifiers-count { font-weight: 600; color: #0779e4; text-align: right; font-variant-numeric: tabular-nums; }
+.top-verifiers-row.is-system { order: 99; color: #999; font-style: italic; }
+.top-verifiers-row.is-system .top-verifiers-name { font-weight: 400; }
+.top-verifiers-row.is-system .top-verifiers-bar { background: #c9ced6; }
+.top-verifiers-row.is-system .top-verifiers-count { color: #999; font-weight: 400; }
+@media (max-width: 600px) {
+    .top-verifiers-row { grid-template-columns: 1.4em 7.5em minmax(40px, 1fr) 3em; gap: 6px; font-size: 0.9em; }
+}
