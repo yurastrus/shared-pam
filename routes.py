@@ -220,7 +220,7 @@ def serve_pam_static(lang_code, filename):
 
 @pam_bp.route('/<lang_code>/pam')
 def pam_home(lang_code):
-    """PAM hub landing page with three sections: Analytics / Verification / Management."""
+    """PAM hub landing page with three sections: Verification / Analytics / Management."""
     g.lang_code = lang_code
     auth = current_user.is_authenticated
     return render_template(

@@ -15,6 +15,34 @@
         <p>{{ _('Аналіз та візуалізація даних акустичного моніторингу: динаміка детекцій видів, добова активність, верифікація автоматичних класифікацій BirdNET.') }}</p>
     </div>
 
+    {# ── VERIFICATION ── #}
+    <section class="hub-section">
+        <h2 class="hub-section-title">{{ _('Верифікація') }}</h2>
+        <div class="hub-grid">
+
+            {% if can_verifier %}
+            <a class="hub-card" href="{{ url_for('pam.verification_interface', lang_code=g.lang_code) }}">
+                <span class="hub-card__icon">🎧</span>
+                <span class="hub-card__title">{{ _('Верифікація сегментів') }}</span>
+                <span class="hub-card__desc">{{ _('Прослуховування та верифікація аудіосегментів для оцінки точності BirdNET.') }}</span>
+            </a>
+
+            <a class="hub-card" href="{{ url_for('pam.verification_segments', lang_code=g.lang_code) }}">
+                <span class="hub-card__icon">📋</span>
+                <span class="hub-card__title">{{ _('Перегляд сегментів') }}</span>
+                <span class="hub-card__desc">{{ _('Список завантажених сегментів з фільтрацією по видах і статусу.') }}</span>
+            </a>
+            {% endif %}
+
+            <a class="hub-card" href="{{ url_for('pam.evaluation_results', lang_code=g.lang_code) }}">
+                <span class="hub-card__icon">⚖️</span>
+                <span class="hub-card__title">{{ _('Оцінка точності') }}</span>
+                <span class="hub-card__desc">{{ _('Метрики precision, recall, F1 для різних видів на основі верифікованих даних.') }}</span>
+            </a>
+
+        </div>
+    </section>
+
     {# ── ANALYTICS (public) ── #}
     <section class="hub-section">
         <h2 class="hub-section-title">{{ _('Аналітика') }}</h2>
@@ -70,34 +98,6 @@
                 <span class="hub-card__desc">{{ _('Нижня межа кількості особин, що співали водночас на розведених точках.') }}</span>
             </a>
             {% endif %}
-
-        </div>
-    </section>
-
-    {# ── VERIFICATION ── #}
-    <section class="hub-section">
-        <h2 class="hub-section-title">{{ _('Верифікація') }}</h2>
-        <div class="hub-grid">
-
-            {% if can_verifier %}
-            <a class="hub-card" href="{{ url_for('pam.verification_interface', lang_code=g.lang_code) }}">
-                <span class="hub-card__icon">🎧</span>
-                <span class="hub-card__title">{{ _('Верифікація сегментів') }}</span>
-                <span class="hub-card__desc">{{ _('Прослуховування та верифікація аудіосегментів для оцінки точності BirdNET.') }}</span>
-            </a>
-
-            <a class="hub-card" href="{{ url_for('pam.verification_segments', lang_code=g.lang_code) }}">
-                <span class="hub-card__icon">📋</span>
-                <span class="hub-card__title">{{ _('Перегляд сегментів') }}</span>
-                <span class="hub-card__desc">{{ _('Список завантажених сегментів з фільтрацією по видах і статусу.') }}</span>
-            </a>
-            {% endif %}
-
-            <a class="hub-card" href="{{ url_for('pam.evaluation_results', lang_code=g.lang_code) }}">
-                <span class="hub-card__icon">⚖️</span>
-                <span class="hub-card__title">{{ _('Оцінка точності') }}</span>
-                <span class="hub-card__desc">{{ _('Метрики precision, recall, F1 для різних видів на основі верифікованих даних.') }}</span>
-            </a>
 
         </div>
     </section>
