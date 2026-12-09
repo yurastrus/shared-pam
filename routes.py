@@ -3453,7 +3453,11 @@ def update_pam_location(lang_code, location_id):
         if not is_admin and not new_inst_ids:
             return jsonify({'success': False, 'error': 'Оберіть установу.'}), 400
 
-        with conn.begin(): 
+        # The access check above ran a SELECT, which autobegins a transaction
+        # on this connection; begin() would then raise InvalidRequestError
+        # (rid 987dfa55b521, 2026-12-09). End the read-only one first.
+        conn.rollback()
+        with conn.begin():
             # Update location names.
             conn.execute(text("UPDATE locations SET location_name = :n, location_name_en = :ne WHERE location_id = :id"),
                          {'n': data.get('name'), 'ne': data.get('name_en'), 'id': location_id})
@@ -3498,6 +3502,7 @@ def delete_pam_location(lang_code, location_id):
             return jsonify({'success': False, 'code': 'has_service_log',
                             'error': 'Для локації є записи журналу обслуговування, видалити її не можна.'}), 409
 
+        conn.rollback()  # end the transaction the checks above autobegan
         with conn.begin():
             conn.execute(text("DELETE FROM location_biotopes WHERE location_id = :id"), {'id': location_id})
             conn.execute(text("DELETE FROM location_institutions WHERE location_id = :id"), {'id': location_id})
