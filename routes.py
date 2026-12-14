@@ -266,8 +266,32 @@ def pam_admin(lang_code):
         if conn:
             conn.close()
 
+    # Recalculation of BirdNET metrics lives here (moved from the evaluation
+    # results page, 2026-12-14): species dropdown for the reference model and
+    # the time of the last calculation.
+    species_list, last_calculation = [], None
+    try:
+        from .pam_evaluation_utils import get_species_for_dropdown
+        ref_model_id, _is_ref = _resolve_model_choice(None, models=get_models_list())
+        species_list = get_species_for_dropdown(model_id=ref_model_id)
+    except Exception as e:
+        current_app.logger.warning(f"PAM admin: cannot load evaluation species: {e}")
+    conn = None
+    try:
+        conn = get_pam_db_connection()
+        last_calculation = conn.execute(
+            text("SELECT MAX(calculated_at) FROM evaluation WHERE is_current = TRUE")
+        ).scalar()
+    except Exception as e:
+        current_app.logger.warning(f"PAM admin: cannot load last evaluation time: {e}")
+    finally:
+        if conn:
+            conn.close()
+
     return render_template(
         'pam_admin.html',
+        species_list=species_list,
+        last_calculation=last_calculation if hasattr(last_calculation, 'strftime') else None,
         gee_available=gee_available,
         biotope_autoassign_radius=radius_default,
         biotope_autoassign_top_n=top_n_default,
@@ -2766,7 +2790,7 @@ def api_detailed_evaluation_results(lang_code):
 
 @pam_bp.route('/<lang_code>/admin/evaluation/recalculate', methods=['POST'])
 @login_required
-@role_required('manager')
+@role_required('admin')
 def admin_recalculate_metrics(lang_code):
     """Admin route to recalculate all evaluation metrics."""
     from .pam_evaluation_utils import recalculate_all_metrics
@@ -2785,7 +2809,7 @@ def admin_recalculate_metrics(lang_code):
         
         if min_verifications < 1 or min_verifications > 10:
             flash('Мінімальна кількість верифікацій має бути між 1 та 10.', 'warning')
-            return redirect(url_for('pam.evaluation_results', lang_code=lang_code))
+            return redirect(url_for('pam.pam_admin', lang_code=lang_code))
         
         current_app.logger.info(f"Metrics recalculation started by admin {current_user.username}")
         
@@ -2832,11 +2856,11 @@ def admin_recalculate_metrics(lang_code):
         current_app.logger.error(f"Error in admin recalculate metrics: {e}")
         flash('Неочікувана помилка під час перерахунку метрик.', 'danger')
     
-    return redirect(url_for('pam.evaluation_results', lang_code=lang_code))
+    return redirect(url_for('pam.pam_admin', lang_code=lang_code))
 
 @pam_bp.route('/<lang_code>/admin/verification/cleanup', methods=['POST'])
 @login_required
-@role_required('manager')
+@role_required('admin')
 def admin_cleanup_verifications(lang_code):
     """Admin route to delete files for completed verifications."""
     from .pam_evaluation_utils import cleanup_completed_verifications
@@ -2864,7 +2888,7 @@ def admin_cleanup_verifications(lang_code):
         current_app.logger.error(f"Error in admin cleanup: {e}")
         flash('Неспідівана помилка під час очищення файлів.', 'danger')
     
-    return redirect(url_for('pam.evaluation_results', lang_code=lang_code))
+    return redirect(url_for('pam.pam_admin', lang_code=lang_code))
 
 @pam_bp.route('/<lang_code>/api/verification/consensus-status')
 @login_required
@@ -3049,7 +3073,7 @@ def admin_build_spectrograms(lang_code):
         if conn:
             conn.close()
 
-    return redirect(request.referrer or url_for('pam.evaluation_results', lang_code=lang_code))
+    return redirect(request.referrer or url_for('pam.pam_admin', lang_code=lang_code))
 
 @pam_bp.route('/<lang_code>/api/pam/evaluation/thresholds')
 def api_get_evaluation_thresholds(lang_code):
@@ -3545,7 +3569,7 @@ def admin_convert_to_flac(lang_code):
         current_app.logger.error(f"Error in admin convert to flac: {e}")
         flash('Неспідівана помилка під час конвертації файлів.', 'danger')
     
-    return redirect(url_for('pam.evaluation_results', lang_code=lang_code))
+    return redirect(url_for('pam.pam_admin', lang_code=lang_code))
 
 @pam_bp.route('/<lang_code>/api/pam/verification/top-verifiers')
 @login_required

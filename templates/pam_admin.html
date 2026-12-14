@@ -31,6 +31,81 @@
         </form>
     </section>
 
+    {# ── BirdNET evaluation metrics (moved from /pam/evaluation/results, 2026-12-14) ── #}
+    <section class="hub-section">
+        <h2 class="hub-section-title">{{ _('Метрики точності BirdNET') }}</h2>
+        <p>{{ _('Перерахувати метрики точності за верифікаціями (усі моделі).') }}
+           <a href="{{ url_for('pam.evaluation_results', lang_code=g.lang_code) }}">{{ _('Результати оцінки') }}</a></p>
+        <form method="post" action="{{ url_for('pam.admin_recalculate_metrics', lang_code=g.lang_code) }}"
+              style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <label>
+                {{ _('Мін. вер.') }}
+                <input type="number" id="min_verifications" name="min_verifications"
+                       value="1" min="1" max="5" class="form-control form-control-sm" style="width:70px;">
+            </label>
+            <select name="species_choice" id="species_choice" class="form-control form-control-sm"
+                    style="width:auto; min-width:150px; max-width:320px;">
+                <option value="all">-- {{ _('Усі види') }} --</option>
+                {% if species_list %}
+                <optgroup label="{{ _('Окремі види') }}">
+                {% for sp in species_list %}
+                {% set local_name = sp.common_name_uk if g.lang_code == 'uk' else sp.common_name_en %}
+                {% set seg_n = sp.verified_segments or 0 %}
+                {% set ver_n = sp.total_verifications or 0 %}
+                {% set eligible = seg_n >= 5 %}
+                <option value="{{ sp.species_id }}"
+                        title="{% if eligible %}{{ _('Достатньо даних для перерахунку') }}{% else %}{{ _('Недостатньо даних: потрібно ≥5 сегментів з верифікаціями') }}{% endif %}">
+                    {{ '✓' if eligible else '⚠' }}
+                    {{ sp.scientific_name }}{{ " (" ~ local_name ~ ")" if local_name else "" }},
+                    {{ seg_n }} {{ _('сегм.') }}, {{ ver_n }} {{ _('вериф.') }}
+                </option>
+                {% endfor %}
+                </optgroup>
+                {% endif %}
+            </select>
+            <button type="submit" class="btn btn-warning btn-sm"
+                    onclick="return confirm('{{ _('Підтвердіть перерахунок метрик.') }}')">
+                {{ _('Перерахувати') }}
+            </button>
+        </form>
+        <p style="font-size:.9rem; margin-top:.5rem;">
+            {% if last_calculation %}
+            {{ _('Останній перерахунок:') }} {{ last_calculation.strftime('%d.%m.%Y %H:%M') }}
+            {% else %}
+            {{ _('Метрики ще не розраховувались.') }}
+            {% endif %}
+        </p>
+    </section>
+
+    {# ── Verification files and spectrograms ── #}
+    <section class="hub-section">
+        <h2 class="hub-section-title">{{ _('Файли верифікації та сонограми') }}</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <form method="post" action="{{ url_for('pam.admin_cleanup_verifications', lang_code=g.lang_code) }}"
+                  onsubmit="return confirm('{{ _('УВАГА! Це видалить файли завершених верифікацій. Продовжити?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-danger">{{ _('Видалити завершені файли') }}</button>
+            </form>
+            <form method="post" action="{{ url_for('pam.admin_build_spectrograms', lang_code=g.lang_code) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="mode" value="missing">
+                <button type="submit" class="btn btn-warning">{{ _('Додати сонограми') }}</button>
+            </form>
+            <form method="post" action="{{ url_for('pam.admin_build_spectrograms', lang_code=g.lang_code) }}"
+                  onsubmit="return confirm('{{ _('Це перегенерує ВСІ спектрограми і може зайняти дуже багато часу. Ви впевнені?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="mode" value="all">
+                <button type="submit" class="btn btn-danger">{{ _('Замінити сонограми') }}</button>
+            </form>
+            <form method="post" action="{{ url_for('pam.admin_convert_to_flac', lang_code=g.lang_code) }}"
+                  onsubmit="return confirm('{{ _('УВАГА! Це конвертує всі файли .wav у .flac та видалить оригінали. Ця дія незворотна. Продовжити?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-info">{{ _('Конвертувати WAV → FLAC') }}</button>
+            </form>
+        </div>
+    </section>
+
     {# ── Auto-assign biotopes from landcover ── #}
     <section class="hub-section">
         <h2 class="hub-section-title">🗺️ {{ _('Біотопи з лендковеру') }}</h2>
