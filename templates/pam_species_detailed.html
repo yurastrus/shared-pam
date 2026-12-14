@@ -88,7 +88,7 @@
                         {{ _('Нарізати сегменти для верифікації') }}
                     </button>
                     {% endif %}
-                    {% if current_user.is_authenticated and current_user.has_role('manager', 'pam_identifier', 'roztochya_user', 'volunteer_user') %}
+                    {% if can_export %}
                     <button type="button" id="export-data-btn" class="btn btn-secondary" disabled title="{{ _('Застосуйте фільтри для активації') }}" style="margin-left: auto; background-color: #28a745; border-color: #28a745;">
                         <i class="fa fa-download"></i> {{ _('Експорт в Excel') }}
                      </button>

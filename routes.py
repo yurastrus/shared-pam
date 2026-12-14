@@ -573,7 +573,8 @@ def pam_detailed(lang_code):
 
     return render_template('pam_species_detailed.html', available_species=species_list,
                            models=get_models_list(),
-                           can_sample=can_sample, sample_location_ids=sample_location_ids)
+                           can_sample=can_sample, sample_location_ids=sample_location_ids,
+                           can_export=has_pam_export_access())
 
 @pam_bp.route('/<lang_code>/pam/pam_overview')
 def pam_overview(lang_code):
@@ -5073,9 +5074,13 @@ def api_get_weather_overlay(lang_code):
     
 @pam_bp.route('/<lang_code>/api/pam/export-detailed-data')
 @login_required
-@role_required('pam_verifier')
 def export_detailed_data(lang_code):
-    """Export dashboard data to a single Excel file with 4 sheets (admin/moderator only)."""
+    """Export dashboard data to a single Excel file with 4 sheets.
+
+    Needs PAM export rights, as the data export page (2026-12-14).
+    """
+    if not has_pam_export_access():
+        abort(403)
     try:
         # 1. Collect parameters (identical to chart endpoints).
         species_name = request.args.get('species')
@@ -5236,13 +5241,15 @@ def species_evaluation_detail(lang_code, species_id):
         display_name=display_name,
         species_id=species_id,
         selected_model_id=selected_model_id,
+        can_export=has_pam_export_access(),
     )
 
 @pam_bp.route('/<lang_code>/pam/evaluation/export-species/<int:species_id>')
 @login_required
-@role_required('pam_verifier')
 def download_species_evaluation_excel(lang_code, species_id):
-    """Export logistic regression data to Excel."""
+    """Export logistic regression data to Excel (PAM export rights, 2026-12-14)."""
+    if not has_pam_export_access():
+        abort(403)
     try:
         selected_model_id, _is_ref = _resolve_model_choice(request.args.get('model_id', type=int))
         data = get_species_logistic_data(species_id, model_id=selected_model_id)
