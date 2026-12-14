@@ -922,7 +922,7 @@ def verification_priorities(lang_code):
         """)).fetchall()
 
         is_admin = pam_access.is_admin(current_user)
-        roles = [role.name for role in current_user.roles]
+        roles = pam_access.role_names(current_user)
         is_verifier = current_user.is_authenticated and current_user.has_role('pam_verifier')
         recommended = {}
         if is_verifier:
@@ -2073,7 +2073,7 @@ def api_next_verification_segment(lang_code):
             params['preferred_segment'] = preferred_segment
         if optimize or has_preferred:
             params['is_admin'] = pam_access.is_admin(current_user)
-            params['roles'] = [role.name for role in current_user.roles]
+            params['roles'] = pam_access.role_names(current_user)
 
         ranking = ''
         if optimize and prepared_id is None:
@@ -4314,7 +4314,7 @@ def api_yearly_trends_table(lang_code):
         # Species restricted to a role (bats) stay hidden from everyone else.
         if not is_admin:
             det_conditions.append("(s.required_role IS NULL OR s.required_role = ANY(:roles))")
-            params['roles'] = ([role.name for role in current_user.roles]
+            params['roles'] = (pam_access.role_names(current_user)
                                if current_user.is_authenticated else [])
 
         # Taxonomic filters.
@@ -5560,7 +5560,7 @@ def _sample_species_allowed(conn, scientific_name, *, species_id=None):
         WHERE (lower(scientific_name) = lower(:name) OR species_id = :species_id)
           AND (required_role IS NULL OR required_role = ANY(:roles))
     """), {'name': scientific_name, 'species_id': species_id,
-           'roles': [role.name for role in current_user.roles]}
+           'roles': pam_access.role_names(current_user)}
     ).fetchone() is not None
 
 
@@ -5677,7 +5677,7 @@ def api_sample_species(lang_code):
             ORDER BY s.scientific_name
         """), {
             'locs': location_ids, 'is_admin': pam_access.is_admin(current_user),
-            'roles': [role.name for role in current_user.roles],
+            'roles': pam_access.role_names(current_user),
         }).mappings().fetchall()
 
         species = []
@@ -6115,7 +6115,7 @@ def api_sample_prepare_gaps(lang_code):
         **{key: value.strip() for key, value in taxonomy.items()},
         'is_admin': is_admin,
         'managed_ids': managed_ids,
-        'roles': [role.name for role in current_user.roles],
+        'roles': pam_access.role_names(current_user),
         'species_name': species_name,
         'all_institutions': not institution_ids,
         'institution_ids': sorted(set(institution_ids)),
@@ -6156,7 +6156,7 @@ def _validate_managed_sample_upload(conn, meta):
           AND (s.required_role IS NULL OR s.required_role = ANY(:roles))
     """), {
         'detection_id': meta['detection_id'], 'recording_id': meta['recording_id'],
-        'species_id': meta['species_id'], 'roles': [role.name for role in current_user.roles],
+        'species_id': meta['species_id'], 'roles': pam_access.role_names(current_user),
     }).fetchone()
     if source is None or not _user_can_edit_pam_location(conn, source.location_id):
         return 'Access denied to this detection', 403

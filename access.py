@@ -142,3 +142,20 @@ def can_manage_institutions(user, institution_ids):
         return True
     managed = set(manage_institution_ids(user))
     return bool(managed.intersection(int(i) for i in institution_ids or ()))
+
+
+def role_names(user):
+    """Names of the roles that take effect for ``user`` (for SQL role filters).
+
+    The host may withhold roles until an agreement is signed (biomon
+    app/agreements): a role is kept only when ``user.has_role`` grants it.
+    Hosts without that rule get the raw names.
+    """
+    if not _is_authenticated(user):
+        return []
+    names = [r.name for r in (getattr(user, 'roles', None) or [])]
+    has_role = getattr(user, 'has_role', None)
+    if callable(has_role):
+        names = [n for n in names if n == 'admin' or has_role(n)]
+    return names
+

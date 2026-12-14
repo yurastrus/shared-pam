@@ -275,7 +275,7 @@ def get_available_species(lang_code):
         
         if current_user.is_authenticated and hasattr(current_user, 'roles'):
             # Get all role names for this user.
-            user_roles = [role.name for role in current_user.roles]
+            user_roles = pam_access.role_names(current_user)
             
             # Admin sees everything — no restrictions.
             if 'admin' in user_roles:
@@ -1169,7 +1169,7 @@ def get_species_ranking(lang_code, start_date=None, end_date=None, confidence=0.
 
         # Access filter.
         if current_user.is_authenticated and hasattr(current_user, 'roles'):
-            user_roles = [role.name for role in current_user.roles]
+            user_roles = pam_access.role_names(current_user)
             
             # Admin sees everything — no role restrictions added.
             if 'admin' not in user_roles:
@@ -1320,7 +1320,7 @@ def get_overview_statistics(lang_code, start_date=None, end_date=None, confidenc
 
         access_conditions = []
         if current_user.is_authenticated and hasattr(current_user, 'roles'):
-            user_roles = [role.name for role in current_user.roles]
+            user_roles = pam_access.role_names(current_user)
 
             if 'admin' not in user_roles:
                 access_conditions.append("(s.required_role IS NULL OR s.required_role IN :user_roles)")
@@ -1456,7 +1456,7 @@ def get_locations_for_map(lang_code, start_date=None, end_date=None, confidence=
 
         access_conditions = []
         if current_user.is_authenticated and hasattr(current_user, 'roles'):
-            user_roles = [role.name for role in current_user.roles]
+            user_roles = pam_access.role_names(current_user)
 
             if 'admin' not in user_roles:
                 access_conditions.append("(s.required_role IS NULL OR s.required_role IN :user_roles)")

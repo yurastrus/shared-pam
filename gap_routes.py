@@ -80,7 +80,7 @@ def _is_admin():
 
 
 def _user_roles():
-    return sorted(role.name for role in getattr(current_user, 'roles', []) or [])
+    return sorted(pam_access.role_names(current_user))
 
 
 def _species_condition():
