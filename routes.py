@@ -225,9 +225,11 @@ def pam_home(lang_code):
     auth = current_user.is_authenticated
     return render_template(
         'pam_home.html',
-        can_verifier=auth and current_user.has_role(
-            'manager', 'pam_verifier', 'roztochya_user', 'fzs_user', 'volunteer_user'
-        ),
+        # pam_verifier (manager implies it). Asked alone so a verifier role that
+        # waits for a signed agreement hides the cards: 'manager' in the same
+        # call would match on its own (2026-12-14). The verification pages need
+        # pam_verifier anyway; legacy roles (fzs_user, ...) never opened them.
+        can_verifier=auth and current_user.has_role('pam_verifier'),
         # Manager cards only for someone who manages at least one institution
         # in PAM; the role alone, with nothing to manage, shows nothing.
         is_manager=auth and pam_access.manages_any(current_user),
@@ -877,7 +879,7 @@ def verification_verifiers(lang_code):
 
 @pam_bp.route('/<lang_code>/pam/verification/priorities')
 @login_required
-@role_required('manager', 'pam_verifier', 'roztochya_user', 'fzs_user', 'volunteer_user')
+@role_required('pam_verifier')
 def verification_priorities(lang_code):
     """Recommend one actionable segment per species and show archive totals."""
     g.lang_code = lang_code
