@@ -4231,13 +4231,20 @@ def api_yearly_trends_table(lang_code):
 
         conn = get_pam_db_connection()
 
-        # --- Dynamic SQL fragments for institutions ---
+        # --- Access and institution filter ---
+        # Same rule as the other PAM dashboards: public locations plus the
+        # viewer's institutions (admin: all), narrowed by the selection. Until
+        # 2026-12-14 this table had no access check at all, so anyone saw
+        # private locations of every institution. EXISTS instead of a join also
+        # stops a location of two selected institutions being counted twice.
+        is_admin = current_user.is_authenticated and current_user.has_role('admin')
+        user_inst_ids = (pam_access.allowed_institution_ids(current_user)
+                         if current_user.is_authenticated else [])
+        access_cond, access_params = get_institution_filter(
+            user_inst_ids, is_admin, selected_inst_id=inst_ids or None)
+        params.update(access_params)
         inst_join = ""
-        inst_where = ""
-        if inst_ids:
-            inst_join = " JOIN location_institutions li ON r.location_id = li.location_id "
-            inst_where = " AND li.institution_id = ANY(:inst_ids) "
-            params['inst_ids'] = inst_ids
+        inst_where = f" AND {access_cond} "
 
         # --- 2. EFFORT CALCULATION (denominator) ---
         # Count total recording hours for the selected institutions.
@@ -4272,11 +4279,17 @@ def api_yearly_trends_table(lang_code):
         det_conditions = [
             "d.confidence >= :confidence",
             "EXTRACT(YEAR FROM r.datetime_start) BETWEEN :start_year AND :end_year",
-            inst_where.replace("AND", "") # strip the leading AND for the list
+            access_cond,
         ]
         if location_ids: det_conditions.append("l.location_id = ANY(:location_ids)")
         if biotope_ids:   det_conditions.append("lb.biotope_id = ANY(:biotope_ids)")
         
+        # Species restricted to a role (bats) stay hidden from everyone else.
+        if not is_admin:
+            det_conditions.append("(s.required_role IS NULL OR s.required_role = ANY(:roles))")
+            params['roles'] = ([role.name for role in current_user.roles]
+                               if current_user.is_authenticated else [])
+
         # Taxonomic filters.
         taxo_filters = {'class': request.args.get('class'), 'order': request.args.get('order'), 
                         'family': request.args.get('family'), 'genus': request.args.get('genus')}
