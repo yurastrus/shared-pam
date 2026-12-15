@@ -758,6 +758,26 @@ which is also safe: the new code works without the tables (the page shows
 "not created", the vote hook skips), so a pull + immediate HUP never serves
 an old worker a template that links a route it lacks.
 
+## Weekly verification reminder (since 2026-12-15)
+
+`app/pam/notifications.py`, the acoustic twin of `app/camera_traps/notifications.py`
+(independent copy; the submodules never import each other).
+
+- **Who:** holders of the `pam_verifier` role (not people whose higher role merely
+  implies it) with an email, for whom `has_role('pam_verifier')` holds (a role withheld
+  until an agreement is signed gets no letter), minus those who opted out
+  (`notify_pam_pending` on the host's User, checkbox in the profile).
+- **What counts:** `pending` segments the person has not voted on, on locations they may
+  see (`routes.segment_access_sql_for(user)`, the rule behind `_segment_access_sql`),
+  of species they may see (`species.required_role`). The "remaining" card on the
+  verification page ignores `required_role`, so the letter may show fewer.
+- Letter from `MIN_PENDING` = 10 segments, split by the person's institutions plus
+  public locations (admins: every institution plus locations with none).
+- Run by the host: `flask send-pam-reminders [--dry-run] [--only USERNAME]`
+  (`--only` skips the role and threshold check, for a test letter).
+- Tests: `tests/test_pam_notifications.py` (counting SQL on a throwaway PostgreSQL
+  via `pgserver`).
+
 ## Integration
 
 This package is registered in biomon's `create_app()` factory as the `pam_bp` blueprint. It connects to a dedicated PostgreSQL database (`PAM_DATABASE_URL`) and uses institution-based access control inherited from the main app's `User` / `Institution` models.

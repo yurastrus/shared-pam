@@ -178,9 +178,19 @@ def _segment_access_sql(seg_alias='seg'):
     Segments with no recording link cannot be attributed to a location, so they
     stay invisible to non-admins (fail closed).
     """
-    if current_user.is_authenticated and current_user.has_role('admin'):
+    return segment_access_sql_for(current_user, seg_alias)
+
+
+def segment_access_sql_for(user, seg_alias='seg'):
+    """The rule of :func:`_segment_access_sql` for an explicit ``user``.
+
+    Outside a request (the weekly reminder in app/pam/notifications.py) there is
+    no ``current_user``; the reminder must count exactly what the person would
+    see on the verification page, so both share this one function.
+    """
+    if pam_access.is_admin(user):
         return "TRUE", {}
-    inst_ids = pam_access.allowed_institution_ids(current_user)
+    inst_ids = pam_access.allowed_institution_ids(user)
 
     public_cond = (f"EXISTS (SELECT 1 FROM recordings r_pub "
                    f"JOIN locations l_pub ON l_pub.location_id = r_pub.location_id "
