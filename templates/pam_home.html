@@ -82,14 +82,12 @@
             </a>
             {% endif %}
 
-            {# Admin only for now; follows SOUNDSCAPE_MIN_ROLE in soundscape_routes.py. #}
-            {% if is_admin %}
+            {# Everyone; follows SOUNDSCAPE_MIN_ROLE in soundscape_routes.py. #}
             <a class="hub-card" href="{{ url_for('pam.pam_soundscape_page', lang_code=g.lang_code) }}">
                 <span class="hub-card__icon">🌈</span>
                 <span class="hub-card__title">{{ _('Звуковий ландшафт') }} <small>Beta</small></span>
                 <span class="hub-card__desc">{{ _('Енергія звуку за частотами й годинами доби, різниця між точками, карта і зміни в часі.') }}</span>
             </a>
-            {% endif %}
 
             {# Admin only for now; follows REPORT_MIN_ROLE in report_routes.py. #}
             {% if is_admin %}

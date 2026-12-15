@@ -24,9 +24,10 @@ from .coord_privacy import CoordView
 from .domain import _
 from .utils import get_institution_filter, get_pam_db_connection
 
-# Beta: admin only. Set None (every signed-in user, data limited by institution access) or a
-# role to open it, and update the card condition in pam_home.html.
-SOUNDSCAPE_MIN_ROLE = 'admin'
+# Open to everyone, anonymous visitors included (since 2026-12-15): data are limited by the
+# module's institution rules (anonymous = public locations) and coordinates by CoordView.
+# Set a role (e.g. 'admin') to restrict page and API again, and guard the card in pam_home.html.
+SOUNDSCAPE_MIN_ROLE = None
 
 CACHE_TTL_SECONDS = 600
 CACHE_MAX_ENTRIES = 24
@@ -150,7 +151,7 @@ def pam_soundscape_page(lang_code):
     g.lang_code = lang_code
     if SOUNDSCAPE_MIN_ROLE:
         return login_required(role_required(SOUNDSCAPE_MIN_ROLE)(_render_page))(lang_code)
-    return login_required(_render_page)(lang_code)
+    return _render_page(lang_code)
 
 
 def _render_page(lang_code):
@@ -181,7 +182,8 @@ def _render_page(lang_code):
 
 def _api(lang_code, name, produce):
     g.lang_code = lang_code
-    if SOUNDSCAPE_MIN_ROLE and not current_user.has_role(SOUNDSCAPE_MIN_ROLE):
+    if SOUNDSCAPE_MIN_ROLE and not (current_user.is_authenticated
+                                    and current_user.has_role(SOUNDSCAPE_MIN_ROLE)):
         return jsonify({'error': 'Forbidden'}), 403
     conn = None
     try:
@@ -203,7 +205,6 @@ def _api(lang_code, name, produce):
 
 
 @pam_bp.route('/<lang_code>/api/pam/soundscape/scope')
-@login_required
 def api_pam_soundscape_scope(lang_code):
     """Institutions / ecoregions for the picker, locations with data, coverage, frequency limit."""
     def produce(conn, reg, p):
@@ -245,7 +246,6 @@ def _accs(conn, reg, p):
 
 
 @pam_bp.route('/<lang_code>/api/pam/soundscape/summary')
-@login_required
 def api_pam_soundscape_summary(lang_code):
     """Diel spectrum, hourly indices and one value per location for the subset and ranges."""
     def produce(conn, reg, p):
@@ -271,7 +271,6 @@ def api_pam_soundscape_summary(lang_code):
 
 
 @pam_bp.route('/<lang_code>/api/pam/soundscape/series')
-@login_required
 def api_pam_soundscape_series(lang_code):
     """Day-by-day value of the index for the subset, within the frequency and hour ranges."""
     def produce(conn, reg, p):
@@ -289,7 +288,6 @@ def api_pam_soundscape_series(lang_code):
 
 
 @pam_bp.route('/<lang_code>/api/pam/soundscape/strip')
-@login_required
 def api_pam_soundscape_strip(lang_code):
     """False-colour day strips for one location (at most STRIP_MAX_DAYS days)."""
     def produce(conn, reg, p):
