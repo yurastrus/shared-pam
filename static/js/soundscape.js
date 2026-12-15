@@ -148,7 +148,13 @@
 
     function drawSummary(d) {
         const cv = el('diel-canvas'), ctx = cv.getContext('2d');
-        ctx.clearRect(0, 0, cv.width, cv.height);
+        // draw at the card's real size (sharp text whatever the card width), in CSS pixels
+        const dpr = window.devicePixelRatio || 1, cssW = cv.clientWidth || 720;
+        const cssH = Math.max(240, Math.round(cssW * 0.5));
+        cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+        cv.style.height = cssH + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
         state.values = d.locations || {};
         drawMarkers();
         if (d.empty || !d.diel || !d.diel.length || !d.diel[0].length) {
@@ -161,23 +167,24 @@
         const rows = d.diel, nb = rows[0].length;
         const flat = rows.flat();
         const lo = quantile(flat, 0.02), hi = quantile(flat, 0.98);
-        const padL = 48, padB = 22, w = cv.width - padL, h = cv.height - padB;
+        // margins keep the top frequency label and the last hour label inside the canvas
+        const padL = 52, padR = 14, padT = 10, padB = 22, w = cssW - padL - padR, h = cssH - padB - padT;
         const cw = w / 24, ch = h / nb;
         for (let hr = 0; hr < 24; hr++) {
             for (let b = 0; b < nb; b++) {
                 const v = rows[hr][b];
                 ctx.fillStyle = v === null ? '#eee' : rgb(viridis((v - lo) / ((hi - lo) || 1)));
-                ctx.fillRect(padL + hr * cw, h - (b + 1) * ch, Math.ceil(cw), Math.ceil(ch));
+                ctx.fillRect(padL + hr * cw, padT + h - (b + 1) * ch, Math.ceil(cw), Math.ceil(ch));
             }
         }
         // axes
-        ctx.fillStyle = '#333'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-        for (let hr = 0; hr <= 24; hr += 3) ctx.fillText(String(hr).padStart(2, '0'), padL + hr * cw, cv.height - 6);
+        ctx.fillStyle = '#333'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+        for (let hr = 0; hr <= 24; hr += 3) ctx.fillText(String(hr).padStart(2, '0'), padL + hr * cw, cssH - 6);
         ctx.textAlign = 'right';
         const f0 = d.band_from * d.band_hz, f1 = (d.band_to + 1) * d.band_hz;
         for (let i = 0; i <= 4; i++) {
             const f = f0 + (f1 - f0) * i / 4;
-            ctx.fillText(fmtHz(f), padL - 4, h - h * i / 4 + 4);
+            ctx.fillText(fmtHz(f), padL - 4, padT + h - h * i / 4 + 4);
         }
         // hour range shading
         const [hlo, hhi] = hours.get();
@@ -185,15 +192,15 @@
             ctx.fillStyle = 'rgba(255,255,255,0.55)';
             for (let hr = 0; hr < 24; hr++) {
                 const inside = hlo < hhi ? hr >= hlo && hr < hhi : hr >= hlo || hr < hhi;
-                if (!inside) ctx.fillRect(padL + hr * cw, 0, Math.ceil(cw), h);
+                if (!inside) ctx.fillRect(padL + hr * cw, padT, Math.ceil(cw), h);
             }
         }
         const unit = el('index-select').selectedOptions[0].textContent.match(/\(([^)]+)\)\s*$/);
         legend(el('diel-legend'), lo, hi, unit ? unit[1] : '');
         cv.onmousemove = ev => {
             const r = cv.getBoundingClientRect();
-            const x = (ev.clientX - r.left) * cv.width / r.width, y = (ev.clientY - r.top) * cv.height / r.height;
-            const hr = Math.floor((x - padL) / cw), b = Math.floor((h - y) / ch);
+            const x = (ev.clientX - r.left) * cssW / r.width, y = (ev.clientY - r.top) * cssH / r.height;
+            const hr = Math.floor((x - padL) / cw), b = Math.floor((padT + h - y) / ch);
             const tip = el('diel-tip');
             if (hr < 0 || hr > 23 || b < 0 || b >= nb) { tip.hidden = true; return; }
             const v = rows[hr][b];
