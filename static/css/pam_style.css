@@ -4141,3 +4141,37 @@ body.dark-theme .vw-chip { background: rgba(32, 201, 151, 0.18); color: #3ddc97;
 @media (max-width: 600px) {
     .top-verifiers-row { grid-template-columns: 1.4em 7.5em minmax(40px, 1fr) 3em; gap: 6px; font-size: 0.9em; }
 }
+
+/* ---------------------------------------------------------------- Soundscape page (Beta) */
+.soundscape-filters { grid-template-columns: 2fr 1fr 1fr 1.5fr; }
+.soundscape-ranges { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; margin: 0.75rem 0 1rem; }
+.ss-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.75rem; }
+.ss-range__label { font-weight: 600; font-size: 0.9rem; }
+.ss-range__value { font-variant-numeric: tabular-nums; font-size: 0.85rem; min-width: 9rem; text-align: right; }
+.ss-range__track { position: relative; height: 28px; }
+.ss-range__track::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: #d6d6d6; }
+.ss-range__track input[type=range] { position: absolute; left: 0; width: 100%; top: 4px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.ss-range__track input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #3b528b; border: 2px solid #fff; box-shadow: 0 0 0 1px #3b528b; cursor: pointer; }
+.ss-range__track input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #3b528b; border: 2px solid #fff; cursor: pointer; }
+.ss-range__track input[type=range]::-webkit-slider-runnable-track { background: none; }
+.ss-range__track input[type=range]::-moz-range-track { background: none; }
+.soundscape-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.ss-card { background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; padding: 0.75rem 1rem; min-width: 0; }
+.ss-card--wide { grid-column: 1 / -1; }
+.ss-card__head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.ss-card__head h2 { font-size: 1.05rem; margin: 0; }
+.ss-card__tools { display: flex; gap: 0.4rem; align-items: center; }
+.ss-card__tools .form-control-sm { width: auto; }
+.ss-link-btn { background: none; border: 1px solid #ccc; border-radius: 4px; padding: 1px 8px; font-size: 0.8rem; color: #333; cursor: pointer; width: auto; }
+.ss-link-btn:hover { background: #f2f2f2; }
+#ss-map { height: 320px; border-radius: 6px; }
+.ss-heat-wrap { position: relative; }
+#diel-canvas, #strip-canvas { width: 100%; display: block; }
+.ss-strip-wrap { max-height: 70vh; overflow-y: auto; }
+.ss-tip { position: absolute; background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 0.75rem; padding: 2px 6px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
+.ss-legend { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; margin-top: 0.35rem; }
+.ss-legend i { display: inline-block; width: 160px; height: 10px; border-radius: 2px; }
+.ss-hint { font-size: 0.8rem; color: #666; margin: 0.35rem 0 0; }
+@media (max-width: 900px) {
+    .soundscape-filters, .soundscape-ranges, .soundscape-grid { grid-template-columns: 1fr; }
+}

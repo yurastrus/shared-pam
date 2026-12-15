@@ -1,0 +1,160 @@
+{% extends "pam_base.html" %}
+
+{% block title %}{{ _('Звуковий ландшафт') }}{% endblock %}
+
+{% block pam_head_extra %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+{% endblock %}
+
+{% block pam_content %}
+<div class="container soundscape-page">
+    <h1 class="page-header">{{ _('Звуковий ландшафт') }}<span class="gap-badge">Beta</span></h1>
+    <p class="gap-lead">
+        {{ _('Сторінка показує не окремі види, а звукове середовище загалом: скільки енергії припадає на кожну смугу частот, коли звучить ландшафт і як він відрізняється між точками. Показники рахуються з кожного запису окремо від детекцій.') }}
+    </p>
+
+    {% if not ready %}
+    <div class="alert alert-info">{{ _('Дані звукового ландшафту ще не завантажено в базу.') }}</div>
+    {% else %}
+    <div class="filters-panel soundscape-filters">
+        <div class="filter-group">
+            <label for="institution-select">{{ _('Установи / екорегіони') }}</label>
+            <select id="institution-select" class="form-control" data-ecoregion-label="{{ _('Екорегіони') }}" multiple></select>
+        </div>
+        <div class="filter-group">
+            <label for="start-date">{{ _('Період з:') }}</label>
+            <input type="date" id="start-date" class="form-control">
+        </div>
+        <div class="filter-group">
+            <label for="end-date">{{ _('по:') }}</label>
+            <input type="date" id="end-date" class="form-control">
+        </div>
+        <div class="filter-group">
+            <label for="index-select">{{ _('Показник') }}</label>
+            <select id="index-select" class="form-control">
+                {% for ix in indices %}
+                <option value="{{ ix.code }}">{{ ix.title }}{% if ix.unit %} ({{ ix.unit }}){% endif %}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="soundscape-ranges">
+        <div class="ss-range" id="freq-range">
+            <span class="ss-range__label">{{ _('Частоти') }}</span>
+            <div class="ss-range__track">
+                <input type="range" class="ss-range__lo" min="0" max="12000" step="{{ band_hz }}" value="0" aria-label="{{ _('Нижня межа частот') }}">
+                <input type="range" class="ss-range__hi" min="0" max="12000" step="{{ band_hz }}" value="12000" aria-label="{{ _('Верхня межа частот') }}">
+            </div>
+            <span class="ss-range__value"></span>
+        </div>
+        <div class="ss-range" id="hour-range">
+            <span class="ss-range__label">{{ _('Години доби') }}</span>
+            <div class="ss-range__track">
+                <input type="range" class="ss-range__lo" min="0" max="24" step="1" value="0" aria-label="{{ _('Від години') }}">
+                <input type="range" class="ss-range__hi" min="0" max="24" step="1" value="24" aria-label="{{ _('До години') }}">
+            </div>
+            <span class="ss-range__value"></span>
+        </div>
+    </div>
+
+    <div class="soundscape-grid">
+        <section class="ss-card ss-card--map">
+            <div class="ss-card__head">
+                <h2>{{ _('Локації') }} <small id="loc-count"></small></h2>
+                <div class="ss-card__tools">
+                    <button type="button" class="ss-link-btn" id="loc-all">{{ _('Усі') }}</button>
+                    <button type="button" class="ss-link-btn" id="loc-none">{{ _('Жодної') }}</button>
+                </div>
+            </div>
+            <div id="ss-map"></div>
+            <p class="ss-hint">{{ _('Клік по точці вмикає або вимикає її. Колір точки показує значення вибраного показника в межах частот і годин.') }}</p>
+            <div id="map-legend" class="ss-legend"></div>
+        </section>
+
+        <section class="ss-card">
+            <div class="ss-card__head"><h2>{{ _('Добовий спектр') }}</h2></div>
+            <div class="ss-heat-wrap">
+                <canvas id="diel-canvas" width="720" height="320"></canvas>
+                <div id="diel-tip" class="ss-tip" hidden></div>
+            </div>
+            <div id="diel-legend" class="ss-legend"></div>
+            <p class="ss-hint">{{ _('По горизонталі година доби (місцевий годинник реєстратора), по вертикалі частота. Колір показує середнє значення показника.') }}</p>
+        </section>
+
+        <section class="ss-card">
+            <div class="ss-card__head"><h2>{{ _('Похідні показники за годинами') }}</h2></div>
+            <canvas id="lines-chart" height="240"></canvas>
+        </section>
+
+        <section class="ss-card">
+            <div class="ss-card__head">
+                <h2>{{ _('Зміни в часі') }}</h2>
+            </div>
+            <canvas id="series-chart" height="240"></canvas>
+            <p class="ss-hint" id="series-note"></p>
+        </section>
+
+        <section class="ss-card ss-card--wide">
+            <div class="ss-card__head">
+                <h2>{{ _('Хибнокольорова спектрограма') }}</h2>
+                <div class="ss-card__tools">
+                    <select id="strip-loc" class="form-control form-control-sm"></select>
+                    <input type="date" id="strip-start" class="form-control form-control-sm">
+                </div>
+            </div>
+            <div class="ss-strip-wrap"><canvas id="strip-canvas" width="1200" height="10"></canvas></div>
+            <p class="ss-hint">{{ _('До 31 дня з вибраної дати. Червоний канал показує складність (ACI), зелений рівномірність енергії між кадрами (ентропія), синій частку кадрів над фоном (активність). Ряд дорівнює дню, у ряду записи йдуть за часом доби; прогалини між записами чорні.') }}</p>
+        </section>
+    </div>
+
+    <details class="gap-methods">
+        <summary>{{ _('Як це рахується і чого не варто робити') }}</summary>
+        <ul>
+            <li>{{ _('Кожен запис ділиться на хвилинні сегменти, кожен сегмент на кадри приблизно по 21 мс (вікно Ганна). Спектр зводиться до смуг по 93,75 Гц від 0 Гц до половини частоти дискретизації, тож записи з вищою частотою мають більше смуг.') }}</li>
+            <li>{{ _('Показники за Towsey et al. (2014): PSD (середня потужність), BGN (фон, 20-й перцентиль кадрів), ACT (частка кадрів, гучніших за фон на 8 дБ), ACI (Pieretti et al. 2011), ENT (ентропія енергії між кадрами), P95 (гучні події). PMN дорівнює PSD мінус BGN.') }}</li>
+            <li>{{ _('NDSI (Kasten et al. 2012) порівнює 2-11 кГц із 1-2 кГц; ADI рахується з ACT у смугах по 1 кГц у межах вибраних частот і ділиться на свій максимум, тож лежить від 0 до 1.') }}</li>
+            <li>{{ _('Рівні подано в дБ відносно повної шкали файлу. Різні моделі реєстраторів і різне підсилення дають різні абсолютні рівні, тож порівнювати абсолютні дБ між різними приладами не можна. Форма спектра й добового циклу порівнюється надійніше.') }}</li>
+            <li>{{ _('Вітер, дощ і техногенний шум сильно змінюють усі показники. Акустичні індекси слабко пов\'язані з різноманіттям видів (Alcocer et al. 2022), тож читати їх треба як опис звукового середовища, а не як число видів.') }}</li>
+            <li>{{ _('Години подано за годинником реєстратора, як у назвах файлів.') }}</li>
+        </ul>
+    </details>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if ready %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/dashboard_scope.js', lang_code=g.lang_code) }}"></script>
+<script>
+window.SOUNDSCAPE_CONFIG = {
+    api: "{{ url_for('pam.api_pam_soundscape_scope', lang_code=g.lang_code) }}".replace(/\/scope$/, ''),
+    bandHz: {{ band_hz }},
+    i18n: {
+        placeholder: {{ _('Усі доступні дані')|tojson }},
+        selected: {{ _('вибрано')|tojson }},
+        of: {{ _('з')|tojson }},
+        hz: {{ _('Гц')|tojson }},
+        khz: {{ _('кГц')|tojson }},
+        hour: {{ _('год')|tojson }},
+        noData: {{ _('Немає даних для вибраних умов.')|tojson }},
+        loading: {{ _('Завантаження…')|tojson }},
+        level: {{ _('Рівень у смузі, дБ')|tojson }},
+        ndsi: 'NDSI',
+        adi: {{ _('ADI, рівномірність 0–1')|tojson }},
+        act: {{ _('Активність (ACT)')|tojson }},
+        recordings: {{ _('записів')|tojson }},
+        tooMany: {{ _('Забагато даних для ряду з обмеженням годин: звузьте період або вибір локацій.')|tojson }},
+        seriesNote: {{ _('Кожна точка дорівнює дню: середнє за всіма вибраними локаціями в межах частот і годин.')|tojson }},
+        error: {{ _('Помилка завантаження даних.')|tojson }}
+    }
+};
+</script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/soundscape.js', lang_code=g.lang_code) }}?v=2"></script>
+{% endif %}
+{% endblock %}
