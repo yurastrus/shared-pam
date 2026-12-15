@@ -133,6 +133,15 @@
 
             <h2>{{ _('Заплановані точки') }} (<span id="planned-count">0</span>)</h2>
             <fieldset class="gap-tools">
+                <form class="gap-coord-form" id="planned-coord-form" novalidate>
+                    <input type="text" id="planned-lat" class="form-control form-control-sm" inputmode="decimal" autocomplete="off"
+                           placeholder="{{ _('Широта') }}" aria-label="{{ _('Широта') }}">
+                    <input type="text" id="planned-lon" class="form-control form-control-sm" inputmode="decimal" autocomplete="off"
+                           placeholder="{{ _('Довгота') }}" aria-label="{{ _('Довгота') }}">
+                    <button type="submit" class="gap-chip" title="{{ _('Додати точку за координатами') }}">{{ _('Додати') }}</button>
+                </form>
+                <p class="gap-coord-error" id="planned-coord-error" role="alert" hidden></p>
+                <p class="gap-tool-note">{{ _('Десяткові градуси WGS 84, з крапкою чи комою: 49.8501 або 49,8501. Пару «49.85, 24.02» можна вставити в одне поле.') }}</p>
                 <ul class="gap-planned" id="planned-list"></ul>
                 <div class="gap-planned-export" id="planned-export" hidden>
                     <button type="button" id="planned-kml" class="gap-chip" title="{{ _('Експорт KML') }}">KML</button>
@@ -201,7 +210,7 @@
 {% block scripts %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/gap_map_tools.js', lang_code=g.lang_code) }}?v=1"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/gap_map_tools.js', lang_code=g.lang_code) }}?v=2"></script>
 <script>
 (function () {
     const API = {
@@ -274,6 +283,9 @@
         addHint: {{ _('Клік на карті додає точку, точки можна тягнути.')|tojson }},
         rulerStart: {{ _('Клацайте вершини; подвійний клік або Esc завершує.')|tojson }},
         rulerHint: {{ _('Відстань:')|tojson }},
+        coordInvalid: {{ _('Не вдалося прочитати координати. Потрібні десяткові градуси, наприклад 49,8501 і 24,0158.')|tojson }},
+        latRange: {{ _('Широта має бути від -90 до 90.')|tojson }},
+        lonRange: {{ _('Довгота має бути від -180 до 180.')|tojson }},
     };
 
     // Grid cell under a point, for the description of exported points.

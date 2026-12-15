@@ -18,6 +18,10 @@
  *       bufferRadius: 500,                  // optional, metres; omit for none
  *   });
  *   tools.busy()            // true while adding points or measuring
+ *
+ * Points can also be typed in (#planned-coord-form): decimal degrees WGS 84,
+ * with a dot or a comma as the decimal separator. A pasted pair such as
+ * "49.85, 24.02" or "49,85; 24,02" in either field fills both.
  *   tools.setBufferRadius(r)
  */
 (function (global) {
@@ -89,6 +93,43 @@
             global.localStorage.setItem(key, JSON.stringify(
                 points.map((p) => ({lat: p.lat, lon: p.lon, name: p.name}))));
         } catch (e) { /* storage unavailable: points live until reload */ }
+    }
+
+    // ── Typed coordinates ──────────────────────────────────────────────
+    // Decimal degrees, WGS 84. The decimal separator may be a dot or a
+    // comma: "49.8501" and "49,8501" are the same number.
+    const NUMBER_RE = /[+-]?\d+(?:[.,]\d+)?/g;
+
+    function parseCoordinate(text) {
+        const s = String(text == null ? '' : text).replace(/\s+/g, '').replace(/°$/, '');
+        if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(s)) return null;
+        const v = parseFloat(s.replace(',', '.'));
+        return isFinite(v) ? v : null;
+    }
+
+    // "49.85, 24.02", "49,85 24,02", "49,85; 24,02", "49,85, 24,02" →
+    // [49.85, 24.02]. Exactly two numbers, with only separators around them;
+    // anything else is null rather than a guess.
+    function parseCoordinatePair(text) {
+        const s = String(text == null ? '' : text);
+        const nums = s.match(NUMBER_RE);
+        if (!nums || nums.length !== 2) return null;
+        if (!/^[\s,;°]*$/.test(s.replace(NUMBER_RE, ''))) return null;
+        return nums.map((n) => parseFloat(n.replace(',', '.')));
+    }
+
+    // Read the two fields: {lat, lon} or {error: 'invalid' | 'lat' | 'lon'}.
+    function readCoordinates(latText, lonText) {
+        let lat, lon;
+        const latPair = parseCoordinatePair(latText), lonPair = parseCoordinatePair(lonText);
+        const blank = (t) => !String(t == null ? '' : t).trim();
+        if (latPair && blank(lonText)) [lat, lon] = latPair;
+        else if (lonPair && blank(latText)) [lat, lon] = lonPair;
+        else { lat = parseCoordinate(latText); lon = parseCoordinate(lonText); }
+        if (lat == null || lon == null) return {error: 'invalid'};
+        if (lat < -90 || lat > 90) return {error: 'lat'};
+        if (lon < -180 || lon > 180) return {error: 'lon'};
+        return {lat, lon};
     }
 
     function attach(map, opts) {
@@ -220,6 +261,32 @@
             persist(); drawPoints(); drawList();
         });
 
+        // ── Points typed in ────────────────────────────────────────────────
+        const coordForm = $('planned-coord-form');
+        if (coordForm) {
+            const latIn = $('planned-lat'), lonIn = $('planned-lon'), errEl = $('planned-coord-error');
+            const showError = (msg) => {
+                if (!errEl) return;
+                errEl.textContent = msg || '';
+                errEl.hidden = !msg;
+            };
+            [latIn, lonIn].forEach((el) => el.addEventListener('input', () => showError('')));
+            coordForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const r = readCoordinates(latIn.value, lonIn.value);
+                if (r.error) {
+                    showError(r.error === 'lat' ? T.latRange : r.error === 'lon' ? T.lonRange : T.coordInvalid);
+                    return;
+                }
+                points.push({lat: r.lat, lon: r.lon, name: nextName()});
+                persist(); drawPoints(); drawList();
+                latIn.value = ''; lonIn.value = '';
+                showError('');
+                map.setView([r.lat, r.lon], Math.max(map.getZoom(), 13));
+                latIn.focus();
+            });
+        }
+
         // ── Ruler ──────────────────────────────────────────────────────────
         let ruler = null;   // {latlngs, line, ghost, label}
 
@@ -312,5 +379,6 @@
         };
     }
 
-    global.GapMapTools = {attach, toKml, toGpx, formatDistance};
+    global.GapMapTools = {attach, toKml, toGpx, formatDistance,
+                          parseCoordinate, parseCoordinatePair, readCoordinates};
 })(window);

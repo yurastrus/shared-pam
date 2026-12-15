@@ -3591,6 +3591,9 @@ body.dark-theme .gap-legend { color: #212529; }
 .gap-chip--icon { border-color: #ccc; padding: 2px 6px; }
 .gap-chip--icon:hover { background: #fde8e8; color: inherit; }
 .gap-tool-note { font-size: .72rem; color: #6c757d; margin: 4px 0 0; }
+.gap-coord-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; margin: 0 0 4px; }
+.gap-coord-form input { font-size: .8rem; padding: 1px 4px; height: auto; min-width: 0; }
+.gap-coord-error { font-size: .72rem; color: #d7191c; margin: 0 0 4px; }
 .gap-planned-icon { background: #c2185b; border: 2px solid #fff; border-radius: 50%;
                     box-shadow: 0 0 0 1px #c2185b, 0 1px 3px rgba(0,0,0,.4); }
 .gap-crosshair, .gap-crosshair .leaflet-interactive { cursor: crosshair !important; }
