@@ -135,6 +135,7 @@
 window.SOUNDSCAPE_CONFIG = {
     api: "{{ url_for('pam.api_pam_soundscape_scope', lang_code=g.lang_code) }}".replace(/\/scope$/, ''),
     bandHz: {{ band_hz }},
+    defaultFHi: {{ default_f_hi }},
     i18n: {
         placeholder: {{ _('Усі доступні дані')|tojson }},
         selected: {{ _('вибрано')|tojson }},
@@ -155,6 +156,6 @@ window.SOUNDSCAPE_CONFIG = {
     }
 };
 </script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/soundscape.js', lang_code=g.lang_code) }}?v=4"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/soundscape.js', lang_code=g.lang_code) }}?v=5"></script>
 {% endif %}
 {% endblock %}

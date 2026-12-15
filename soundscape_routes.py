@@ -31,6 +31,8 @@ SOUNDSCAPE_MIN_ROLE = None
 
 CACHE_TTL_SECONDS = 600
 CACHE_MAX_ENTRIES = 24
+# Default upper frequency (Hz): almost all recordings are 24 kHz; higher bands stay reachable on the slider.
+DEFAULT_F_HI = 12000
 PICKER_ORDER = ('psd', ss.PMN, 'bgn', 'p95', 'act', 'aci', 'ent')
 
 _cache = {}
@@ -140,7 +142,7 @@ def _params(conn, reg):
     f_top = max_bands * reg.band_hz
     return {
         'start': start, 'end': end, 'scope': scope, 'locs': picked, 'code': code,
-        'f_lo': _float('f_lo', 0, 0, max(f_top, 1)), 'f_hi': _float('f_hi', f_top, 0, max(f_top, 1)),
+        'f_lo': _float('f_lo', 0, 0, max(f_top, 1)), 'f_hi': _float('f_hi', min(DEFAULT_F_HI, f_top) or f_top, 0, max(f_top, 1)),
         'h_lo': int(_float('h_lo', 0, 0, 23)), 'h_hi': int(_float('h_hi', 24, 1, 24)),
         'width': max_bands, 'f_top': f_top,
     }
@@ -170,7 +172,8 @@ def _render_page(lang_code):
                     d = reg.get(code)
                     indices.append({'code': code, 'title': d.title(lang_code), 'unit': d.unit})
         return render_template('pam_soundscape.html', ready=bool(reg), indices=indices,
-                               band_hz=reg.band_hz if reg else 93.75)
+                               band_hz=reg.band_hz if reg else 93.75,
+                               default_f_hi=DEFAULT_F_HI)
     except Exception as e:
         current_app.logger.error(f"Error loading PAM soundscape page: {e}", exc_info=True)
         flash(_("Помилка завантаження сторінки."), 'danger')

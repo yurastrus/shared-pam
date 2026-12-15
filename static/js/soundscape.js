@@ -39,14 +39,17 @@
             out.textContent = fmt(+lo.value) + ' – ' + fmt(+hi.value);
         }
         lo.addEventListener('input', sync); hi.addEventListener('input', sync);
+        let touched = false;
+        hi.addEventListener('change', () => { touched = true; });
         lo.addEventListener('change', onChange); hi.addEventListener('change', onChange);
         sync();
         return {
             get: () => [+lo.value, +hi.value],
-            setMax(max) {
-                const atTop = +hi.value >= +hi.max;
+            // defaultHi: where the upper handle sits until the user moves it (the slider still reaches max)
+            setMax(max, defaultHi) {
                 lo.max = hi.max = max;
-                if (atTop || +hi.value > max) hi.value = max;
+                if (!touched && defaultHi != null) hi.value = Math.min(defaultHi, max);
+                else if (+hi.value > max) hi.value = max;
                 if (+lo.value > max) lo.value = 0;
                 sync();
             },
@@ -118,7 +121,7 @@
     function updateFreqMax() {
         const on = state.locations.filter(l => state.on.has(l.id));
         const top = Math.max(0, ...on.map(l => l.f_max));
-        if (top) freq.setMax(top);
+        if (top) freq.setMax(top, cfg.defaultFHi);
     }
 
     // ---------- scope
