@@ -23,6 +23,7 @@ from .domain import _
 from . import access as pam_access
 from .coord_privacy import CoordView, shown as shown_coords
 from . import service_forecast
+from . import deployment_photos
 from . import verification_priorities as pam_priorities
 from .utils import get_pam_db_connection, get_pam_engine, generate_spectrogram_image, get_occurrence_data, get_institution_filter, get_models_list, get_reference_model_id
 import io
@@ -4615,6 +4616,8 @@ def load_pam_service_plan(lang_code, today, *, managed_ids):
                     {'ids': [l.location_id for l in locations], 'lang': lang_code}).fetchall())
                 inst_map = {l.location_id: list(l.inst_ids or []) for l in locations}
                 fmt = lambda d: d.strftime('%d.%m.%Y') if d else None
+                photo_map = (deployment_photos.latest_by_location(conn, [l.location_id for l in locations])
+                             if deployment_photos.table_exists(conn) else {})
                 for it in items:
                     eq = equipment.get(it['id'], {})
                     it.update(
@@ -4626,6 +4629,8 @@ def load_pam_service_plan(lang_code, today, *, managed_ids):
                         battery_since=fmt(eq.get('battery_since')),
                         card_gb=eq.get('card_gb'),
                         card_since=fmt(eq.get('card_since')),
+                        photos=[deployment_photos.photo_json(p, lang_code, p.visit_datetime)
+                                for p in photo_map.get(it['id'], [])],
                     )
         finally:
             if conn: conn.close()
@@ -4678,6 +4683,10 @@ def api_get_pam_service_history(lang_code, location_id):
         user_ids = [v.user_id for v in visits]
         users = User.query.filter(User.id.in_(user_ids)).all()
         user_map = {user.id: user.username for user in users}
+        # Deployment photos show the exact spot: managers of the location only.
+        photos_on = (deployment_photos.table_exists(conn)
+                     and _user_can_edit_pam_location(conn, location_id))
+        photo_map = deployment_photos.photos_by_visit(conn, [v.id for v in visits]) if photos_on else {}
 
         history_data = []
         for v in visits:
@@ -4698,7 +4707,8 @@ def api_get_pam_service_history(lang_code, location_id):
                 'is_operational': v.is_operational,
                 'battery_info': v.battery_info or 'Не замінювались',
                 'sd_card_info': v.sd_card_info,
-                'comments': v.comments
+                'comments': v.comments,
+                'photos': [deployment_photos.photo_json(p, lang_code) for p in photo_map.get(v.id, [])],
             })
         
         return jsonify(history_data)
@@ -4813,18 +4823,21 @@ def api_create_pam_service_visit(lang_code):
         conn = get_pam_db_connection()
         if not _user_can_edit_pam_location(conn, int(location_id)):
             return jsonify({'success': False, 'error': 'Доступ заборонено'}), 403
-        conn.execute(text("""
+        new_id = conn.execute(text("""
             INSERT INTO service_visits (location_id, user_id, visit_datetime, is_operational,
                                         battery_type_id, sd_card_status_id, recording_hours_per_day,
                                         visit_purpose_id, comments, device_type_id)
             VALUES (:location_id, :user_id, :visit_datetime, :is_operational,
                     :battery_type_id, :sd_card_status_id, :recording_hours_per_day,
                     :visit_purpose_id, :comments, :device_type_id)
-        """), params)
+            RETURNING id
+        """), params).fetchone()
         conn.commit()
+        new_id = new_id[0] if new_id else None
 
         current_app.logger.info(f"User {current_user.username} created new PAM service visit for location {location_id}")
-        return jsonify({'success': True, 'message': 'Запис успішно додано до журналу!'}), 201
+        return jsonify({'success': True, 'message': 'Запис успішно додано до журналу!',
+                        'visit_id': new_id}), 201
     except (ValueError, TypeError) as e:
         if conn: conn.rollback()
         current_app.logger.warning(f"Invalid data for PAM service visit creation: {e}")
@@ -4915,8 +4928,12 @@ def api_delete_pam_service_visit(lang_code, visit_id):
         error = _check_visit_editable(conn, visit_id)
         if error:
             return error
-        conn.execute(text("DELETE FROM service_visits WHERE id = :id"), {'id': visit_id})
+        deleted = conn.execute(text("DELETE FROM service_visits WHERE id = :id RETURNING location_id"),
+                               {'id': visit_id}).fetchone()
         conn.commit()
+        # Photo rows went with the visit (ON DELETE CASCADE); the files follow.
+        if deleted:
+            deployment_photos.remove_files(deployment_photos.photos_root(), deleted[0], visit_id)
         current_app.logger.info(f"User {current_user.username} deleted PAM service visit {visit_id}")
         return jsonify({'success': True, 'message': 'Запис видалено.'})
     except Exception as e:
@@ -4925,6 +4942,108 @@ def api_delete_pam_service_visit(lang_code, visit_id):
         return jsonify({'success': False, 'error': 'Помилка сервера.'}), 500
     finally:
         if conn: conn.close()
+
+
+# ─── Deployment photos of a service visit ────────────────────────────────
+# See deployment_photos.py. Adding and removing: the author of the visit or an
+# admin (as editing the visit). Viewing: managers of the location and admins.
+
+def _photos_unavailable():
+    return jsonify({'success': False,
+                    'error': 'Фото візитів ще не ввімкнено на сервері.'}), 503
+
+
+@pam_bp.route('/<lang_code>/api/pam/service-visit/<int:visit_id>/photos', methods=['POST'])
+@login_required
+@role_required('manager')
+def api_upload_pam_visit_photo(lang_code, visit_id):
+    """Attach one photo (multipart field ``photo``) to a service visit."""
+    g.lang_code = lang_code
+    conn = None
+    try:
+        conn = get_pam_db_connection()
+        if not deployment_photos.table_exists(conn):
+            return _photos_unavailable()
+        error = _check_visit_editable(conn, visit_id)
+        if error:
+            return error
+        upload = request.files.get('photo')
+        if not upload:
+            return jsonify({'success': False, 'error': 'Файл не передано.'}), 400
+        data = upload.read(deployment_photos.MAX_UPLOAD_BYTES + 1)
+        loc_id = conn.execute(text("SELECT location_id FROM service_visits WHERE id = :id"),
+                              {'id': visit_id}).scalar()
+        photo = deployment_photos.add_photo(
+            conn, visit_id=visit_id, location_id=loc_id, user_id=current_user.id,
+            data=data, original_name=upload.filename, root=deployment_photos.photos_root())
+        conn.commit()
+        current_app.logger.info("User %s added deployment photo %s to PAM visit %s",
+                                current_user.username, photo['id'], visit_id)
+        row = deployment_photos.get_photo(conn, photo['id'])
+        return jsonify({'success': True, 'photo': deployment_photos.photo_json(row, lang_code)}), 201
+    except deployment_photos.PhotoError as e:
+        if conn: conn.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        if conn: conn.rollback()
+        current_app.logger.error(f"Error uploading photo for PAM visit {visit_id}: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'Помилка сервера.'}), 500
+    finally:
+        if conn: conn.close()
+
+
+@pam_bp.route('/<lang_code>/api/pam/service-visit-photo/<int:photo_id>/delete', methods=['POST'])
+@login_required
+@role_required('manager')
+def api_delete_pam_visit_photo(lang_code, photo_id):
+    g.lang_code = lang_code
+    conn = None
+    try:
+        conn = get_pam_db_connection()
+        if not deployment_photos.table_exists(conn):
+            return _photos_unavailable()
+        row = deployment_photos.get_photo(conn, photo_id)
+        if not row:
+            return jsonify({'success': False, 'error': 'Фото не знайдено.'}), 404
+        error = _check_visit_editable(conn, row.visit_id)
+        if error:
+            return error
+        deployment_photos.delete_photo_row(conn, photo_id)
+        conn.commit()
+        deployment_photos.remove_files(deployment_photos.photos_root(), row.location_id,
+                                       row.visit_id, row.file_key)
+        current_app.logger.info("User %s deleted deployment photo %s", current_user.username, photo_id)
+        return jsonify({'success': True})
+    except Exception as e:
+        if conn: conn.rollback()
+        current_app.logger.error(f"Error deleting PAM visit photo {photo_id}: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'Помилка сервера.'}), 500
+    finally:
+        if conn: conn.close()
+
+
+@pam_bp.route('/<lang_code>/pam/service-visit-photo/<int:photo_id>/<any(thumb, full):size>')
+@login_required
+def pam_visit_photo_file(lang_code, photo_id, size):
+    """Serve a deployment photo to a manager of its location (or an admin)."""
+    conn = None
+    try:
+        conn = get_pam_db_connection()
+        if not deployment_photos.table_exists(conn):
+            abort(404)
+        row = deployment_photos.get_photo(conn, photo_id)
+        if not row or not _user_can_edit_pam_location(conn, row.location_id):
+            abort(404)
+        path = deployment_photos.file_path(deployment_photos.photos_root(), row.location_id,
+                                           row.visit_id, row.file_key, size)
+    finally:
+        if conn: conn.close()
+    if not os.path.isfile(path):
+        abort(404)
+    response = send_file(path, mimetype='image/jpeg', max_age=7 * 24 * 3600)
+    response.cache_control.private = True
+    response.cache_control.public = False
+    return response
 
 
 @pam_bp.route('/<lang_code>/api/pam/get-weather-overlay')

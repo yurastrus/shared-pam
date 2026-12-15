@@ -837,6 +837,28 @@ exactly `BLUR_DISTANCE_M` (100 m) in a random direction. Logic in
 **Deploy:** `scripts.init_coord_blur --apply` BEFORE the code (queries select
 the new columns), then this submodule → pointer in biomon.
 
+## Deployment photos on service visits (since 2026-12-15)
+
+Any service visit, whatever its purpose, can carry up to 10 photos of the spot
+and the device, so a person who did not install it can find it. Code:
+`deployment_photos.py` (storage, image processing, SQL) and
+`static/js/visit_photos.js` (thumbnails, viewer, uploads). The other module
+keeps its own copy of both (submodules never import each other).
+
+- **Table** `service_visit_photos` (FK to `service_visits` ON DELETE CASCADE),
+  created by `scripts.init_deployment_photos` in the host app. Without it the
+  pages show no photos and the upload routes answer 503 (re-checked every minute).
+- **Files**: `<DEPLOYMENT_PHOTOS_PATH>/pam/<location_id>/<visit_id>/<key>.jpg`
+  plus `<key>_thumb.jpg`. Without the config key the root sits next to the
+  module's data folder (`<volume>/deployment_photos`).
+- Every upload is re-encoded: orientation applied, at most 2048 px, no EXIF
+  (phone photos carry GPS). The browser shrinks it first to save the field signal.
+- **Rights**: adding and deleting as editing the visit (author or admin);
+  viewing for managers of the location and admins (the photos show the exact spot).
+- Routes: `POST /<lang>/api/pam/service-visit/<id>/photos`, `POST /<lang>/api/pam/service-visit-photo/<id>/delete`,
+  `GET /<lang>/pam/service-visit-photo/<id>/<thumb|full>`. The create route returns `visit_id`.
+- The service plan rows carry `photos` (newest 8 of the location, newest visit first).
+
 ## License: GNU AGPL-3.0
 
 Copyright (C) 2025–2026 Iurii Strus.

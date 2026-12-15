@@ -251,6 +251,13 @@
                         <label class="form-label form-label-sm">{{ _('Коментарі') }}</label>
                         <textarea class="form-control form-control-sm" id="comments" rows="2"></textarea>
                     </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm" for="visit-photos">{{ _('Фото розгортання') }}</label>
+                        <div id="visit-photos-existing"></div>
+                        <input type="file" class="form-control form-control-sm" id="visit-photos" accept="image/*" multiple>
+                        <div id="visit-photos-pending" class="vp-pending"></div>
+                        <small class="text-muted">{{ _('Кілька фото місця й приладу, щоб наступна людина його знайшла. До 10 на візит.') }}</small>
+                    </div>
                     <div class="d-flex gap-2">
                         <button type="submit" id="service-save-btn" class="btn btn-primary btn-sm flex-fill">{{ _('Зберегти запис') }}</button>
                         <button type="button" id="service-cancel-edit-btn" class="btn btn-outline-secondary btn-sm" style="display:none;">{{ _('Скасувати') }}</button>
@@ -309,6 +316,7 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/visit_photos.js', lang_code=g.lang_code) }}?v=1"></script>
 <script>
 $(document).ready(function() {
     // Coord inputs: allow both period and comma as decimal separator
@@ -971,6 +979,7 @@ $(document).ready(function() {
                                 {{ _('SD:') }} ${v.sd_card_info}
                             </div>
                             ${v.comments ? `<p class="mt-1 mb-0 fst-italic small text-muted">"${v.comments}"</p>` : ''}
+                            ${VisitPhotos.strip(v.photos, { label: {{ _('Фото')|tojson }} })}
                         </div>`;
                     $('#history-content').append(item);
                 });
@@ -996,6 +1005,8 @@ $(document).ready(function() {
         else if (v.is_operational === false) $('input[name="is-operational"][value="false"]').prop('checked', true);
         else                                 $('input[name="is-operational"][value=""]').prop('checked', true);
         $('#comments').val(v.comments || '');
+        clearPhotoInputs();
+        $('#visit-photos-existing').html(VisitPhotos.strip(v.photos, { deletable: true, label: PHOTO_T.label, delLabel: PHOTO_T.del }));
         applyPurposeRules();
         $('#service-save-btn').text('{{ _("Зберегти зміни") }}');
         $('#service-cancel-edit-btn').show();
@@ -1079,6 +1090,7 @@ $(document).ready(function() {
         applyPurposeRules();
         $('input[name="is-operational"][value=""]').prop('checked', true);
         $('#comments').val('');
+        clearPhotoInputs();
         // Reset date to "now".
         const now = new Date();
         now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -1112,8 +1124,9 @@ $(document).ready(function() {
             body: JSON.stringify(formData)
         })
         .then(r => r.json().then(d => ({ ok: r.ok, d })))
-        .then(({ ok, d }) => {
+        .then(async ({ ok, d }) => {
             if (ok) {
+                await uploadChosenPhotos(isEdit ? visitId : d.visit_id, btn);
                 resetServiceForm();
                 afterServiceChange();
             } else {
@@ -1122,6 +1135,46 @@ $(document).ready(function() {
         })
         .catch(err => alert(`{{ _('Помилка:') }} ${err.message}`))
         .finally(() => btn.prop('disabled', false).html(origText));
+    });
+
+    const PHOTO_UPLOAD_URL = id => `/{{ g.lang_code }}/api/pam/service-visit/${id}/photos`;
+    const PHOTO_DELETE_URL = id => `/{{ g.lang_code }}/api/pam/service-visit-photo/${id}/delete`;
+
+    // ─── DEPLOYMENT PHOTOS ────────────────────────────────────────────────
+    const PHOTO_T = {
+        label: {{ _('Фото')|tojson }},
+        del: {{ _('Видалити фото')|tojson }},
+        confirmDel: {{ _('Видалити це фото?')|tojson }},
+        failed: {{ _('Не всі фото завантажено:')|tojson }}
+    };
+    const CSRF = '{{ csrf_token() }}';
+    function clearPhotoInputs() {
+        $('#visit-photos').val('');
+        VisitPhotos.previewInto(document.getElementById('visit-photos-pending'), []);
+        $('#visit-photos-existing').empty();
+    }
+    $('#visit-photos').on('change', function () {
+        VisitPhotos.previewInto(document.getElementById('visit-photos-pending'), this.files);
+    });
+    // Send the chosen files to a saved visit; the button shows "photo i/n".
+    async function uploadChosenPhotos(visitId, btn) {
+        const files = Array.from($('#visit-photos')[0].files || []);
+        if (!files.length || !visitId) return;
+        const res = await VisitPhotos.uploadAll(PHOTO_UPLOAD_URL(visitId), files, CSRF,
+            (i, n) => btn.text(`${PHOTO_T.label} ${i}/${n}`));
+        if (res.errors.length) alert(PHOTO_T.failed + '\n' + res.errors.join('\n'));
+    }
+    $('#visit-photos-existing').on('click', '.vp-del', async function (e) {
+        e.preventDefault();
+        if (!confirm(PHOTO_T.confirmDel)) return;
+        const id = this.dataset.photoId;
+        try {
+            await VisitPhotos.remove(PHOTO_DELETE_URL(id), CSRF);
+            $(this).closest('.vp-thumb').remove();
+            loadHistory($('#service-location-id').val());
+        } catch (err) {
+            alert(`{{ _('Помилка:') }} ${err.message}`);
+        }
     });
 
     // ─── DESELECT ALL ─────────────────────────────────────────────────────

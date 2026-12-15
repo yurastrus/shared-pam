@@ -65,6 +65,7 @@
 {% block scripts %}
 {% if items %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/visit_photos.js', lang_code=g.lang_code) }}?v=1"></script>
 <script>
 (function () {
     const ITEMS = {{ items|tojson }};
@@ -106,6 +107,7 @@
         noLocation: {{ _('Не вдалося визначити місцезнаходження')|tojson }},
         limitBattery: {{ _('батареї')|tojson }},
         limitSd: {{ _('SD-картка')|tojson }},
+        photos: {{ _('Фото розгортання')|tojson }},
         kmlName: {{ _('План обслуговування ПАМ')|tojson }}
     };
     const COLORS = {
@@ -215,6 +217,7 @@
                 </div>
             </div>
             <div class="svp-card-body">${rows.join('')}</div>
+            ${window.VisitPhotos ? VisitPhotos.planRow(it.photos, T.photos) : ''}
             <div class="svp-card-coords">
                 <code>${esc(coordText(it))}</code>
                 <button type="button" class="svp-btn svp-copy-one" title="${esc(T.copy)}" aria-label="${esc(T.copyShort)}"><span aria-hidden="true">⧉</span></button>
