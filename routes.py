@@ -25,6 +25,8 @@ from .coord_privacy import CoordView, shown as shown_coords
 from . import service_forecast
 from . import deployment_photos
 from . import verification_priorities as pam_priorities
+from .ecoregions import (ScopeSelection, all_ecoregions, code_for_institutions,
+                         ecoregions_of_locations, selection_condition, split_selection)
 from .utils import get_pam_db_connection, get_pam_engine, generate_spectrogram_image, get_occurrence_data, get_institution_filter, get_models_list, get_reference_model_id
 import io
 import csv
@@ -44,35 +46,19 @@ def _parse_id_list(raw):
 def _dashboard_institution_filter():
     """Resolve the dashboard selection to the existing PAM institution filter."""
     institution_ids = request.args.get('institution_id', '')
-    regions = request.args.getlist('ecoregion')
+    regions = [r for r in request.args.getlist('ecoregion') if r.strip()]
     if not regions:
         return institution_ids
-
-    ids = set(_parse_id_list(institution_ids))
-    ids.update(inst.id for inst in Institution.query.filter(
-        Institution.ecoregion_uk.in_(regions)
-    ))
-    # An explicitly selected region with no matching institutions must yield no data.
-    return sorted(ids) or [-1]
+    # Since 2026-12-16 a region selects the locations standing in it
+    # (locations.ecoregion_code), not the institutions whose home region it is.
+    return ScopeSelection(tuple(_parse_id_list(institution_ids)), tuple(regions))
 
 
-def _dashboard_ecoregions(institution_ids, lang_code):
-    """List regions represented by institutions with visible PAM recordings."""
-    if not institution_ids:
-        return []
-    regions = {}
-    for inst in Institution.query.filter(
-        Institution.id.in_(institution_ids), Institution.ecoregion_uk.isnot(None)
-    ).order_by(Institution.id):
-        key = inst.ecoregion_uk
-        if key:
-            regions.setdefault(key, None)
-            if lang_code == 'en' and inst.ecoregion_en:
-                regions[key] = inst.ecoregion_en
-    return sorted(
-        ({'id': key, 'text': name or key} for key, name in regions.items()),
-        key=lambda region: region['text'],
-    )
+def _dashboard_ecoregions(conn, lang_code, access_sql='TRUE', params=None, date_filter=''):
+    """Regions that have a location with visible PAM recordings (in the period)."""
+    return ecoregions_of_locations(conn, lang_code, f"""{access_sql} AND EXISTS (
+        SELECT 1 FROM recordings r WHERE r.location_id = l.location_id {date_filter})""",
+        params)
 
 
 def _optional_int(value):
@@ -1507,7 +1493,7 @@ def _pam_filters_data(lang_code, *, managed=False):
         # Base access rights.
         institution_condition = ""
         if managed:
-            selected_inst_id = _parse_id_list(request.args.get('institution_id'))
+            selected_inst_id = _dashboard_institution_filter()
             base_inst_condition, base_inst_params = _cooc_access()
             selected_condition, selected_params = _cooc_access(selected_inst_id)
             if not pam_access.is_admin(current_user):
@@ -1581,7 +1567,7 @@ def _pam_filters_data(lang_code, *, managed=False):
 
         return jsonify({
             'institutions': institutions,
-            'ecoregions': _dashboard_ecoregions([row['id'] for row in inst_result], lang_code),
+            'ecoregions': _dashboard_ecoregions(conn, lang_code, base_inst_condition, params, date_filter),
             'biotopes': biotopes,
             'locations': locations
         })
@@ -3147,6 +3133,22 @@ def api_get_evaluation_thresholds(lang_code):
         if conn:
             conn.close()
 
+def _ecoregion_code_by_name(conn):
+    """{ecoregion name_uk: code}: maps an institution's home region to a code."""
+    return {r.name_uk: r.code for r in conn.execute(
+        text("SELECT code, name_uk FROM ecoregions")).fetchall()}
+
+
+def _valid_ecoregion_code(conn, raw):
+    """``(code or None, error or None)`` for a region sent by the location form."""
+    code = (raw or '').strip() if isinstance(raw, str) else raw
+    if not code:
+        return None, None
+    if conn.execute(text("SELECT 1 FROM ecoregions WHERE code = :c"), {'c': code}).fetchone() is None:
+        return None, 'Невідомий екорегіон.'
+    return code, None
+
+
 @pam_bp.route('/<lang_code>/pam/manage-locations')
 @login_required
 @role_required('pam_verifier')
@@ -3182,7 +3184,7 @@ def manage_pam_locations(lang_code):
         # 2. Fetch locations (with both name variants) from the PAM DB.
         loc_query = text("""
             SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon,
-                   l.lat_public, l.lon_public, li.institution_id
+                   l.lat_public, l.lon_public, l.ecoregion_code, li.institution_id
             FROM locations l
             LEFT JOIN location_institutions li ON l.location_id = li.location_id
             ORDER BY l.location_name
@@ -3206,6 +3208,7 @@ def manage_pam_locations(lang_code):
                     # Exact or shifted is decided below, once 'editable' is known.
                     '_coords': (row.lat, row.lon, row.lat_public, row.lon_public),
                     'inst_ids': [],
+                    'ecoregion': row.ecoregion_code,
                     'has_name_en': bool(row.location_name_en and row.location_name_en.strip())
                 }
 
@@ -3252,9 +3255,18 @@ def manage_pam_locations(lang_code):
 
         can_edit = is_admin or bool(managed_ids)
 
+        # 8. Ecoregions (a column of the location since 2026-12-16) and each
+        # assignable institution's home region, which seeds a new location.
+        ecoregions = all_ecoregions(conn, lang_code)
+        code_by_name = _ecoregion_code_by_name(conn)
+        institution_regions = {i.id: code_by_name.get(i.ecoregion_uk)
+                               for i in all_inst_objects if i.ecoregion_uk}
+
         return render_template('manage_pam_locations.html',
                                locations=final_locations,
                                biotopes=biotopes,
+                               ecoregions=ecoregions,
+                               institution_regions=institution_regions,
                                available_institutions=all_assignable_list,
                                filter_institutions=filter_institutions,
                                battery_types=battery_types,
@@ -3282,7 +3294,8 @@ def get_pam_location_details(lang_code, location_id):
         conn = get_pam_db_connection()
         
         location = conn.execute(text("""
-            SELECT location_id, location_name, location_name_en, lat, lon, state_province
+            SELECT location_id, location_name, location_name_en, lat, lon, state_province,
+                   ecoregion_code
             FROM locations WHERE location_id = :id
         """), {'id': location_id}).fetchone()
         
@@ -3302,6 +3315,7 @@ def get_pam_location_details(lang_code, location_id):
             'name': location.location_name,
             'name_en': location.location_name_en or '',
             'state_province': location.state_province or '',
+            'ecoregion_code': location.ecoregion_code or '',
             'latitude': float(location.lat),
             'longitude': float(location.lon),
             'biotope_ids': [row[0] for row in b_ids],
@@ -3419,6 +3433,17 @@ def api_create_pam_location(lang_code):
         state_province = (data.get('state_province') or '').strip() or None
 
         conn = get_pam_db_connection()
+        # Region: what the form sent, else the one home region the chosen
+        # institutions agree on (since 2026-12-16).
+        if 'ecoregion_code' in data:
+            ecoregion_code, error = _valid_ecoregion_code(conn, data.get('ecoregion_code'))
+            if error:
+                return jsonify({'success': False, 'error': error}), 400
+        else:
+            ecoregion_code = code_for_institutions(
+                Institution.query.filter(Institution.id.in_(institution_ids)).all(),
+                _ecoregion_code_by_name(conn))
+        conn.rollback()  # end the transaction the reads above autobegan
         with conn.begin():
             # New locations are private (visibility_level = 1), as in camera
             # traps: anonymous visitors see only public locations, everyone
@@ -3426,16 +3451,18 @@ def api_create_pam_location(lang_code):
             # 2026-11-27 this was 0, which made every recorder public.
             result = conn.execute(text("""
                 INSERT INTO locations
-                    (location_name, location_name_en, lat, lon, geom, visibility_level, state_province, created_at)
+                    (location_name, location_name_en, lat, lon, geom, visibility_level, state_province,
+                     ecoregion_code, created_at)
                 VALUES
                     (:name, :name_en, :lat, :lon,
                      ST_SetSRID(ST_MakePoint(:lon, :lat), 4326),
-                     1, :state_province, NOW())
+                     1, :state_province, :ecoregion_code, NOW())
                 RETURNING location_id
             """), {
                 'name': name, 'name_en': name_en,
                 'lat': lat, 'lon': lon,
-                'state_province': state_province
+                'state_province': state_province,
+                'ecoregion_code': ecoregion_code,
             })
             new_location_id = result.fetchone()[0]
 
@@ -3454,7 +3481,8 @@ def api_create_pam_location(lang_code):
         current_app.logger.info(
             f"User {current_user.username} created new PAM location '{name}' (id={new_location_id})"
         )
-        return jsonify({'success': True, 'location_id': new_location_id, 'message': 'Локацію успішно створено!'})
+        return jsonify({'success': True, 'location_id': new_location_id,
+                        'ecoregion_code': ecoregion_code, 'message': 'Локацію успішно створено!'})
     except Exception as e:
         if conn:
             try:
@@ -3490,6 +3518,12 @@ def update_pam_location(lang_code, location_id):
         # list would strip the location from every institution they manage.
         if not is_admin and not new_inst_ids:
             return jsonify({'success': False, 'error': 'Оберіть установу.'}), 400
+        # The region is changed only when the form sends it (since 2026-12-16).
+        update_region = 'ecoregion_code' in data
+        if update_region:
+            ecoregion_code, error = _valid_ecoregion_code(conn, data.get('ecoregion_code'))
+            if error:
+                return jsonify({'success': False, 'error': error}), 400
 
         # The access check above ran a SELECT, which autobegins a transaction
         # on this connection; begin() would then raise InvalidRequestError
@@ -3499,6 +3533,9 @@ def update_pam_location(lang_code, location_id):
             # Update location names.
             conn.execute(text("UPDATE locations SET location_name = :n, location_name_en = :ne WHERE location_id = :id"),
                          {'n': data.get('name'), 'ne': data.get('name_en'), 'id': location_id})
+            if update_region:
+                conn.execute(text("UPDATE locations SET ecoregion_code = :c WHERE location_id = :id"),
+                             {'c': ecoregion_code, 'id': location_id})
             
             # Update institution links in the PAM DB (overwrite IDs).
             if is_admin:
@@ -4169,7 +4206,7 @@ def api_get_trends_filters(lang_code):
         response_data = {
             'years': all_years,
             'institutions': institutions,
-            'ecoregions': _dashboard_ecoregions([row['id'] for row in inst_result], lang_code),
+            'ecoregions': _dashboard_ecoregions(conn, lang_code, base_access_cond, base_access_params),
         }
 
         # --- Prepare conditions for cascading filters. ---
@@ -5704,7 +5741,8 @@ def sample_upload(lang_code):
         is_admin = pam_access.is_admin(current_user)
         managed_ids = pam_access.manage_institution_ids(current_user)
         raw_rows = conn.execute(text("""
-            SELECT l.location_id, l.location_name, l.location_name_en, li.institution_id
+            SELECT l.location_id, l.location_name, l.location_name_en, l.ecoregion_code,
+                   li.institution_id
             FROM locations l
             LEFT JOIN location_institutions li ON l.location_id = li.location_id
             WHERE (:is_admin OR li.institution_id = ANY(:managed_ids))
@@ -5724,7 +5762,8 @@ def sample_upload(lang_code):
                 loc_name = row.location_name
                 if lang_code == 'en' and row.location_name_en:
                     loc_name = row.location_name_en
-                locations_dict[lid] = {'location_id': lid, 'name': loc_name, 'inst_ids': []}
+                locations_dict[lid] = {'location_id': lid, 'name': loc_name, 'inst_ids': [],
+                                       'ecoregion': row.ecoregion_code}
             if row.institution_id:
                 locations_dict[lid]['inst_ids'].append(row.institution_id)
                 institution_ids.add(row.institution_id)
@@ -5751,7 +5790,10 @@ def sample_upload(lang_code):
         return render_template(
             'pam_sample_upload.html',
             institutions=institutions,
-            ecoregions=_institution_ecoregions(institution_objects, lang_code),
+            # Region buttons filter the location list by the location's own
+            # region (since 2026-12-16), only regions that have a listed location.
+            ecoregions=[e for e in all_ecoregions(conn, lang_code)
+                        if any(loc['ecoregion'] == e['id'] for loc in locations_dict.values())],
             locations_data=list(locations_dict.values()),
             segment_durations=list(ALLOWED_SEGMENT_DURATIONS),
             models=models,
@@ -6392,6 +6434,17 @@ def _cooc_access(selected_inst_ids=None):
     if pam_access.is_admin(current_user):
         return get_institution_filter(is_admin=True, selected_inst_id=selected_inst_ids)
     managed_ids = set(pam_access.manage_institution_ids(current_user))
+    if isinstance(selected_inst_ids, ScopeSelection):
+        # A region pick: managed locations, narrowed to the selection.
+        if not managed_ids:
+            return 'FALSE', {}
+        cond, params = get_institution_filter(is_admin=True, selected_inst_id=sorted(managed_ids))
+        sel_sql, sel_params = selection_condition(selected_inst_ids, prefix='cooc_sel')
+        if sel_sql:
+            cond += f" AND {sel_sql}"
+            params.update(sel_params)
+        return cond, params
+    selected_inst_ids = split_selection(selected_inst_ids)[0]
     if selected_inst_ids:
         managed_ids.intersection_update(selected_inst_ids)
     if not managed_ids:
@@ -6399,48 +6452,26 @@ def _cooc_access(selected_inst_ids=None):
     return get_institution_filter(is_admin=True, selected_inst_id=sorted(managed_ids))
 
 
-def _cooc_ecoregions(lang_code):
-    """``{ecoregion_uk: localised name}`` for institutions in scope.
+def _cooc_ecoregions(conn, lang_code):
+    """Regions with a location the manager may analyse: ``[{'id', 'text'}]``.
 
-    Ecoregions ("Розточчя", "Карпати", "Полісся") are not a pam_db concept:
-    they are `institutions.ecoregion_uk` in the HOST database, exactly as the
-    camera-traps scope picker reads them. pam_db keeps its own `institutions`
-    row per institution with the same id, and `location_institutions` joins on
-    that id, so an ecoregion is usable here by expanding it to institution ids.
+    Since 2026-12-16 the region is a column of the location (ecoregions.py),
+    so a region lists the locations standing in it, whoever owns them.
     """
-    if current_user.is_authenticated and current_user.has_role('admin'):
-        institutions = Institution.query.all()
-    else:
-        institutions = pam_access.manage_institutions(current_user)
-    return _institution_ecoregions(institutions, lang_code)
-
-
-def _institution_ecoregions(institutions, lang_code):
-    out = {}
-    for inst in institutions:
-        if not inst.ecoregion_uk:
-            continue
-        display = inst.ecoregion_uk
-        if lang_code == 'en' and inst.ecoregion_en:
-            display = inst.ecoregion_en
-        out.setdefault(inst.ecoregion_uk, {'name': display, 'institution_ids': []})
-        out[inst.ecoregion_uk]['institution_ids'].append(inst.id)
-    return dict(sorted(out.items(), key=lambda kv: kv[1]['name']))
+    cond, params = _cooc_access()
+    return ecoregions_of_locations(conn, lang_code, cond, params)
 
 
 def _cooc_institution_ids(p):
-    """The institution ids to filter on: the explicit picks plus the ecoregions.
+    """The scope to filter on: the explicit institution picks plus the regions.
 
     Union, not intersection: picking an ecoregion and an institution outside it
-    means "both", which is what the two controls read as.
+    means "both", which is what the two controls read as. Returns a plain id
+    list without regions, a ScopeSelection with them.
     """
-    ids = set(p['institution_ids'])
     if p['ecoregions']:
-        ids.update(
-            i.id for i in Institution.query.filter(
-                Institution.ecoregion_uk.in_(p['ecoregions'])).all()
-        )
-    return sorted(ids)
+        return ScopeSelection(tuple(p['institution_ids']), tuple(p['ecoregions']))
+    return sorted(set(p['institution_ids']))
 
 
 def _cooc_season(raw):
@@ -6549,11 +6580,13 @@ def pam_cooccurrence(lang_code):
         species_list = []
 
     period_start, period_end = None, None
+    ecoregions = []
     conn = None
     try:
         conn = get_pam_db_connection()
         cond, params = _cooc_access()
         period_start, period_end = cooc.period_bounds(conn, cond, params)
+        ecoregions = _cooc_ecoregions(conn, lang_code)
     except Exception as e:
         current_app.logger.warning(f"pam_cooccurrence: period bounds failed: {e}")
     finally:
@@ -6575,7 +6608,7 @@ def pam_cooccurrence(lang_code):
         available_species=species_list,
         models=get_models_list(),
         geoserver_url=current_app.config.get('GEOSERVER_URL', ''),
-        ecoregions=_cooc_ecoregions(lang_code),
+        ecoregions=ecoregions,
         season_decades=cooc.season_decades(),
         # Which popup action each visitor gets. Verification is open to any
         # verifier; the cutting links use the same managed location scope.

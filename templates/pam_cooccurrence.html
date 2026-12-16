@@ -52,15 +52,13 @@
             <div class="filter-group">
                 <label for="ecoregion-select">{{ _('Екорегіон:') }}</label>
                 <select id="ecoregion-select" class="form-control" multiple>
-                    {# Ecoregions live on the host's institutions table, so the
-                       options are rendered server-side; data-institutions lets
-                       the biotope/location cascade expand them client-side. #}
-                    {% for key, eco in ecoregions.items() %}
-                    <option value="{{ key }}"
-                            data-institutions="{{ eco.institution_ids | join(',') }}">{{ eco.name }}</option>
+                    {# The region is a column of the location (since 2026-12-16):
+                       a region selects the locations standing in it. #}
+                    {% for eco in ecoregions %}
+                    <option value="{{ eco.id }}">{{ eco.text }}</option>
                     {% endfor %}
                 </select>
-                <small class="cooc-muted">{{ _('Розгортається в установи цього регіону; разом з полем нижче працює як об’єднання.') }}</small>
+                <small class="cooc-muted">{{ _('Локації цього регіону; разом з полем нижче працює як об’єднання.') }}</small>
             </div>
             {% endif %}
 
@@ -306,8 +304,9 @@ $(document).ready(function () {
         const params = new URLSearchParams();
         const s = $('#start-date').val(), e = $('#end-date').val();
         if (s && e) { params.set('start_date', s); params.set('end_date', e); }
-        const inst = effectiveInstitutionIds();
+        const inst = $('#institution-select').val() || [];
         if (inst.length) params.set('institution_id', inst.join(','));
+        ($('#ecoregion-select').val() || []).forEach(code => params.append('ecoregion', code));
         fetch('{{ url_for("pam.api_cooccurrence_filters", lang_code=g.lang_code) }}?' + params.toString())
             .then(r => r.json())
             .then(d => {
@@ -317,18 +316,6 @@ $(document).ready(function () {
                 fill($('#locations-select'), d.locations, 'id');
             })
             .catch(() => {});
-    }
-
-    // An ecoregion is a set of institutions on the host side. The server does
-    // the same expansion for the query; this copy exists only so the
-    // biotope/location cascade narrows the same way while typing.
-    function effectiveInstitutionIds() {
-        const ids = new Set($('#institution-select').val() || []);
-        $('#ecoregion-select option:selected').each(function () {
-            String($(this).data('institutions') || '').split(',')
-                .filter(Boolean).forEach(id => ids.add(id));
-        });
-        return Array.from(ids);
     }
 
     function fill($sel, items, key) {

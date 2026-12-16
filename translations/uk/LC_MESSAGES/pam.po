@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 11:44+0200\n"
+"POT-Creation-Date: 2026-12-16 10:42+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.17.0\n"
 
-#: app/pam/gap_routes.py:220 app/pam/soundscape_routes.py:175
+#: app/pam/gap_routes.py:220 app/pam/soundscape_routes.py:184
 msgid "Помилка завантаження сторінки."
 msgstr ""
 
@@ -82,39 +82,39 @@ msgid ""
 "тож звіт з галочкою «Лише верифіковані дані» був би порожнім."
 msgstr ""
 
-#: app/pam/routes.py:341 app/pam/routes.py:380
+#: app/pam/routes.py:327 app/pam/routes.py:366
 msgid "Сегмент не знайдено."
 msgstr ""
 
-#: app/pam/routes.py:350 app/pam/templates/pam_verification_interface.html:467
+#: app/pam/routes.py:336 app/pam/templates/pam_verification_interface.html:467
 msgid "Сегмент позначено на повторний розгляд."
 msgstr ""
 
-#: app/pam/routes.py:355 app/pam/templates/pam_verification_interface.html:470
+#: app/pam/routes.py:341 app/pam/templates/pam_verification_interface.html:470
 msgid "Помилка позначення сегмента."
 msgstr ""
 
-#: app/pam/routes.py:378
+#: app/pam/routes.py:364
 msgid "Позначку знято."
 msgstr ""
 
-#: app/pam/routes.py:385
+#: app/pam/routes.py:371
 msgid "Помилка зняття позначки."
 msgstr ""
 
-#: app/pam/routes.py:417
+#: app/pam/routes.py:403
 msgid "Не вдалося завантажити позначені сегменти."
 msgstr ""
 
-#: app/pam/routes.py:2232 app/pam/routes.py:2272
+#: app/pam/routes.py:2218 app/pam/routes.py:2258
 msgid "Не вдалося відкрити відповідь для виправлення."
 msgstr ""
 
-#: app/pam/routes.py:6268
+#: app/pam/routes.py:6310
 msgid "Не вдалося підібрати сегменти для прогалин."
 msgstr ""
 
-#: app/pam/soundscape_routes.py:167
+#: app/pam/soundscape_routes.py:175
 msgid "Потужність над фоном (PMN)"
 msgstr ""
 
@@ -138,7 +138,7 @@ msgstr ""
 msgid "Тип"
 msgstr ""
 
-#: app/pam/species_admin.py:37 app/pam/templates/pam_sample_upload.html:83
+#: app/pam/species_admin.py:37 app/pam/templates/pam_sample_upload.html:85
 #: app/pam/templates/pam_species_admin_list.html:40
 #: app/pam/templates/pam_verification_interface.html:31
 #: app/pam/templates/pam_verification_priorities.html:25
@@ -146,7 +146,7 @@ msgstr ""
 msgid "Клас"
 msgstr ""
 
-#: app/pam/species_admin.py:38 app/pam/templates/pam_sample_upload.html:83
+#: app/pam/species_admin.py:38 app/pam/templates/pam_sample_upload.html:85
 #: app/pam/templates/pam_species_admin_list.html:41
 #: app/pam/templates/pam_verification_interface.html:40
 #: app/pam/templates/pam_verification_priorities.html:25
@@ -154,7 +154,7 @@ msgstr ""
 msgid "Ряд"
 msgstr ""
 
-#: app/pam/species_admin.py:39 app/pam/templates/pam_sample_upload.html:84
+#: app/pam/species_admin.py:39 app/pam/templates/pam_sample_upload.html:86
 #: app/pam/templates/pam_species_admin_list.html:42
 #: app/pam/templates/pam_verification_interface.html:41
 #: app/pam/templates/pam_verification_priorities.html:26
@@ -162,7 +162,7 @@ msgstr ""
 msgid "Родина"
 msgstr ""
 
-#: app/pam/species_admin.py:40 app/pam/templates/pam_sample_upload.html:84
+#: app/pam/species_admin.py:40 app/pam/templates/pam_sample_upload.html:86
 #: app/pam/templates/pam_verification_priorities.html:26
 #: app/pam/templates/pam_verification_priorities.html:50
 msgid "Рід"
@@ -282,7 +282,7 @@ msgid "Управління локаціями ПАМ"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:16
-#: app/pam/templates/manage_pam_locations.html:815
+#: app/pam/templates/manage_pam_locations.html:841
 #: app/pam/templates/pam_import.html:52 app/pam/templates/pam_import.html:388
 #: app/pam/templates/pam_import.html:486
 msgid "Нова локація"
@@ -340,8 +340,8 @@ msgid "Ресурсу вистачить більше ніж на 14 днів"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:49
-#: app/pam/templates/manage_pam_locations.html:288
-#: app/pam/templates/manage_pam_locations.html:380
+#: app/pam/templates/manage_pam_locations.html:300
+#: app/pam/templates/manage_pam_locations.html:392
 #: app/pam/templates/pam_service_plan.html:36
 #: app/pam/templates/pam_service_plan.html:75
 msgid "OK"
@@ -352,7 +352,7 @@ msgid "Ресурсу лишилось 4–14 днів"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:50
-#: app/pam/templates/manage_pam_locations.html:381
+#: app/pam/templates/manage_pam_locations.html:393
 #: app/pam/templates/pam_service_plan.html:75
 msgid "Увага"
 msgstr ""
@@ -362,7 +362,7 @@ msgid "Ресурсу лишилось до 3 днів"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:51
-#: app/pam/templates/manage_pam_locations.html:382
+#: app/pam/templates/manage_pam_locations.html:394
 #: app/pam/templates/pam_service_plan.html:76
 msgid "Критично"
 msgstr ""
@@ -372,7 +372,7 @@ msgid "За прогнозом ресурс уже вичерпано, прил�
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:52
-#: app/pam/templates/manage_pam_locations.html:383
+#: app/pam/templates/manage_pam_locations.html:395
 #: app/pam/templates/pam_service_plan.html:76
 msgid "Прострочено"
 msgstr ""
@@ -382,7 +382,7 @@ msgid "Завантажені дані підтверджують, що прил
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:53
-#: app/pam/templates/manage_pam_locations.html:384
+#: app/pam/templates/manage_pam_locations.html:396
 #: app/pam/templates/pam_service_plan.html:77
 msgid "Зупинився"
 msgstr ""
@@ -392,7 +392,7 @@ msgid "Є записи, але немає журналу обслуговува�
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:54
-#: app/pam/templates/manage_pam_locations.html:387
+#: app/pam/templates/manage_pam_locations.html:399
 #: app/pam/templates/pam_service_plan.html:78
 msgid "Немає журналу"
 msgstr ""
@@ -402,7 +402,7 @@ msgid "Демонтовано, неактивна або бракує даних
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:55
-#: app/pam/templates/manage_pam_locations.html:289
+#: app/pam/templates/manage_pam_locations.html:301
 #: app/pam/templates/pam_service_plan.html:37
 msgid "Інше"
 msgstr ""
@@ -466,347 +466,359 @@ msgid "Установи"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:135
+msgid "Екорегіон"
+msgstr ""
+
+#: app/pam/templates/manage_pam_locations.html:139
+msgid "Не вказано"
+msgstr ""
+
+#: app/pam/templates/manage_pam_locations.html:144
+msgid "Де стоїть реєстратор. Для нової локації підставляється з установи."
+msgstr ""
+
+#: app/pam/templates/manage_pam_locations.html:147
 #: app/pam/templates/pam_import.html:88
 msgid "Біотопи"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:145
-#: app/pam/templates/manage_pam_locations.html:798
-#: app/pam/templates/manage_pam_locations.html:1201
+#: app/pam/templates/manage_pam_locations.html:157
+#: app/pam/templates/manage_pam_locations.html:810
+#: app/pam/templates/manage_pam_locations.html:1233
 #: app/pam/templates/pam_import.html:101 app/pam/templates/pam_import.html:528
 #: app/pam/templates/pam_species_admin_edit.html:73
 #: app/pam/templates/pam_verifier_weights.html:131
 msgid "Зберегти"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:146
-#: app/pam/templates/manage_pam_locations.html:263
+#: app/pam/templates/manage_pam_locations.html:158
+#: app/pam/templates/manage_pam_locations.html:275
 #: app/pam/templates/pam_import.html:105 app/pam/templates/pam_report.html:87
 #: app/pam/templates/pam_species_admin_edit.html:74
 #: app/pam/templates/pam_verifier_weights.html:132
 msgid "Скасувати"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:148
+#: app/pam/templates/manage_pam_locations.html:160
 msgid "Видалити локацію (лише якщо на неї ще не завантажено даних)"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:148
-#: app/pam/templates/manage_pam_locations.html:963
+#: app/pam/templates/manage_pam_locations.html:160
+#: app/pam/templates/manage_pam_locations.html:995
 msgid "Видалити"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:150
+#: app/pam/templates/manage_pam_locations.html:162
 msgid "обов'язкові поля"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:157
+#: app/pam/templates/manage_pam_locations.html:169
 msgid "Прогноз обслуговування"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:165
-#: app/pam/templates/manage_pam_locations.html:1075
+#: app/pam/templates/manage_pam_locations.html:177
+#: app/pam/templates/manage_pam_locations.html:1107
 msgid "Новий запис"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:168
+#: app/pam/templates/manage_pam_locations.html:180
 msgid "Виберіть локацію, щоб додати запис."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:175
+#: app/pam/templates/manage_pam_locations.html:187
 msgid "Дата і час"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:179
+#: app/pam/templates/manage_pam_locations.html:191
 #: app/pam/templates/pam_service_log.html:46
 msgid "Результат візиту"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:181
 #: app/pam/templates/manage_pam_locations.html:193
-#: app/pam/templates/manage_pam_locations.html:214
-#: app/pam/templates/manage_pam_locations.html:336
+#: app/pam/templates/manage_pam_locations.html:205
+#: app/pam/templates/manage_pam_locations.html:226
+#: app/pam/templates/manage_pam_locations.html:348
 #: app/pam/templates/pam_service_log.html:48
 #: app/pam/templates/pam_service_log.html:68
 msgid "-- Виберіть --"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:191
+#: app/pam/templates/manage_pam_locations.html:203
 msgid "Тип приладу"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:198
+#: app/pam/templates/manage_pam_locations.html:210
 msgid "Вказується під час встановлення приладу."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:203
+#: app/pam/templates/manage_pam_locations.html:215
 msgid "Заміна батарейок"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:205
+#: app/pam/templates/manage_pam_locations.html:217
 #: app/pam/templates/pam_service_log.html:59
 msgid "-- Без заміни --"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:212
+#: app/pam/templates/manage_pam_locations.html:224
 msgid "Статус SD"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:223
+#: app/pam/templates/manage_pam_locations.html:235
 msgid "Год. запису/добу"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:224
+#: app/pam/templates/manage_pam_locations.html:236
 msgid "напр. 6"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:229
+#: app/pam/templates/manage_pam_locations.html:241
 msgid "Демонтаж: батарейки, SD-карта й розклад не потрібні."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:233
+#: app/pam/templates/manage_pam_locations.html:245
 msgid "Чи працював прилад, коли ви прийшли?"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:237
-#: app/pam/templates/manage_pam_locations.html:954
+#: app/pam/templates/manage_pam_locations.html:249
+#: app/pam/templates/manage_pam_locations.html:986
 #: app/pam/templates/pam_service_log.html:253
 msgid "Так"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:241
-#: app/pam/templates/manage_pam_locations.html:956
+#: app/pam/templates/manage_pam_locations.html:253
+#: app/pam/templates/manage_pam_locations.html:988
 #: app/pam/templates/pam_service_log.html:255
 msgid "Ні"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:245
-#: app/pam/templates/manage_pam_locations.html:957
+#: app/pam/templates/manage_pam_locations.html:257
+#: app/pam/templates/manage_pam_locations.html:989
 msgid "?"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:251
+#: app/pam/templates/manage_pam_locations.html:263
 #: app/pam/templates/pam_service_log.html:99
 msgid "Коментарі"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:255
+#: app/pam/templates/manage_pam_locations.html:267
 #: app/pam/templates/pam_service_plan.html:110
 msgid "Фото розгортання"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:259
+#: app/pam/templates/manage_pam_locations.html:271
 msgid ""
 "Кілька фото місця й приладу, щоб наступна людина його знайшла. До 10 на "
 "візит."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:262
-#: app/pam/templates/manage_pam_locations.html:1076
+#: app/pam/templates/manage_pam_locations.html:274
+#: app/pam/templates/manage_pam_locations.html:1108
 #: app/pam/templates/pam_service_log.html:102
 msgid "Зберегти запис"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:272
+#: app/pam/templates/manage_pam_locations.html:284
 msgid "Історія"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:274
-#: app/pam/templates/manage_pam_locations.html:765
+#: app/pam/templates/manage_pam_locations.html:286
+#: app/pam/templates/manage_pam_locations.html:777
 msgid "Немає даних."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:284
-#: app/pam/templates/pam_home.html:171
+#: app/pam/templates/manage_pam_locations.html:296
+#: app/pam/templates/pam_home.html:169
 #: app/pam/templates/pam_service_plan.html:3
 #: app/pam/templates/pam_service_plan.html:12
 msgid "План обслуговування"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:285
+#: app/pam/templates/manage_pam_locations.html:297
 msgid "Окрема сторінка для телефона"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:287
+#: app/pam/templates/manage_pam_locations.html:299
 #: app/pam/templates/pam_service_plan.html:35
 msgid "Потребують візиту"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:293
+#: app/pam/templates/manage_pam_locations.html:305
 #: app/pam/templates/pam_service_plan.html:18
 msgid ""
 "Відсортовано за датою, до якої треба приїхати. Ресурс батарей і швидкість"
 " заповнення SD оцінено за історією прогонів, де це можливо."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:299
+#: app/pam/templates/manage_pam_locations.html:311
 #: app/pam/templates/pam_import.html:40
 #: app/pam/templates/pam_verification_segments.html:271
 msgid "Локація"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:300
+#: app/pam/templates/manage_pam_locations.html:312
 #: app/pam/templates/pam_flagged_list.html:41
 #: app/pam/templates/pam_verification_segments.html:274
 msgid "Статус"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:301
-#: app/pam/templates/manage_pam_locations.html:461
-#: app/pam/templates/manage_pam_locations.html:773
+#: app/pam/templates/manage_pam_locations.html:313
+#: app/pam/templates/manage_pam_locations.html:473
+#: app/pam/templates/manage_pam_locations.html:785
 #: app/pam/templates/pam_service_plan.html:81
 msgid "Приїхати до"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:302
-#: app/pam/templates/manage_pam_locations.html:775
+#: app/pam/templates/manage_pam_locations.html:314
+#: app/pam/templates/manage_pam_locations.html:787
 msgid "Батарея"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:303
+#: app/pam/templates/manage_pam_locations.html:315
 msgid "SD"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:304
-#: app/pam/templates/manage_pam_locations.html:451
+#: app/pam/templates/manage_pam_locations.html:316
+#: app/pam/templates/manage_pam_locations.html:463
 #: app/pam/templates/pam_service_plan.html:87
 msgid "Останній візит"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:305
-#: app/pam/templates/manage_pam_locations.html:462
+#: app/pam/templates/manage_pam_locations.html:317
+#: app/pam/templates/manage_pam_locations.html:474
 #: app/pam/templates/pam_service_plan.html:89
 msgid "Втрачено днів"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:333
+#: app/pam/templates/manage_pam_locations.html:345
 #: app/pam/templates/pam_import.html:467
 msgid "Виберіть біотопи..."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:334
+#: app/pam/templates/manage_pam_locations.html:346
 #: app/pam/templates/pam_import.html:466
 msgid "Виберіть установи..."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:385
+#: app/pam/templates/manage_pam_locations.html:397
 #: app/pam/templates/pam_service_plan.html:77
 msgid "Демонтовано"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:386
+#: app/pam/templates/manage_pam_locations.html:398
 #: app/pam/templates/pam_service_plan.html:78
 msgid "Неактивна"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:388
+#: app/pam/templates/manage_pam_locations.html:400
 #: app/pam/templates/pam_service_log.html:93
 #: app/pam/templates/pam_service_log.html:256
 #: app/pam/templates/pam_service_plan.html:79
 msgid "Невідомо"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:391
+#: app/pam/templates/manage_pam_locations.html:403
 msgid "За прогнозом ресурс уже вичерпано: прилад, імовірно, не пише."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:392
+#: app/pam/templates/manage_pam_locations.html:404
 msgid "Завантажені дані цього розгортання обриваються: прилад зупинився."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:393
+#: app/pam/templates/manage_pam_locations.html:405
 msgid "Останній запис у журналі: демонтаж приладу."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:394
+#: app/pam/templates/manage_pam_locations.html:406
 msgid "Понад 200 днів немає ні записів, ні візитів."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:395
+#: app/pam/templates/manage_pam_locations.html:407
 msgid ""
 "Є записи, але немає журналу обслуговування. Додайте візит встановлення, "
 "щоб отримати прогноз."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:396
+#: app/pam/templates/manage_pam_locations.html:408
 msgid "Бракує даних для прогнозу (тип батарей, SD-карта чи розклад)."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:429
+#: app/pam/templates/manage_pam_locations.html:441
 #: app/pam/templates/pam_service_plan.html:93
 msgid "вичерпано"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:429
+#: app/pam/templates/manage_pam_locations.html:441
 #: app/pam/templates/pam_service_log.html:200
 #: app/pam/templates/pam_service_log.html:203
 #: app/pam/templates/pam_service_plan.html:92
 msgid "дн."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:433
+#: app/pam/templates/manage_pam_locations.html:445
 msgid "ресурс"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:433
+#: app/pam/templates/manage_pam_locations.html:445
 msgid "год за історією"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:435
+#: app/pam/templates/manage_pam_locations.html:447
 msgid "паспортний ресурс"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:435
+#: app/pam/templates/manage_pam_locations.html:447
 #: app/pam/templates/pam_location_coverage.html:30
-#: app/pam/templates/pam_soundscape.html:144
+#: app/pam/templates/pam_soundscape.html:145
 msgid "год"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:437
+#: app/pam/templates/manage_pam_locations.html:449
 msgid "залишок від попереднього візиту"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:453
+#: app/pam/templates/manage_pam_locations.html:465
 msgid "дн. тому"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:486
+#: app/pam/templates/manage_pam_locations.html:498
 #: app/pam/templates/pam_import.html:337
 msgid "Національні природні парки"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:487
+#: app/pam/templates/manage_pam_locations.html:499
 #: app/pam/templates/pam_import.html:338
 msgid "Біосферні заповідники"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:488
+#: app/pam/templates/manage_pam_locations.html:500
 #: app/pam/templates/pam_import.html:339
 msgid "Регіональні ландшафтні парки"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:489
+#: app/pam/templates/manage_pam_locations.html:501
 #: app/pam/templates/pam_import.html:340
 msgid "Заказники"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:490
+#: app/pam/templates/manage_pam_locations.html:502
 #: app/pam/templates/pam_import.html:341
 msgid "Природні заповідники"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:491
+#: app/pam/templates/manage_pam_locations.html:503
 #: app/pam/templates/pam_import.html:342
 msgid "Пам'ятки природи"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:492
+#: app/pam/templates/manage_pam_locations.html:504
 #: app/pam/templates/pam_import.html:343
 msgid "Заповідні урочища"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:511
-#: app/pam/templates/pam_cooccurrence.html:552
+#: app/pam/templates/manage_pam_locations.html:523
+#: app/pam/templates/pam_cooccurrence.html:539
 #: app/pam/templates/pam_import.html:372
 #: app/pam/templates/pam_overview.html:420
 #: app/pam/templates/pam_service_log.html:156
@@ -815,8 +827,8 @@ msgstr ""
 msgid "OSM"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:511
-#: app/pam/templates/pam_cooccurrence.html:552
+#: app/pam/templates/manage_pam_locations.html:523
+#: app/pam/templates/pam_cooccurrence.html:539
 #: app/pam/templates/pam_import.html:372
 #: app/pam/templates/pam_overview.html:420
 #: app/pam/templates/pam_service_log.html:156
@@ -825,22 +837,22 @@ msgstr ""
 msgid "Супутник"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:522
+#: app/pam/templates/manage_pam_locations.html:534
 #: app/pam/templates/pam_import.html:357
 msgid "Території ПЗФ"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:632
+#: app/pam/templates/manage_pam_locations.html:644
 #: app/pam/templates/pam_service_plan.html:106
 msgid "Немає локацій у цій вибірці."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:748
-#: app/pam/templates/manage_pam_locations.html:944
+#: app/pam/templates/manage_pam_locations.html:760
+#: app/pam/templates/manage_pam_locations.html:976
 #: app/pam/templates/pam_data_export.html:92
 #: app/pam/templates/pam_evaluation_results.html:85
 #: app/pam/templates/pam_import.html:216
-#: app/pam/templates/pam_sample_upload.html:412
+#: app/pam/templates/pam_sample_upload.html:418
 #: app/pam/templates/pam_service_log.html:242
 #: app/pam/templates/pam_verification_interface.html:119
 #: app/pam/templates/pam_verification_interface.html:194
@@ -848,141 +860,141 @@ msgstr ""
 msgid "Завантаження..."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:759
-#: app/pam/templates/manage_pam_locations.html:989
+#: app/pam/templates/manage_pam_locations.html:771
+#: app/pam/templates/manage_pam_locations.html:1021
 msgid "Помилка завантаження."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:772
+#: app/pam/templates/manage_pam_locations.html:784
 msgid "лімітує батарея"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:772
+#: app/pam/templates/manage_pam_locations.html:784
 msgid "лімітує SD-карта"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:779
+#: app/pam/templates/manage_pam_locations.html:791
 msgid "SD-карта"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:780
+#: app/pam/templates/manage_pam_locations.html:792
 msgid "МБ/год"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:781
+#: app/pam/templates/manage_pam_locations.html:793
 msgid "Розклад"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:781
+#: app/pam/templates/manage_pam_locations.html:793
 #: app/pam/templates/pam_service_plan.html:86
 msgid "год/добу"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:782
+#: app/pam/templates/manage_pam_locations.html:794
 msgid "Останній запис цього розгортання"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:783
+#: app/pam/templates/manage_pam_locations.html:795
 msgid "Втрачено днів даних"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:797
+#: app/pam/templates/manage_pam_locations.html:809
 msgid "Редагування:"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:816
+#: app/pam/templates/manage_pam_locations.html:844
 msgid "Створити"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:832
-#: app/pam/templates/manage_pam_locations.html:870
+#: app/pam/templates/manage_pam_locations.html:860
+#: app/pam/templates/manage_pam_locations.html:900
 #: app/pam/templates/pam_import.html:499
 msgid "Вкажіть назву локації."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:833
-#: app/pam/templates/manage_pam_locations.html:872
+#: app/pam/templates/manage_pam_locations.html:861
+#: app/pam/templates/manage_pam_locations.html:902
 msgid "Оберіть установу."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:864
+#: app/pam/templates/manage_pam_locations.html:894
 #: app/pam/templates/pam_service_log.html:320
 msgid "Помилка збереження:"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:871
+#: app/pam/templates/manage_pam_locations.html:901
 msgid "Вкажіть координати: клацніть на карті або введіть вручну."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:914
-#: app/pam/templates/manage_pam_locations.html:938
-#: app/pam/templates/manage_pam_locations.html:1033
-#: app/pam/templates/manage_pam_locations.html:1136
-#: app/pam/templates/manage_pam_locations.html:1176
-#: app/pam/templates/pam_sample_upload.html:581
+#: app/pam/templates/manage_pam_locations.html:946
+#: app/pam/templates/manage_pam_locations.html:970
+#: app/pam/templates/manage_pam_locations.html:1065
+#: app/pam/templates/manage_pam_locations.html:1168
+#: app/pam/templates/manage_pam_locations.html:1208
+#: app/pam/templates/pam_sample_upload.html:588
 #: app/pam/templates/pam_species_detailed.html:187
 msgid "Помилка:"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:922
+#: app/pam/templates/manage_pam_locations.html:954
 msgid "Видалити цю локацію? Дію не можна скасувати."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:960
+#: app/pam/templates/manage_pam_locations.html:992
 #: app/pam/templates/pam_species_admin_list.html:55
 msgid "Редагувати"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:977
+#: app/pam/templates/manage_pam_locations.html:1009
 msgid "Тип:"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:977
+#: app/pam/templates/manage_pam_locations.html:1009
 msgid "Прилад:"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:978
+#: app/pam/templates/manage_pam_locations.html:1010
 msgid "Бат.:"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:979
+#: app/pam/templates/manage_pam_locations.html:1011
 msgid "SD:"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:982
-#: app/pam/templates/manage_pam_locations.html:1145
+#: app/pam/templates/manage_pam_locations.html:1014
+#: app/pam/templates/manage_pam_locations.html:1177
 msgid "Фото"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:996
+#: app/pam/templates/manage_pam_locations.html:1028
 msgid "Редагування запису"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:1011
+#: app/pam/templates/manage_pam_locations.html:1043
 msgid "Зберегти зміни"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:1021
+#: app/pam/templates/manage_pam_locations.html:1053
 msgid "Видалити цей запис журналу? Цю дію не можна скасувати."
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:1029
-#: app/pam/templates/manage_pam_locations.html:1133
+#: app/pam/templates/manage_pam_locations.html:1061
+#: app/pam/templates/manage_pam_locations.html:1165
 #: app/pam/templates/pam_import.html:670
 #: app/pam/templates/pam_service_log.html:317
 #: app/pam/templates/pam_verification_upload.html:248
 msgid "Невідома помилка"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:1146
+#: app/pam/templates/manage_pam_locations.html:1178
 msgid "Видалити фото"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:1147
+#: app/pam/templates/manage_pam_locations.html:1179
 msgid "Видалити це фото?"
 msgstr ""
 
-#: app/pam/templates/manage_pam_locations.html:1148
+#: app/pam/templates/manage_pam_locations.html:1180
 msgid "Не всі фото завантажено:"
 msgstr ""
 
@@ -1209,7 +1221,7 @@ msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:3
 #: app/pam/templates/pam_cooccurrence.html:13
-#: app/pam/templates/pam_home.html:106
+#: app/pam/templates/pam_home.html:104
 msgid "Одночасні детекції"
 msgstr ""
 
@@ -1262,426 +1274,424 @@ msgstr ""
 msgid "Екорегіон:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:63
-msgid ""
-"Розгортається в установи цього регіону; разом з полем нижче працює як "
-"об’єднання."
+#: app/pam/templates/pam_cooccurrence.html:61
+msgid "Локації цього регіону; разом з полем нижче працює як об’єднання."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:71
-#: app/pam/templates/pam_sample_upload.html:102
+#: app/pam/templates/pam_cooccurrence.html:69
+#: app/pam/templates/pam_sample_upload.html:104
 msgid "Січень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:71
-#: app/pam/templates/pam_sample_upload.html:102
+#: app/pam/templates/pam_cooccurrence.html:69
+#: app/pam/templates/pam_sample_upload.html:104
 msgid "Лютий"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:71
-#: app/pam/templates/pam_sample_upload.html:102
+#: app/pam/templates/pam_cooccurrence.html:69
+#: app/pam/templates/pam_sample_upload.html:104
 msgid "Березень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:71
-#: app/pam/templates/pam_sample_upload.html:102
+#: app/pam/templates/pam_cooccurrence.html:69
+#: app/pam/templates/pam_sample_upload.html:104
 msgid "Квітень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:72
-#: app/pam/templates/pam_sample_upload.html:103
+#: app/pam/templates/pam_cooccurrence.html:70
+#: app/pam/templates/pam_sample_upload.html:105
 msgid "Травень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:72
-#: app/pam/templates/pam_sample_upload.html:103
+#: app/pam/templates/pam_cooccurrence.html:70
+#: app/pam/templates/pam_sample_upload.html:105
 msgid "Червень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:72
-#: app/pam/templates/pam_sample_upload.html:103
+#: app/pam/templates/pam_cooccurrence.html:70
+#: app/pam/templates/pam_sample_upload.html:105
 msgid "Липень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:72
-#: app/pam/templates/pam_sample_upload.html:103
+#: app/pam/templates/pam_cooccurrence.html:70
+#: app/pam/templates/pam_sample_upload.html:105
 msgid "Серпень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:73
-#: app/pam/templates/pam_sample_upload.html:104
+#: app/pam/templates/pam_cooccurrence.html:71
+#: app/pam/templates/pam_sample_upload.html:106
 msgid "Вересень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:73
-#: app/pam/templates/pam_sample_upload.html:104
+#: app/pam/templates/pam_cooccurrence.html:71
+#: app/pam/templates/pam_sample_upload.html:106
 msgid "Жовтень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:73
-#: app/pam/templates/pam_sample_upload.html:104
+#: app/pam/templates/pam_cooccurrence.html:71
+#: app/pam/templates/pam_sample_upload.html:106
 msgid "Листопад"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:73
-#: app/pam/templates/pam_sample_upload.html:104
+#: app/pam/templates/pam_cooccurrence.html:71
+#: app/pam/templates/pam_sample_upload.html:106
 msgid "Грудень"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:75
+#: app/pam/templates/pam_cooccurrence.html:73
 msgid "Сезонне вікно (декади):"
+msgstr ""
+
+#: app/pam/templates/pam_cooccurrence.html:76
+#: app/pam/templates/pam_cooccurrence.html:82
+msgid "— без обмеження —"
 msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:78
 #: app/pam/templates/pam_cooccurrence.html:84
-msgid "— без обмеження —"
-msgstr ""
-
-#: app/pam/templates/pam_cooccurrence.html:80
-#: app/pam/templates/pam_cooccurrence.html:86
 msgid "декада"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:90
+#: app/pam/templates/pam_cooccurrence.html:88
 msgid ""
 "Звужує вибраний вище період: беруться ті самі календарні дні з кожного "
 "року цього періоду. Фільтр дат при цьому діє повністю."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:91
+#: app/pam/templates/pam_cooccurrence.html:89
 #: app/pam/templates/pam_verification_segments.html:52
 #: app/pam/templates/pam_verifier_weights.html:191
 #: app/pam/templates/pam_verifiers.html:44
 msgid "Скинути"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:95
+#: app/pam/templates/pam_cooccurrence.html:93
 #: app/pam/templates/pam_species_dashboard.html:45
 msgid "Установа/проект:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:99
+#: app/pam/templates/pam_cooccurrence.html:97
 #: app/pam/templates/pam_overview.html:47
 #: app/pam/templates/pam_species_detailed.html:41
 #: app/pam/templates/pam_yearly_table.html:55
 msgid "Біотопи:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:103
+#: app/pam/templates/pam_cooccurrence.html:101
 #: app/pam/templates/pam_overview.html:51
 #: app/pam/templates/pam_species_detailed.html:45
 #: app/pam/templates/pam_yearly_table.html:59
 msgid "Локації:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:109
+#: app/pam/templates/pam_cooccurrence.html:107
 msgid "Модель (колонка confidence):"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:119
+#: app/pam/templates/pam_cooccurrence.html:117
 #: app/pam/templates/pam_gap_analysis.html:62
 msgid "Поріг confidence:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:122
+#: app/pam/templates/pam_cooccurrence.html:120
 msgid "Сирий confidence вибраної моделі, без калібрування."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:126
+#: app/pam/templates/pam_cooccurrence.html:124
 msgid "Ширина вікна, с:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:130
+#: app/pam/templates/pam_cooccurrence.html:128
 msgid "Від"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:130
+#: app/pam/templates/pam_cooccurrence.html:128
 #: app/pam/templates/pam_verifier_weights.html:114
 msgid "до"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:130
+#: app/pam/templates/pam_cooccurrence.html:128
 msgid "с, тобто до однієї години."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:134
+#: app/pam/templates/pam_cooccurrence.html:132
 msgid "Крок вікна:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:136
+#: app/pam/templates/pam_cooccurrence.html:134
 msgid "= ширині (без перекриття)"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:137
+#: app/pam/templates/pam_cooccurrence.html:135
 msgid "½ ширини"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:138
+#: app/pam/templates/pam_cooccurrence.html:136
 msgid "⅓ ширини"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:139
+#: app/pam/templates/pam_cooccurrence.html:137
 msgid "¼ ширини"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:141
+#: app/pam/templates/pam_cooccurrence.html:139
 msgid "Менший крок дає перекривні вікна і один прохід по базі на кожне зсунення."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:145
+#: app/pam/templates/pam_cooccurrence.html:143
 msgid "Мін. відстань між точками, м:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:148
+#: app/pam/templates/pam_cooccurrence.html:146
 msgid "0 — рахувати кожну локацію окремо."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:152
+#: app/pam/templates/pam_cooccurrence.html:150
 msgid "Метод розведення:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:154
+#: app/pam/templates/pam_cooccurrence.html:152
 msgid "greedy — усередині кожного вікна"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:155
+#: app/pam/templates/pam_cooccurrence.html:153
 msgid "complete — глобальні кластери з обмеженим діаметром"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:156
+#: app/pam/templates/pam_cooccurrence.html:154
 msgid "single — лише для порівняння (зчіплюється)"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:161
+#: app/pam/templates/pam_cooccurrence.html:159
 msgid "Розрахувати"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:163
-#: app/pam/templates/pam_cooccurrence.html:167
+#: app/pam/templates/pam_cooccurrence.html:161
+#: app/pam/templates/pam_cooccurrence.html:165
 msgid "Спочатку зробіть основний розрахунок"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:164
-#: app/pam/templates/pam_cooccurrence.html:245
+#: app/pam/templates/pam_cooccurrence.html:162
+#: app/pam/templates/pam_cooccurrence.html:243
 msgid "Розгортка за шириною вікна"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:168
+#: app/pam/templates/pam_cooccurrence.html:166
 msgid "Експорт CSV"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:181
+#: app/pam/templates/pam_cooccurrence.html:179
 msgid "Максимум одночасних"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:186
+#: app/pam/templates/pam_cooccurrence.html:184
 msgid "Вікон з ≥2 точками"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:191
+#: app/pam/templates/pam_cooccurrence.html:189
 msgid "Вікон з верифікацією"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:196
+#: app/pam/templates/pam_cooccurrence.html:194
 msgid "Локацій у фільтрі"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:201
+#: app/pam/templates/pam_cooccurrence.html:199
 msgid "Використано детекцій"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:209
+#: app/pam/templates/pam_cooccurrence.html:207
 msgid "Розподіл"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:211
+#: app/pam/templates/pam_cooccurrence.html:209
 msgid "Топ вікон"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:217
+#: app/pam/templates/pam_cooccurrence.html:215
 msgid "Вікно (UTC)"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:218
-#: app/pam/templates/pam_cooccurrence.html:671
+#: app/pam/templates/pam_cooccurrence.html:216
+#: app/pam/templates/pam_cooccurrence.html:658
 msgid "Зараховано"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:219
+#: app/pam/templates/pam_cooccurrence.html:217
 msgid "Верифік."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:220
-#: app/pam/templates/pam_cooccurrence.html:835
+#: app/pam/templates/pam_cooccurrence.html:218
+#: app/pam/templates/pam_cooccurrence.html:822
 msgid "Точок"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:221
+#: app/pam/templates/pam_cooccurrence.html:219
 #: app/pam/templates/pam_overview.html:380
 #: app/pam/templates/pam_verification_priorities.html:56
 msgid "Детекцій"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:230
+#: app/pam/templates/pam_cooccurrence.html:228
 msgid "Карта"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:232
+#: app/pam/templates/pam_cooccurrence.html:230
 msgid "Вікно"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:233
+#: app/pam/templates/pam_cooccurrence.html:231
 msgid ""
 "Кожна пара точок, що колись співпадали, лінією; колір — найменше вікно "
 "співпадіння."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:233
+#: app/pam/templates/pam_cooccurrence.html:231
 msgid "Мережа співдетекцій"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:237
+#: app/pam/templates/pam_cooccurrence.html:235
 msgid ""
 "«Мережа співдетекцій» стає доступною після натискання «Розгортка за "
 "шириною вікна»: пари точок існують лише у відповіді розгортки. Кожен "
 "новий розрахунок вимикає її знову."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:252
+#: app/pam/templates/pam_cooccurrence.html:250
 msgid "Діапазон розгортки, с:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:256
-#: app/pam/templates/pam_cooccurrence.html:425
+#: app/pam/templates/pam_cooccurrence.html:254
+#: app/pam/templates/pam_cooccurrence.html:412
 msgid "крок"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:263
+#: app/pam/templates/pam_cooccurrence.html:261
 msgid "Список видів недоступний."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:290
+#: app/pam/templates/pam_cooccurrence.html:288
 msgid "Виберіть вид"
 msgstr ""
 
+#: app/pam/templates/pam_cooccurrence.html:289
+#: app/pam/templates/pam_cooccurrence.html:290
 #: app/pam/templates/pam_cooccurrence.html:291
 #: app/pam/templates/pam_cooccurrence.html:292
-#: app/pam/templates/pam_cooccurrence.html:293
-#: app/pam/templates/pam_cooccurrence.html:294
 #: app/pam/templates/pam_gap_analysis.html:125
-#: app/pam/templates/pam_sample_upload.html:88
+#: app/pam/templates/pam_sample_upload.html:90
 #: app/pam/templates/pam_soundscape.html:67
 #: app/pam/templates/pam_verification_priorities.html:30
 msgid "Усі"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:392
+#: app/pam/templates/pam_cooccurrence.html:379
 msgid "Виберіть вид."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:393
+#: app/pam/templates/pam_cooccurrence.html:380
 msgid "Задайте період."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:395
+#: app/pam/templates/pam_cooccurrence.html:382
 msgid "Розрахунок…"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:404
+#: app/pam/templates/pam_cooccurrence.html:391
 msgid "Помилка розрахунку."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:415
-#: app/pam/templates/pam_cooccurrence.html:811
+#: app/pam/templates/pam_cooccurrence.html:402
+#: app/pam/templates/pam_cooccurrence.html:798
 #: app/pam/templates/pam_segment_window.html:239
 msgid "Не вдалося звʼязатися з сервером."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:424
+#: app/pam/templates/pam_cooccurrence.html:411
 msgid "вікно"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:424
-#: app/pam/templates/pam_cooccurrence.html:425
-#: app/pam/templates/pam_cooccurrence.html:857
-#: app/pam/templates/pam_cooccurrence.html:889
-#: app/pam/templates/pam_cooccurrence.html:910
+#: app/pam/templates/pam_cooccurrence.html:411
+#: app/pam/templates/pam_cooccurrence.html:412
+#: app/pam/templates/pam_cooccurrence.html:844
+#: app/pam/templates/pam_cooccurrence.html:876
+#: app/pam/templates/pam_cooccurrence.html:897
 msgid "с"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:425
+#: app/pam/templates/pam_cooccurrence.html:412
 msgid "проходи по базі"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:425
+#: app/pam/templates/pam_cooccurrence.html:412
 msgid "без перекриття"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:426
+#: app/pam/templates/pam_cooccurrence.html:413
 msgid "мін. відстань"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:426
-#: app/pam/templates/pam_cooccurrence.html:888
+#: app/pam/templates/pam_cooccurrence.html:413
+#: app/pam/templates/pam_cooccurrence.html:875
 #: app/pam/templates/pam_gap_analysis.html:129
 #: app/pam/templates/pam_gap_analysis.html:274
 #: app/pam/templates/pam_service_plan.html:97
 msgid "м"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:429
+#: app/pam/templates/pam_cooccurrence.html:416
 msgid "глобальних кластерів"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:434
+#: app/pam/templates/pam_cooccurrence.html:421
 msgid "сезонне вікно"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:435
+#: app/pam/templates/pam_cooccurrence.html:422
 msgid "усі роки"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:442
-#: app/pam/templates/pam_cooccurrence.html:459
+#: app/pam/templates/pam_cooccurrence.html:429
+#: app/pam/templates/pam_cooccurrence.html:446
 msgid "вікон, де зараховану точку підтвердила людина"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:449
+#: app/pam/templates/pam_cooccurrence.html:436
 msgid "Немає детекцій за цими фільтрами."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:455
+#: app/pam/templates/pam_cooccurrence.html:442
 msgid "щонайменше стільки особин співало водночас; до розведення"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:457
-#: app/pam/templates/pam_cooccurrence.html:857
+#: app/pam/templates/pam_cooccurrence.html:444
+#: app/pam/templates/pam_cooccurrence.html:844
 #: app/pam/templates/pam_evaluation_results.html:306
 #: app/pam/templates/pam_import.html:657
-#: app/pam/templates/pam_soundscape.html:141
+#: app/pam/templates/pam_soundscape.html:142
 msgid "з"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:457
+#: app/pam/templates/pam_cooccurrence.html:444
 msgid "вікон з детекціями"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:461
+#: app/pam/templates/pam_cooccurrence.html:448
 msgid "точок мережі в межах фільтрів"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:463
+#: app/pam/templates/pam_cooccurrence.html:450
 msgid "детекцій вище порога"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:468
+#: app/pam/templates/pam_cooccurrence.html:455
 #, python-format
 msgid ""
 "Показано лише вікна щонайменше з %(min)s розведеними точками: %(listed)s "
 "із %(kept)s. Гістограма і плитки вище рахують усі вікна."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:469
+#: app/pam/templates/pam_cooccurrence.html:456
 #, python-format
 msgid ""
 "Жодне вікно не має %(min)s і більше розведених точок, тому показано "
@@ -1689,169 +1699,169 @@ msgid ""
 "відстань."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:488
+#: app/pam/templates/pam_cooccurrence.html:475
 msgid "точок"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:488
+#: app/pam/templates/pam_cooccurrence.html:475
 #: app/pam/templates/pam_segment_window.html:181
 #: app/pam/templates/pam_verification_interface.html:387
 msgid "вікон"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:491
+#: app/pam/templates/pam_cooccurrence.html:478
 msgid "Розведених точок у вікні"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:492
+#: app/pam/templates/pam_cooccurrence.html:479
 msgid "Вікон"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:658
+#: app/pam/templates/pam_cooccurrence.html:645
 #, python-format
 msgid "Позитивних голосів: %(votes)s (максимум у цьому наборі: %(max)s)"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:662
+#: app/pam/templates/pam_cooccurrence.html:649
 msgid "Підтверджено консенсусом детекцій"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:665
+#: app/pam/templates/pam_cooccurrence.html:652
 msgid "Відхилено консенсусом детекцій"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:669
+#: app/pam/templates/pam_cooccurrence.html:656
 msgid "Детекцій у вікні"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:672
+#: app/pam/templates/pam_cooccurrence.html:659
 msgid "Пригнічено правилом розведення"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:692
+#: app/pam/templates/pam_cooccurrence.html:679
 #, python-format
 msgid "Голосів людей: %(min)s %(bar)s %(max)s"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:696
+#: app/pam/templates/pam_cooccurrence.html:683
 msgid "людина відхилила цю детекцію"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:700
+#: app/pam/templates/pam_cooccurrence.html:687
 msgid "лише автоматична детекція"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:704
+#: app/pam/templates/pam_cooccurrence.html:691
 msgid "пригнічено (ближче за мін. відстань)"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:705
+#: app/pam/templates/pam_cooccurrence.html:692
 msgid "мережа без детекцій у цьому вікні"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:706
+#: app/pam/templates/pam_cooccurrence.html:693
 msgid ""
 "червоне коло = половина мін. відстані: правило виконане, коли кола не "
 "перетинаються"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:744
+#: app/pam/templates/pam_cooccurrence.html:731
 #, python-format
 msgid "Верифікувати (%(n)s)"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:751
+#: app/pam/templates/pam_cooccurrence.html:738
 #, python-format
 msgid "Сегментів до верифікації: %(n)s"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:777
-#: app/pam/templates/pam_cooccurrence.html:784
+#: app/pam/templates/pam_cooccurrence.html:764
+#: app/pam/templates/pam_cooccurrence.html:771
 msgid "Верифікувати нічого: сегментів немає."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:779
+#: app/pam/templates/pam_cooccurrence.html:766
 msgid "Нарізати саме ці детекції"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:781
+#: app/pam/templates/pam_cooccurrence.html:768
 msgid "або вибірка за весь місяць"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:793
+#: app/pam/templates/pam_cooccurrence.html:780
 msgid "Розгортка…"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:802
+#: app/pam/templates/pam_cooccurrence.html:789
 msgid "Помилка розгортки."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:803
+#: app/pam/templates/pam_cooccurrence.html:790
 msgid "Немає детекцій для розгортки."
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:827
+#: app/pam/templates/pam_cooccurrence.html:814
 msgid "розведених точок"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:829
+#: app/pam/templates/pam_cooccurrence.html:816
 msgid "до розведення"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:833
+#: app/pam/templates/pam_cooccurrence.html:820
 msgid "Максимум одночасних точок"
 msgstr ""
 
+#: app/pam/templates/pam_cooccurrence.html:821
 #: app/pam/templates/pam_cooccurrence.html:834
-#: app/pam/templates/pam_cooccurrence.html:847
 msgid "Ширина вікна, с"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:846
+#: app/pam/templates/pam_cooccurrence.html:833
 msgid "Незалежних епізодів"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:848
+#: app/pam/templates/pam_cooccurrence.html:835
 msgid "Епізодів"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:854
+#: app/pam/templates/pam_cooccurrence.html:841
 msgid "детекцій просканованих точно по всіх положеннях вікна"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:856
+#: app/pam/templates/pam_cooccurrence.html:843
 msgid "Нижня межа вперше досягає:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:859
+#: app/pam/templates/pam_cooccurrence.html:846
 msgid "Пар, що співдетектують"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:888
+#: app/pam/templates/pam_cooccurrence.html:875
 msgid "Відстань"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:889
+#: app/pam/templates/pam_cooccurrence.html:876
 msgid "Мінімальне вікно"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:900
+#: app/pam/templates/pam_cooccurrence.html:887
 msgid "Партнерів"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:908
+#: app/pam/templates/pam_cooccurrence.html:895
 msgid "Колір і товщина лінії — найменше вікно, за якого пара колись співпадає:"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:911
+#: app/pam/templates/pam_cooccurrence.html:898
 msgid "розмір вузла — кількість партнерів"
 msgstr ""
 
-#: app/pam/templates/pam_cooccurrence.html:912
+#: app/pam/templates/pam_cooccurrence.html:899
 msgid "пари ближче за мін. відстань виключені"
 msgstr ""
 
-#: app/pam/templates/pam_data_export.html:3 app/pam/templates/pam_home.html:151
+#: app/pam/templates/pam_data_export.html:3 app/pam/templates/pam_home.html:149
 msgid "Експорт даних"
 msgstr ""
 
@@ -2095,7 +2105,7 @@ msgid "Модель:"
 msgstr ""
 
 #: app/pam/templates/pam_evaluation_results.html:50
-#: app/pam/templates/pam_sample_upload.html:114
+#: app/pam/templates/pam_sample_upload.html:116
 msgid "еталон"
 msgstr ""
 
@@ -2151,7 +2161,7 @@ msgstr ""
 
 #: app/pam/templates/pam_evaluation_results.html:121
 #: app/pam/templates/pam_overview.html:451
-#: app/pam/templates/pam_sample_upload.html:79
+#: app/pam/templates/pam_sample_upload.html:81
 #: app/pam/templates/pam_verification_interface.html:54
 #: app/pam/templates/pam_verification_priorities.html:35
 #: app/pam/templates/pam_verification_priorities.html:51
@@ -2943,7 +2953,7 @@ msgid ""
 msgstr ""
 
 #: app/pam/templates/pam_home.html:20 app/pam/templates/pam_overview.html:453
-#: app/pam/templates/pam_sample_upload.html:139
+#: app/pam/templates/pam_sample_upload.html:141
 msgid "Верифікація"
 msgstr ""
 
@@ -3014,106 +3024,106 @@ msgstr ""
 msgid "Де записів було замало, щоб відсутність детекції виду щось означала."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:89 app/pam/templates/pam_soundscape.html:3
+#: app/pam/templates/pam_home.html:88 app/pam/templates/pam_soundscape.html:3
 #: app/pam/templates/pam_soundscape.html:12
 msgid "Звуковий ландшафт"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:90
+#: app/pam/templates/pam_home.html:89
 msgid ""
 "Енергія звуку за частотами й годинами доби, різниця між точками, карта і "
 "зміни в часі."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:98
+#: app/pam/templates/pam_home.html:96
 msgid "Звіт"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:99
+#: app/pam/templates/pam_home.html:97
 msgid "Звіт установи за рік чи період у DOCX: таблиці, графіки, карти."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:107
+#: app/pam/templates/pam_home.html:105
 msgid "Нижня межа кількості особин, що співали водночас на розведених точках."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:117
+#: app/pam/templates/pam_home.html:115
 msgid "Управління"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:123
+#: app/pam/templates/pam_home.html:121
 #: app/pam/templates/pam_verification_priorities.html:3
 msgid "Пріоритети верифікації"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:124
+#: app/pam/templates/pam_home.html:122
 msgid ""
 "Таблиця видів із кількістю сегментів, детекцій і верифікацій — щоб "
 "бачити, які види варто верифікувати першими."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:131
+#: app/pam/templates/pam_home.html:129
 #: app/pam/templates/pam_sample_upload.html:3
 #: app/pam/templates/pam_sample_upload.html:15
 msgid "Автоматична підготовка сегментів"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:132
+#: app/pam/templates/pam_home.html:130
 msgid ""
 "Стратифікована вибірка детекцій + нарізка сегментів із локальних записів "
 "на боці браузера."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:137
+#: app/pam/templates/pam_home.html:135
 msgid "Адміністрування"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:138
+#: app/pam/templates/pam_home.html:136
 msgid "Сервісні дії: автопризначення біотопів точкам за лендковером та інше."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:143
+#: app/pam/templates/pam_home.html:141
 #: app/pam/templates/pam_species_admin_list.html:11
 msgid "Довідник видів"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:144
+#: app/pam/templates/pam_home.html:142
 msgid ""
 "Перегляд і редагування таблиці видів: назви, систематика, статус у "
 "Червоній книзі, видимість."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:152
+#: app/pam/templates/pam_home.html:150
 msgid "Експорт даних PAM моніторингу у CSV таблиці."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:159
+#: app/pam/templates/pam_home.html:157
 msgid "Імпорт даних"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:160
+#: app/pam/templates/pam_home.html:158
 msgid "Завантаження CSV-файлів від BirdNET та інших класифікаторів."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:165
+#: app/pam/templates/pam_home.html:163
 msgid "Завантаження сегментів"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:166
+#: app/pam/templates/pam_home.html:164
 msgid "Завантаження ZIP-архівів з аудіосегментами для верифікації."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:172
+#: app/pam/templates/pam_home.html:170
 msgid ""
 "Які реєстратори пора обслуговувати: карта, прогноз батарей і SD, експорт "
 "у KML. Зручно з телефона в полі."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:177
+#: app/pam/templates/pam_home.html:175
 msgid "Управління локаціями"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:178
+#: app/pam/templates/pam_home.html:176
 msgid "Редагування назв та біотопів точок акустичного моніторингу."
 msgstr ""
 
@@ -3373,7 +3383,7 @@ msgid "год запису"
 msgstr ""
 
 #: app/pam/templates/pam_location_coverage.html:74
-#: app/pam/templates/pam_soundscape.html:151
+#: app/pam/templates/pam_soundscape.html:152
 msgid "записів"
 msgstr ""
 
@@ -3537,7 +3547,7 @@ msgid "Детекцій:"
 msgstr ""
 
 #: app/pam/templates/pam_overview.html:429
-#: app/pam/templates/pam_sample_upload.html:467
+#: app/pam/templates/pam_sample_upload.html:473
 msgid "Видів:"
 msgstr ""
 
@@ -3585,7 +3595,7 @@ msgid "Дані не знайдено. Спробуйте змінити філ�
 msgstr ""
 
 #: app/pam/templates/pam_overview.html:535
-#: app/pam/templates/pam_soundscape.html:154
+#: app/pam/templates/pam_soundscape.html:155
 #: app/pam/templates/pam_species_detailed.html:620
 #: app/pam/templates/pam_species_detailed.html:636
 #: app/pam/templates/pam_species_detailed.html:643
@@ -3809,142 +3819,142 @@ msgstr ""
 msgid "Усі доступні"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:80
+#: app/pam/templates/pam_sample_upload.html:82
 msgid "можна кілька: Ctrl або Shift + клік"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:94
+#: app/pam/templates/pam_sample_upload.html:96
 #: app/pam/templates/pam_verification_priorities.html:36
 msgid "Пошук виду..."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:96
+#: app/pam/templates/pam_sample_upload.html:98
 msgid "— Спершу виберіть локації —"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:106
+#: app/pam/templates/pam_sample_upload.html:108
 msgid "Параметри вибірки та нарізки"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:110
+#: app/pam/templates/pam_sample_upload.html:112
 msgid "Модель класифікатора"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:118
+#: app/pam/templates/pam_sample_upload.html:120
 msgid ""
 "Вибірка стратифікується за конфіденсом обраної моделі; сегменти "
 "позначаються нею."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:126
+#: app/pam/templates/pam_sample_upload.html:128
 msgid "Що брати"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:129
+#: app/pam/templates/pam_sample_upload.html:131
 msgid "Сегменти"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:134
+#: app/pam/templates/pam_sample_upload.html:136
 msgid "Цілі файли"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:136
+#: app/pam/templates/pam_sample_upload.html:138
 msgid ""
 "Цілі файли можна лише копіювати в локальну папку: на сервері поки бракує "
 "місця."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:141
+#: app/pam/templates/pam_sample_upload.html:143
 msgid "Будь-які детекції"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:142
+#: app/pam/templates/pam_sample_upload.html:144
 msgid "Верифіковані частково або повністю"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:143
+#: app/pam/templates/pam_sample_upload.html:145
 msgid "Лише повністю (є консенсус)"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:144
+#: app/pam/templates/pam_sample_upload.html:146
 msgid "Лише частково (є голоси, нема консенсусу)"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:145
+#: app/pam/templates/pam_sample_upload.html:147
 msgid "Ще не верифіковані"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:149
+#: app/pam/templates/pam_sample_upload.html:151
 msgid "Вердикт"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:151
+#: app/pam/templates/pam_sample_upload.html:153
 msgid "Будь-який"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:152
+#: app/pam/templates/pam_sample_upload.html:154
 #: app/pam/templates/pam_verifier_weights.html:146
 #: app/pam/templates/pam_verifier_weights.html:202
 msgid "Підтверджено"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:153
+#: app/pam/templates/pam_sample_upload.html:155
 msgid "Відхилено"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:155
+#: app/pam/templates/pam_sample_upload.html:157
 msgid "Консенсус, а без нього більшість голосів."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:160
+#: app/pam/templates/pam_sample_upload.html:162
 msgid "Довжина сегмента (с)"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:168
+#: app/pam/templates/pam_sample_upload.html:170
 msgid "Зсув старту (с)"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:172
+#: app/pam/templates/pam_sample_upload.html:174
 msgid "Мін. конфіденс"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:176
+#: app/pam/templates/pam_sample_upload.html:178
 msgid "Макс. конфіденс"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:180
+#: app/pam/templates/pam_sample_upload.html:182
 msgid "К-сть страт"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:187
+#: app/pam/templates/pam_sample_upload.html:189
 msgid "Розмір вибірки"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:188
+#: app/pam/templates/pam_sample_upload.html:190
 msgid "Ліміт на вид"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:193
+#: app/pam/templates/pam_sample_upload.html:195
 msgid "Місяць від"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:201
+#: app/pam/templates/pam_sample_upload.html:203
 msgid "Місяць до"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:209
+#: app/pam/templates/pam_sample_upload.html:211
 msgid "Рік від"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:217
+#: app/pam/templates/pam_sample_upload.html:219
 msgid "Рік до"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:229
+#: app/pam/templates/pam_sample_upload.html:231
 msgid "Скинути й обрати місяці та роки"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:232
+#: app/pam/templates/pam_sample_upload.html:234
 msgid ""
 "Місяці не залежать від року. Період «лютий, квітень» дає всі записи за "
 "лютий, березень і квітень кожного з вибраних років. Якщо місяць «від» "
@@ -3952,36 +3962,36 @@ msgid ""
 "новий рік як один сезон."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:235
+#: app/pam/templates/pam_sample_upload.html:237
 msgid "Сформувати вибірку"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:237
+#: app/pam/templates/pam_sample_upload.html:239
 msgid "Підібрати для закриття прогалин"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:240
+#: app/pam/templates/pam_sample_upload.html:242
 msgid ""
 "Підбір прогалин використовує вибрану модель, кількість, установу, локації"
 " та вид за всі роки. Без вибраного виду або установи вибірка "
 "розподіляється між доступними видами або установами."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:245
+#: app/pam/templates/pam_sample_upload.html:247
 msgid "Локальна папка із записами"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:248
+#: app/pam/templates/pam_sample_upload.html:250
 #: app/pam/templates/pam_segment_window.html:58
 msgid "Використати або побудувати локальний індекс"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:251
+#: app/pam/templates/pam_sample_upload.html:253
 #: app/pam/templates/pam_segment_window.html:61
 msgid "Як працює локальний індекс?"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:252
+#: app/pam/templates/pam_sample_upload.html:254
 #: app/pam/templates/pam_segment_window.html:62
 msgid ""
 "Після формування вибірки виберіть кореневу папку архіву й дозвольте "
@@ -3990,7 +4000,7 @@ msgid ""
 "виберіть ту саму папку, щоб продовжити."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:253
+#: app/pam/templates/pam_sample_upload.html:255
 #: app/pam/templates/pam_segment_window.html:63
 msgid ""
 "Наступні вибірки шукають файли в папках відповідних локацій. Якщо файлів "
@@ -3999,299 +4009,299 @@ msgid ""
 "для звичайного вибору папки."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:255
-#: app/pam/templates/pam_sample_upload.html:256
+#: app/pam/templates/pam_sample_upload.html:257
+#: app/pam/templates/pam_sample_upload.html:258
 #: app/pam/templates/pam_segment_window.html:66
 msgid "Вибрати папку"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:258
+#: app/pam/templates/pam_sample_upload.html:260
 #: app/pam/templates/pam_segment_window.html:68
 msgid "Шукати в усьому архіві"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:264
+#: app/pam/templates/pam_sample_upload.html:266
 msgid "Нарізати та завантажити"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:265
+#: app/pam/templates/pam_sample_upload.html:267
 msgid "Порахувати й скопіювати в локальну папку"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:268
+#: app/pam/templates/pam_sample_upload.html:270
 msgid "Вибрати вихідну папку"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:273
+#: app/pam/templates/pam_sample_upload.html:275
 msgid "Вид (підпапка)"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:274
+#: app/pam/templates/pam_sample_upload.html:276
 msgid "У вибірці"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:275
+#: app/pam/templates/pam_sample_upload.html:277
 msgid "Знайдено"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:276
+#: app/pam/templates/pam_sample_upload.html:278
 msgid "Нема файлу"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:277
+#: app/pam/templates/pam_sample_upload.html:279
 msgid "Обсяг"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:285
+#: app/pam/templates/pam_sample_upload.html:287
 msgid "Старт"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:286
+#: app/pam/templates/pam_sample_upload.html:288
 msgid "Підтвердити й копіювати"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:289
+#: app/pam/templates/pam_sample_upload.html:291
 msgid "Перейти до верифікації"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:295
+#: app/pam/templates/pam_sample_upload.html:297
 msgid "Записано:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:296
+#: app/pam/templates/pam_sample_upload.html:298
 msgid "Уже були в папці:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:297
-#: app/pam/templates/pam_sample_upload.html:304
+#: app/pam/templates/pam_sample_upload.html:299
+#: app/pam/templates/pam_sample_upload.html:306
 msgid "Пропущено (нема файлу):"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:298
-#: app/pam/templates/pam_sample_upload.html:305
+#: app/pam/templates/pam_sample_upload.html:300
+#: app/pam/templates/pam_sample_upload.html:307
 #: app/pam/templates/pam_segment_window.html:112
 msgid "Помилки:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:301
+#: app/pam/templates/pam_sample_upload.html:303
 msgid "Знайдено файлів:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:302
-#: app/pam/templates/pam_sample_upload.html:766
+#: app/pam/templates/pam_sample_upload.html:304
+#: app/pam/templates/pam_sample_upload.html:773
 #: app/pam/templates/pam_segment_window.html:109
 #: app/pam/templates/pam_segment_window.html:431
 msgid "Завантажено:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:303
+#: app/pam/templates/pam_sample_upload.html:305
 #: app/pam/templates/pam_segment_window.html:110
 msgid "Дублікати:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:427
+#: app/pam/templates/pam_sample_upload.html:433
 msgid "Помилка завантаження видів"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:455
+#: app/pam/templates/pam_sample_upload.html:461
 msgid "— Виберіть вид —"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:488
+#: app/pam/templates/pam_sample_upload.html:494
 msgid "Макс. конфіденс менший за мін. конфіденс."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:493
+#: app/pam/templates/pam_sample_upload.html:499
 msgid "Рік «від» пізніший за рік «до»."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:512
+#: app/pam/templates/pam_sample_upload.html:519
 msgid "Забагато видів за раз, максимум:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:518
+#: app/pam/templates/pam_sample_upload.html:525
 msgid "Формування вибірки..."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:568
+#: app/pam/templates/pam_sample_upload.html:575
 msgid "Відібрано записів:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:569
+#: app/pam/templates/pam_sample_upload.html:576
 msgid "Відібрано детекцій:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:573
+#: app/pam/templates/pam_sample_upload.html:580
 msgid "Із новою прогалиною:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:575
+#: app/pam/templates/pam_sample_upload.html:582
 msgid "Пошук зупинено за лімітом часу. Показано знайдені сегменти."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:591
+#: app/pam/templates/pam_sample_upload.html:598
 #: app/pam/templates/pam_segment_window.html:376
 msgid "Аудіофайлів у папці:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:597
+#: app/pam/templates/pam_sample_upload.html:604
 #: app/pam/templates/pam_segment_window.html:303
 msgid "Локальний індекс недоступний у цьому браузері."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:598
+#: app/pam/templates/pam_sample_upload.html:605
 #: app/pam/templates/pam_segment_window.html:326
 msgid "Пошук записів у локальному індексі…"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:599
+#: app/pam/templates/pam_sample_upload.html:606
 #: app/pam/templates/pam_segment_window.html:329
 msgid "Переглянуто аудіофайлів:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:600
+#: app/pam/templates/pam_sample_upload.html:607
 #: app/pam/templates/pam_segment_window.html:335
 msgid "Знайдено записів:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:601
+#: app/pam/templates/pam_sample_upload.html:608
 #: app/pam/templates/pam_segment_window.html:336
 msgid "Відсутні записи:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:602
+#: app/pam/templates/pam_sample_upload.html:609
 #: app/pam/templates/pam_segment_window.html:337
 msgid "Неоднозначні назви записів:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:603
+#: app/pam/templates/pam_sample_upload.html:610
 msgid "Сформуйте вибірку, щоб знайти потрібні записи."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:604
+#: app/pam/templates/pam_sample_upload.html:611
 #: app/pam/templates/pam_segment_window.html:340
 #: app/pam/templates/pam_segment_window.html:352
 msgid "Помилка локального індексу:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:758
+#: app/pam/templates/pam_sample_upload.html:765
 #: app/pam/templates/pam_segment_window.html:399
 msgid "Старт нарізки та завантаження..."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:765
-#: app/pam/templates/pam_sample_upload.html:804
+#: app/pam/templates/pam_sample_upload.html:772
+#: app/pam/templates/pam_sample_upload.html:811
 #: app/pam/templates/pam_segment_window.html:430
 msgid "Готово."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:767
+#: app/pam/templates/pam_sample_upload.html:774
 #: app/pam/templates/pam_segment_window.html:432
 msgid "дублікати:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:768
-#: app/pam/templates/pam_sample_upload.html:807
+#: app/pam/templates/pam_sample_upload.html:775
+#: app/pam/templates/pam_sample_upload.html:814
 #: app/pam/templates/pam_segment_window.html:433
 msgid "без файлу:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:769
-#: app/pam/templates/pam_sample_upload.html:808
+#: app/pam/templates/pam_sample_upload.html:776
+#: app/pam/templates/pam_sample_upload.html:815
 #: app/pam/templates/pam_segment_window.html:434
 msgid "помилки:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:784
+#: app/pam/templates/pam_sample_upload.html:791
 msgid "Не вдалося підготувати перехід до верифікації."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:792
+#: app/pam/templates/pam_sample_upload.html:799
 #: app/pam/templates/pam_yearly_table.html:188
 msgid "Разом"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:793
+#: app/pam/templates/pam_sample_upload.html:800
 msgid "прибл."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:794
+#: app/pam/templates/pam_sample_upload.html:801
 msgid "Вихідну папку не вибрано."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:795
+#: app/pam/templates/pam_sample_upload.html:802
 msgid "Вихідна папка:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:796
+#: app/pam/templates/pam_sample_upload.html:803
 msgid ""
 "Вихідна папка не може бути в архіві записів: наступний пошук прийняв би "
 "копії за записи. Виберіть іншу."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:797
+#: app/pam/templates/pam_sample_upload.html:804
 msgid "Рахую обсяг…"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:798
+#: app/pam/templates/pam_sample_upload.html:805
 msgid "Буде скопійовано цілих файлів:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:799
+#: app/pam/templates/pam_sample_upload.html:806
 msgid "Буде нарізано сегментів:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:800
+#: app/pam/templates/pam_sample_upload.html:807
 msgid "Обсяг:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:801
+#: app/pam/templates/pam_sample_upload.html:808
 msgid "У папку:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:802
+#: app/pam/templates/pam_sample_upload.html:809
 msgid "Файли, які вже є в папці, буде пропущено. Продовжити?"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:803
+#: app/pam/templates/pam_sample_upload.html:810
 msgid "Старт копіювання в локальну папку..."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:805
+#: app/pam/templates/pam_sample_upload.html:812
 msgid "записано:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:806
+#: app/pam/templates/pam_sample_upload.html:813
 msgid "уже були:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:809
+#: app/pam/templates/pam_sample_upload.html:816
 msgid "Не вдалося записати manifest.csv:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:849
+#: app/pam/templates/pam_sample_upload.html:856
 msgid "Параметри змінено: сформуйте вибірку заново."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:1046
+#: app/pam/templates/pam_sample_upload.html:1052
 msgid "Період із детального аналізу:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:1103
+#: app/pam/templates/pam_sample_upload.html:1110
 msgid "Локацій без детекцій або без доступу пропущено:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:1117
+#: app/pam/templates/pam_sample_upload.html:1124
 msgid "Вид не має детекцій на цій локації в цьому діапазоні:"
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:1123
+#: app/pam/templates/pam_sample_upload.html:1130
 msgid ""
 "Параметри підставлено з детального аналізу виду. Перевірте їх, натисніть "
 "«Сформувати вибірку» і виберіть папку із записами."
 msgstr ""
 
-#: app/pam/templates/pam_sample_upload.html:1124
+#: app/pam/templates/pam_sample_upload.html:1131
 msgid ""
 "Параметри підставлено з карти одночасних детекцій. Перевірте діапазони й "
 "натисніть «Підготувати вибірку»."
@@ -4333,7 +4343,7 @@ msgstr ""
 
 #: app/pam/templates/pam_segment_window.html:37
 #: app/pam/templates/pam_segment_window.html:454
-#: app/pam/templates/pam_soundscape.html:146
+#: app/pam/templates/pam_soundscape.html:147
 msgid "Завантаження…"
 msgstr ""
 
@@ -4757,45 +4767,45 @@ msgstr ""
 msgid "Години подано за годинником реєстратора, як у назвах файлів."
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:139
+#: app/pam/templates/pam_soundscape.html:140
 msgid "Усі доступні дані"
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:140
+#: app/pam/templates/pam_soundscape.html:141
 msgid "вибрано"
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:142
+#: app/pam/templates/pam_soundscape.html:143
 msgid "Гц"
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:143
+#: app/pam/templates/pam_soundscape.html:144
 msgid "кГц"
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:145
+#: app/pam/templates/pam_soundscape.html:146
 msgid "Немає даних для вибраних умов."
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:147
+#: app/pam/templates/pam_soundscape.html:148
 msgid "Рівень у смузі, дБ"
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:149
+#: app/pam/templates/pam_soundscape.html:150
 msgid "ADI, рівномірність 0–1"
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:150
+#: app/pam/templates/pam_soundscape.html:151
 msgid "Активність (ACT)"
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:152
+#: app/pam/templates/pam_soundscape.html:153
 msgid ""
 "Забагато даних для ряду з обмеженням годин: звузьте період або вибір "
 "локацій."
 msgstr ""
 
-#: app/pam/templates/pam_soundscape.html:153
+#: app/pam/templates/pam_soundscape.html:154
 msgid ""
 "Кожна точка дорівнює дню: середнє за всіма вибраними локаціями в межах "
 "частот і годин."
@@ -6386,5 +6396,11 @@ msgstr ""
 #~ "2-11 кГц із 1-2 кГц; ADI рахується"
 #~ " з ACT у смугах по 1 кГц "
 #~ "у межах вибраних частот."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Розгортається в установи цього регіону; "
+#~ "разом з полем нижче працює як "
+#~ "об’єднання."
 #~ msgstr ""
 

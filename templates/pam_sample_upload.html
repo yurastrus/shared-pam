@@ -65,10 +65,12 @@
             <button type="button" id="su-all-institutions" class="btn btn-sm btn-outline-secondary">
                 {{ _('Усі доступні') }}
             </button>
-            {% for region in ecoregions.values() %}
+            {# A region lists the locations standing in it (locations.ecoregion_code,
+               since 2026-12-16); with institutions picked too it works as a union. #}
+            {% for region in ecoregions %}
             <button type="button" class="btn btn-sm btn-outline-secondary su-ecoregion"
-                    aria-pressed="false" data-members="{{ region.institution_ids | join(',') }}">
-                {{ region.name }}
+                    aria-pressed="false" data-region="{{ region.id }}">
+                {{ region.text }}
             </button>
             {% endfor %}
         </div>
@@ -341,6 +343,7 @@
     const $ = (id) => document.getElementById(id);
     const taxonFilters = Array.from(document.querySelectorAll('#su-taxonomy select'));
     const regionButtons = Array.from(document.querySelectorAll('.su-ecoregion'));
+    const activeRegions = new Set();
     function log(msg) {
         const el = $('su-log');
         el.textContent += msg + "\n";
@@ -364,7 +367,10 @@
         const previousLocations = new Set(selectedLocationIds());
         const sel = $('su-locations');
         sel.innerHTML = '';
-        LOCATIONS.filter(loc => !institutions.size || loc.inst_ids.some(id => institutions.has(id)))
+        const scoped = institutions.size || activeRegions.size;
+        LOCATIONS.filter(loc => !scoped
+                || loc.inst_ids.some(id => institutions.has(id))
+                || activeRegions.has(loc.ecoregion))
             .forEach(loc => {
                 const o = document.createElement('option');
                 o.value = loc.location_id;
@@ -373,7 +379,7 @@
                 o.selected = previousLocations.has(loc.location_id);
             });
         regionButtons.forEach(button => {
-            const selected = button.dataset.members.split(',').every(id => institutions.has(Number(id)));
+            const selected = activeRegions.has(button.dataset.region);
             button.setAttribute('aria-pressed', String(selected));
             button.classList.toggle('active', selected);
         });
@@ -399,7 +405,7 @@
     async function onLocationsChanged() {
         // Species follow the institution even before any location is picked;
         // the full catalogue is only for "nothing chosen at all".
-        const ids = (selectedLocationIds().length || selectedInstitutionIds().length)
+        const ids = (selectedLocationIds().length || selectedInstitutionIds().length || activeRegions.size)
             ? effectiveLocationIds() : [];
         const requestId = ++speciesRequest;
         const spSel = $('su-species');
@@ -505,8 +511,9 @@
         const speciesNames = selectedSpecies();
         const species = speciesNames[0] || '';
         // Gap planning keeps its own "no location = whole institution" rule
-        // server-side (all_locations), so it gets only what was picked.
-        const ids = useGaps ? selectedLocationIds() : effectiveLocationIds();
+        // server-side (all_locations), so it gets only what was picked. A region
+        // is not an institution, so with one pressed the listed locations go.
+        const ids = (useGaps && !activeRegions.size) ? selectedLocationIds() : effectiveLocationIds();
         if (!useGaps && (!species || !ids.length)) { return; }
         if (local && speciesNames.length > MAX_EXPORT_SPECIES) {
             $('su-prepare-info').textContent = {{ _('Забагато видів за раз, максимум:') | tojson }} + ' ' + MAX_EXPORT_SPECIES;
@@ -986,14 +993,13 @@
     $('su-institution').addEventListener('change', renderLocations);
     $('su-all-institutions').addEventListener('click', () => {
         $('su-institution').selectedIndex = -1;
+        activeRegions.clear();
         renderLocations();
     });
     regionButtons.forEach(button => button.addEventListener('click', () => {
-        const members = new Set(button.dataset.members.split(','));
-        const select = button.getAttribute('aria-pressed') !== 'true';
-        Array.from($('su-institution').options).forEach(option => {
-            if (members.has(option.value)) option.selected = select;
-        });
+        const region = button.dataset.region;
+        if (activeRegions.has(region)) activeRegions.delete(region);
+        else activeRegions.add(region);
         renderLocations();
     }));
     $('su-locations').addEventListener('change', onLocationsChanged);
@@ -1095,6 +1101,7 @@
         Array.from($('su-institution').options).forEach(option => {
             option.selected = Number(option.value) === commonInst;
         });
+        activeRegions.clear();
         renderLocations();
         Array.from($('su-locations').options).forEach(o => {
             o.selected = wanted.includes(parseInt(o.value, 10));

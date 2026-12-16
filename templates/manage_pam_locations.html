@@ -132,6 +132,18 @@
                         </select>
                     </div>
                     <div class="mb-2">
+                        <label class="form-label form-label-sm" for="ecoregion-select">{{ _('Екорегіон') }}</label>
+                        {# Where the recorder stands, independent of its institution
+                           (since 2026-12-16): the region filters on PAM pages use it. #}
+                        <select id="ecoregion-select" class="form-select form-select-sm">
+                            <option value="">{{ _('Не вказано') }}</option>
+                            {% for eco in ecoregions %}
+                                <option value="{{ eco.id }}">{{ eco.text }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted d-block">{{ _('Де стоїть реєстратор. Для нової локації підставляється з установи.') }}</small>
+                    </div>
+                    <div class="mb-2">
                         <label class="form-label form-label-sm">{{ _('Біотопи') }}</label>
                         <select id="biotope-select" class="form-control form-control-sm" multiple>
                             {% for b in biotopes %}
@@ -805,14 +817,30 @@ $(document).ready(function() {
         $('#location-lat').val(data.latitude);
         $('#location-lon').val(data.longitude);
         $('#biotope-select').val(data.biotope_ids).trigger('change');
+        regionTouched = true;  // an existing location keeps its own region
         $('#inst-select').val(data.institution_ids).trigger('change');
+        $('#ecoregion-select').val(data.ecoregion_code || '');
     }
+
+    // A new location takes the home region its institutions agree on until
+    // the person picks a region themselves.
+    const INSTITUTION_REGIONS = {{ institution_regions | tojson }};
+    let regionTouched = false;
+    $('#ecoregion-select').on('change', function () { regionTouched = true; });
+    $('#inst-select').on('change', function () {
+        if (mode !== 'create' || regionTouched) return;
+        const codes = new Set(($(this).val() || [])
+            .map(id => INSTITUTION_REGIONS[id]).filter(Boolean));
+        $('#ecoregion-select').val(codes.size === 1 ? [...codes][0] : '');
+    });
 
     // "New location" button.
     $('#new-location-btn').on('click', function() {
         deselectAll();
         mode = 'create';
         $('#edit-form-title').text('{{ _("Нова локація") }}');
+        regionTouched = false;
+        $('#ecoregion-select').val('');
         $('#save-btn').text('{{ _("Створити") }}');
         $('#coord-hint').show();
         $('.create-only-required').show();
@@ -835,7 +863,8 @@ $(document).ready(function() {
             name: $('#location-name').val(),
             name_en: $('#location-name-en').val(),
             biotope_ids: $('#biotope-select').val().map(Number),
-            institution_ids: $('#inst-select').val().map(Number)
+            institution_ids: $('#inst-select').val().map(Number),
+            ecoregion_code: $('#ecoregion-select').val() || ''
         };
         fetch(`/{{ g.lang_code }}/pam/api/update-location/${locationId}`, {
             method: 'POST',
@@ -852,6 +881,7 @@ $(document).ready(function() {
                 if (locIndex > -1) {
                     locationsData[locIndex].inst_ids    = dataToSave.institution_ids;
                     locationsData[locIndex].biotope_ids = dataToSave.biotope_ids;
+                    locationsData[locIndex].ecoregion   = dataToSave.ecoregion_code || null;
                     locationsData[locIndex].has_name_en = !!(dataToSave.name_en && dataToSave.name_en.trim());
                     applyListClass(listItem, locationsData[locIndex]);
                     if (markers[locationId]) markers[locationId].setIcon(getStatusIcon(locationsData[locIndex]));
@@ -877,7 +907,8 @@ $(document).ready(function() {
             state_province: $('#location-state-province').val().trim(),
             lat: lat, lon: lon,
             institution_ids: $('#inst-select').val().map(Number),
-            biotope_ids: $('#biotope-select').val().map(Number)
+            biotope_ids: $('#biotope-select').val().map(Number),
+            ecoregion_code: $('#ecoregion-select').val() || ''
         };
 
         fetch(`/{{ g.lang_code }}/pam/api/location/create`, {
@@ -895,6 +926,7 @@ $(document).ready(function() {
                     latitude: lat, longitude: lon,
                     inst_ids: dataToSend.institution_ids,
                     biotope_ids: dataToSend.biotope_ids,
+                    ecoregion: response.ecoregion_code || null,
                     has_name_en: !!(dataToSend.name_en && dataToSend.name_en.trim())
                 };
                 locationsData.push(newLoc);
@@ -1203,6 +1235,7 @@ $(document).ready(function() {
         $('#location-state-province').val('');
         $('#biotope-select').val(null).trigger('change');
         $('#inst-select').val(null).trigger('change');
+        $('#ecoregion-select').val('');
         {% endif %}
 
         resetServiceForm();

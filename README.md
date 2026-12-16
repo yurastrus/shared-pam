@@ -245,14 +245,12 @@ is not always wanted. Same shape as the other PAM analytics pages.
 
 Species and period, plus five narrowing controls:
 
-* **Ecoregion** ("Розточчя", "Карпати", "Полісся", …). Not a pam_db concept:
-  it is `institutions.ecoregion_uk` in the HOST database, exactly what the
-  camera-traps scope picker reads. `_cooc_ecoregions` lists them and
-  `_cooc_institution_ids` expands the pick to institution ids, which pam_db's
-  `location_institutions` already joins on. Ecoregion and institution are a
-  **union**, not an intersection. Each `<option>` also carries
-  `data-institutions`, so the biotope/location cascade narrows client-side the
-  same way the query will.
+* **Ecoregion** ("Розточчя", "Мале Полісся", "Карпати", …). Since 2026-12-16 a
+  column of the location (`locations.ecoregion_code`, see "Location ecoregions"
+  below): `_cooc_ecoregions` lists the regions of the managed locations and
+  `_cooc_institution_ids` turns the pick into a `ScopeSelection`. Ecoregion and
+  institution are a **union**, not an intersection. The biotope/location
+  cascade sends the region to `/filters`, which narrows the same way.
 * **Institution / biotope / location** — the cascade is scoped to the same
   institutions as the analysis.
 * **Season window**, picked in **decades** (ten-day thirds of a month), which
@@ -858,6 +856,39 @@ keeps its own copy of both (submodules never import each other).
 - Routes: `POST /<lang>/api/pam/service-visit/<id>/photos`, `POST /<lang>/api/pam/service-visit-photo/<id>/delete`,
   `GET /<lang>/pam/service-visit-photo/<id>/<thumb|full>`. The create route returns `visit_id`.
 - The service plan rows carry `photos` (newest 8 of the location, newest visit first).
+
+## Location ecoregions (since 2026-12-16)
+
+The ecoregion is where a recorder stands, so it is a column of the location:
+`locations.ecoregion_code` → `ecoregions (code, name_uk, name_en, sort_order)`
+(migration `0014_location_ecoregions.sql`). Before, a location inherited the
+home region of its institution (`institutions.ecoregion_uk` in the host
+database), which put every recorder of a multi-region project in one region.
+The institution still decides access; the region only decides which locations a
+region filter selects.
+
+* `ecoregions.py`: `ScopeSelection(institution_ids, ecoregions)` is what
+  `_dashboard_institution_filter` returns when a region is picked;
+  `get_institution_filter` turns it into "locations of the institutions OR
+  locations in the regions" (a union), always inside the access condition, so a
+  region never widens access. Region values are codes; the old institution-side
+  name ("Розточчя") is accepted too, so saved links keep working.
+* Region lists on the pickers (dashboards, soundscape, co-occurrence, sample
+  upload buttons) are the regions of the locations the visitor can see.
+* `/pam/manage-locations`: "Екорегіон" field in the location form. A new
+  location takes the one home region its institutions agree on (in the browser
+  and, if the form omits the field, on the server); the person can change it.
+  `update-location` changes the region only when the payload has
+  `ecoregion_code` (empty = no region).
+* Backfill: `scripts.init_pam_location_ecoregions` (dry run, `--apply`) creates
+  the schema and fills NULL regions from the institutions once. A location whose
+  institutions name different regions stays empty and is listed. Reruns never
+  overwrite a region set by hand.
+* New region: insert a row into `ecoregions`; nothing else changes. The host
+  `institutions.ecoregion_uk` should use the same `name_uk` to seed new locations.
+
+Tests: `tests/test_pam_location_ecoregions.py` (filter on a throwaway PostgreSQL
+via `pgserver`), `tests/test_pam_dashboard_ecoregions.py`.
 
 ## License: GNU AGPL-3.0
 

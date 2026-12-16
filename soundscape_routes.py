@@ -21,6 +21,7 @@ from . import pam_bp
 from . import access as pam_access
 from . import soundscape as ss
 from .coord_privacy import CoordView
+from .ecoregions import ScopeSelection, ecoregions_of_locations
 from .domain import _
 from .utils import get_institution_filter, get_pam_db_connection
 
@@ -82,6 +83,9 @@ def _scope():
     """Institution selection from the shared scope picker (institutions + ecoregions)."""
     from .routes import _dashboard_institution_filter
     sel = _dashboard_institution_filter()
+    if isinstance(sel, ScopeSelection):
+        # A region pick selects the locations standing in it (since 2026-12-16).
+        return ScopeSelection(tuple(sorted(sel.institution_ids)), tuple(sorted(sel.ecoregions)))
     if isinstance(sel, str):
         sel = [int(x) for x in sel.split(',') if x.strip().isdigit()]
     return tuple(sorted(sel or ()))
@@ -90,7 +94,8 @@ def _scope():
 def _scope_locations(conn, reg, scope, start, end):
     """Locations of the scope that have soundscape data in [start, end] (or any, if no dates)."""
     cond, params = get_institution_filter(
-        pam_access.allowed_institution_ids(current_user), _is_admin(), selected_inst_id=list(scope) or None)
+        pam_access.allowed_institution_ids(current_user), _is_admin(),
+        selected_inst_id=scope if isinstance(scope, ScopeSelection) else (list(scope) or None))
     params = dict(params, fs=reg.feature_set_id)
     date_sql = ''
     if start and end:
@@ -211,7 +216,6 @@ def _api(lang_code, name, produce):
 def api_pam_soundscape_scope(lang_code):
     """Institutions / ecoregions for the picker, locations with data, coverage, frequency limit."""
     def produce(conn, reg, p):
-        from .routes import _dashboard_ecoregions
         cond, params = get_institution_filter(pam_access.allowed_institution_ids(current_user), _is_admin())
         insts = conn.execute(text(f"""
             SELECT DISTINCT i.id, i.name_uk, i.name_en FROM institutions i
@@ -235,7 +239,8 @@ def api_pam_soundscape_scope(lang_code):
                         'biotopes': bios.get(r.location_id, [])})
         return jsonify({
             'institutions': institutions,
-            'ecoregions': _dashboard_ecoregions([int(i['id']) for i in institutions], lang_code),
+            'ecoregions': ecoregions_of_locations(conn, lang_code, f"""{cond} AND EXISTS (
+                SELECT 1 FROM soundscape_days d WHERE d.location_id = l.location_id)""", params),
             'locations': out, 'band_hz': reg.band_hz,
             'default_start': p['start'].isoformat(), 'default_end': p['end'].isoformat(),
         })

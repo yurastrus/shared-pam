@@ -180,6 +180,16 @@ def get_institution_filter(user_inst_ids=None, is_admin=False, selected_inst_id=
         params = {"user_inst_ids": user_inst_ids}
 
     # 2. Additional condition for selected institutions (when set via filter).
+    # An ecoregion pick (since 2026-12-16) is a ScopeSelection: the chosen
+    # institutions' locations plus the locations standing in the regions.
+    from .ecoregions import ScopeSelection, selection_condition
+    if isinstance(selected_inst_id, ScopeSelection):
+        sel_sql, sel_params = selection_condition(selected_inst_id)
+        if sel_sql:
+            base_condition += f" AND {sel_sql}"
+            params.update(sel_params)
+        return base_condition, params
+
     if selected_inst_id:
         # Normalise to a list of ints.
         if isinstance(selected_inst_id, str):
