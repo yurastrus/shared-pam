@@ -3524,6 +3524,17 @@ def update_pam_location(lang_code, location_id):
             ecoregion_code, error = _valid_ecoregion_code(conn, data.get('ecoregion_code'))
             if error:
                 return jsonify({'success': False, 'error': error}), 400
+        update_biotopes = 'biotope_ids' in data
+        if update_biotopes:
+            try:
+                biotope_ids = sorted({int(b) for b in (data.get('biotope_ids') or [])})
+            except (TypeError, ValueError):
+                return jsonify({'success': False, 'error': 'Невідомий біотоп.'}), 400
+            if biotope_ids:
+                known = {r[0] for r in conn.execute(
+                    text("SELECT id FROM biotopes WHERE id = ANY(:ids)"), {'ids': biotope_ids})}
+                if known != set(biotope_ids):
+                    return jsonify({'success': False, 'error': 'Невідомий біотоп.'}), 400
 
         # The access check above ran a SELECT, which autobegins a transaction
         # on this connection; begin() would then raise InvalidRequestError
@@ -3536,7 +3547,16 @@ def update_pam_location(lang_code, location_id):
             if update_region:
                 conn.execute(text("UPDATE locations SET ecoregion_code = :c WHERE location_id = :id"),
                              {'c': ecoregion_code, 'id': location_id})
-            
+            # Biotopes were saved only on create until 2026-12-16: an edit said
+            # "Оновлено" and dropped them. Replaced only when the form sends them.
+            if update_biotopes:
+                conn.execute(text("DELETE FROM location_biotopes WHERE location_id = :id"),
+                             {'id': location_id})
+                if biotope_ids:
+                    conn.execute(text("INSERT INTO location_biotopes (location_id, biotope_id) "
+                                      "VALUES (:l_id, :b_id)"),
+                                 [{'l_id': location_id, 'b_id': b_id} for b_id in biotope_ids])
+
             # Update institution links in the PAM DB (overwrite IDs).
             if is_admin:
                 conn.execute(text("DELETE FROM location_institutions WHERE location_id = :id"), {'id': location_id})
