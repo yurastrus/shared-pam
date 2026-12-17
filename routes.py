@@ -1084,10 +1084,16 @@ def verification_interface(lang_code):
             for row in inst_rows
         ]
 
+        # The verifier's saved spectrogram view (pam_db), so the first image
+        # already uses it; None = nothing saved, the browser's copy or defaults apply.
+        from .spectro_routes import load_user_settings
+        spectro_settings = load_user_settings(conn, current_user.id)
+
         return render_template('pam_verification_interface.html',
                              available_species=species_list,
                              institutions=institutions,
                              max_queue_skips=pam_priorities.MAX_QUEUE_SKIPS,
+                             spectro_settings=spectro_settings,
                              **taxonomy_options)
         
     except Exception as e:

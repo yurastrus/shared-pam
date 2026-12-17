@@ -3,14 +3,17 @@
  * Spectrogram settings on the PAM verification page (2026-12-17).
  *
  * - 1-3 frequency bands (two-handle sliders), shown as strips one above the other;
- * - band presets from pam_db (everyone picks, only an admin saves / deletes);
+ * - band presets from pam_db: global ones (everyone picks, only an admin saves /
+ *   deletes) and personal ones (any verifier saves, only the owner sees / deletes);
  * - colour map, "remove steady noise" (image only) and contrast;
  * - "cleaned sound": a band filter in the browser (Web Audio), files untouched;
  * - page dark theme.
  *
  * The default view (whole range, magma, nothing else) keeps the cached image of
  * the old route; every other view is rendered on the fly by
- * /audio/spectrograms/<id>/view. Choices are kept in this browser (localStorage).
+ * /audio/spectrograms/<id>/view. Choices (and the theme) are kept in pam_db per user
+ * (/api/pam/spectrogram-settings, read into the page as cfg.savedSettings) and in this
+ * browser (localStorage) as a fallback when the server copy is missing.
  *
  * Usage: PamSpectro.init({...}) once; PamSpectro.imageUrl(segment) for every segment.
  */
@@ -32,17 +35,47 @@
     let nyquist = DEFAULT_TOP;
     let presets = [];
     let changeTimer = null;
+    let syncTimer = null;
+    let serverSync = true;           // false after the server says the table is missing
+    let canSavePersonal = false;
     let audioGraph = null;           // {ctx, src, filters: [...], out}
 
     function load() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-            if (saved && typeof saved === 'object') state = Object.assign({}, DEFAULTS, saved);
-        } catch (e) { /* unreadable: defaults */ }
+        // The server copy wins: it follows the login to other browsers and devices.
+        const server = cfg.savedSettings;
+        if (server && typeof server === 'object') {
+            const copy = Object.assign({}, server);
+            delete copy.theme;
+            state = Object.assign({}, DEFAULTS, copy);
+            try {
+                localStorage.setItem(STORE_KEY, JSON.stringify(state));
+                if (server.theme) localStorage.setItem(THEME_KEY, server.theme);
+            } catch (e) { /* private mode */ }
+        } else {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+                if (saved && typeof saved === 'object') state = Object.assign({}, DEFAULTS, saved);
+            } catch (e) { /* unreadable: defaults */ }
+        }
         if (!Array.isArray(state.bands) || !state.bands.length) state.bands = null;
+    }
+    function currentTheme() {
+        return document.body.classList.contains('dark-theme') ? 'dark' : 'light';
     }
     function save() {
         try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
+        // One request a second at most while sliders move.
+        if (!serverSync || !cfg.settingsUrl) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+            const body = Object.assign({}, state, {theme: currentTheme()});
+            fetch(cfg.settingsUrl, {
+                method: 'PUT', credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRFToken': cfg.csrf},
+                body: JSON.stringify(body),
+            }).then(r => { if (r.status === 503) serverSync = false; })
+              .catch(() => { /* offline: the browser copy is enough */ });
+        }, 1000);
     }
 
     function isDefaultView() {
@@ -156,18 +189,33 @@
         const presetSelect = root.querySelector('.spectro-preset');
         presetSelect.innerHTML = '';
         presetSelect.appendChild(el('option', {value: '', text: cfg.t.wholeRange}));
-        presets.forEach(p => presetSelect.appendChild(el('option', {value: String(p.id), text: p.name})));
+        const globals = presets.filter(p => p.scope !== 'mine');
+        const mine = presets.filter(p => p.scope === 'mine');
+        const option = p => el('option', {value: String(p.id), text: p.name});
+        if (mine.length) {
+            presetSelect.appendChild(el('optgroup', {label: cfg.t.globalPresets}, globals.map(option)));
+            presetSelect.appendChild(el('optgroup', {label: cfg.t.myPresets}, mine.map(option)));
+        } else {
+            globals.forEach(p => presetSelect.appendChild(option(p)));
+        }
         if (state.bands && !presets.some(p => p.id === state.presetId)) {
             presetSelect.appendChild(el('option', {value: 'custom', text: cfg.t.customSet}));
             presetSelect.value = 'custom';
         } else {
             presetSelect.value = state.bands ? String(state.presetId) : '';
         }
-        root.querySelector('.spectro-preset-row').hidden = !presets.length && !cfg.canEditPresets;
+        const canSave = canSavePersonal || cfg.canEditPresets;
+        root.querySelector('.spectro-preset-row').hidden = !presets.length && !canSave;
+        const current = presets.find(p => p.id === state.presetId);
         const del = root.querySelector('.spectro-preset-delete');
-        if (del) del.hidden = !(state.bands && presets.some(p => p.id === state.presetId));
+        if (del) del.hidden = !(state.bands && current && current.can_delete);
+        const unsaved = !!state.bands && !current;
         const saveBtn = root.querySelector('.spectro-preset-save');
-        if (saveBtn) saveBtn.hidden = !state.bands || presets.some(p => p.id === state.presetId);
+        if (saveBtn) saveBtn.hidden = !(unsaved && canSave);
+        // An admin chooses "only for me" / "for everyone"; without the personal
+        // schema only "for everyone" exists, so the choice is hidden.
+        const scope = root.querySelector('.spectro-preset-scope');
+        if (scope) scope.hidden = !(unsaved && cfg.canEditPresets && canSavePersonal);
 
         root.querySelector('.spectro-cmap').value = state.cmap;
         root.querySelector('.spectro-denoise').checked = !!state.denoise;
@@ -220,8 +268,8 @@
     function fetchPresets() {
         return fetch(cfg.presetsUrl, {credentials: 'same-origin'})
             .then(r => r.ok ? r.json() : {presets: []})
-            .then(data => { presets = data.presets || []; })
-            .catch(() => { presets = []; })
+            .then(data => { presets = data.presets || []; canSavePersonal = !!data.can_save_personal; })
+            .catch(() => { presets = []; canSavePersonal = false; })
             .then(() => {
                 // A saved preset that was deleted meanwhile stays as a custom set.
                 if (state.presetId && !presets.some(p => p.id === state.presetId)) state.presetId = null;
@@ -231,13 +279,17 @@
 
     function savePreset() {
         if (!state.bands) return;
-        const nameUk = prompt(cfg.t.presetNameUk);
+        const scopeSelect = cfg.root.querySelector('.spectro-preset-scope');
+        let scope = 'mine';
+        if (cfg.canEditPresets) scope = canSavePersonal ? (scopeSelect ? scopeSelect.value : 'mine') : 'global';
+        // A global preset is shown in both languages; a personal one needs one name.
+        const nameUk = prompt(scope === 'global' ? cfg.t.presetNameUk : cfg.t.presetName);
         if (!nameUk || !nameUk.trim()) return;
-        const nameEn = prompt(cfg.t.presetNameEn) || '';
+        const nameEn = scope === 'global' ? (prompt(cfg.t.presetNameEn) || '') : '';
         fetch(cfg.presetsUrl, {
             method: 'POST', credentials: 'same-origin',
             headers: {'Content-Type': 'application/json', 'X-CSRFToken': cfg.csrf},
-            body: JSON.stringify({name_uk: nameUk.trim(), name_en: nameEn.trim(), bands: state.bands}),
+            body: JSON.stringify({name_uk: nameUk.trim(), name_en: nameEn.trim(), bands: state.bands, scope}),
         }).then(r => r.json().then(data => ({ok: r.ok, data})))
           .then(({ok, data}) => {
               if (!ok) { alert(data.error || cfg.t.presetError); return; }
@@ -328,6 +380,7 @@
             const next = document.body.classList.contains('dark-theme') ? 'light' : 'dark';
             try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* private mode */ }
             applyTheme(next);
+            save();                                    // the theme goes to the server copy too
             // A custom image carries the theme in its frame; the cached default does not.
             if (!isDefaultView() && cfg.onChange) cfg.onChange();
         });

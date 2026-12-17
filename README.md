@@ -102,8 +102,9 @@ All page routes are prefixed with `/<lang_code>` (e.g. `/en` or `/uk`). API rout
 | GET | `/<lang>/audio/segments/<id>` | pam_verifier | Streams the audio of a segment the user may verify (else 404) |
 | GET | `/<lang>/audio/spectrograms/<id>` | pam_verifier | Spectrogram PNG of a segment the user may verify; generated on first request |
 | GET | `/<lang>/audio/spectrograms/<id>/view` | pam_verifier | Custom view (bands, colours, cleaning), rendered in memory, never stored |
-| GET / POST | `/<lang>/api/pam/spectrogram-presets` | pam_verifier / admin | Band presets: list / save |
-| DELETE | `/<lang>/api/pam/spectrogram-presets/<id>` | admin | Delete a preset |
+| GET / POST | `/<lang>/api/pam/spectrogram-presets` | pam_verifier | Band presets: global + own; save personal (admin also global) |
+| DELETE | `/<lang>/api/pam/spectrogram-presets/<id>` | pam_verifier | Delete own personal preset (admin: also global) |
+| GET / PUT | `/<lang>/api/pam/spectrogram-settings` | pam_verifier | The user's saved spectrogram view and theme |
 
 ### Evaluation
 
@@ -792,7 +793,12 @@ magma) is still the cached PNG next to the segment (`utils.generate_spectrogram_
 - **Presets:** table `pam_spectrogram_presets` in pam_db (migration
   `0015_spectrogram_presets.sql`, `scripts.init_pam_spectrogram_presets`, dry run /
   `--apply`, seeds six owl / songbird presets only while the table is empty). Every
-  verifier picks from the list; only an admin saves ("Save as preset") or deletes.
+  verifier picks from the list. Since migration `0016_spectrogram_user_presets.sql`
+  (same init script) presets have `owner_user_id`: NULL = global (everyone sees, only an
+  admin saves or deletes), a user id = personal (any verifier saves up to 30, only the
+  owner sees and deletes; others get 404). The admin picks "only for me" / "for everyone"
+  next to "Save as preset"; a POST without `scope` from an admin is global (old pages).
+  Names are unique among global presets and within one owner.
   Without the table the page offers no presets and saving answers 503.
 - **Colours:** magma (default), black on white, white on black, viridis.
 - **Remove steady noise (image only):** every frequency row minus its median over time
@@ -802,7 +808,10 @@ magma) is still the cached PNG next to the segment (`utils.generate_spectrogram_
   high-pass without bands). Audio files are never changed. The audio graph is built
   only on a user gesture, because an `<audio>` routed into a suspended AudioContext is silent.
 - **Dark theme:** button next to the loop toggle, `body.dark-theme`, localStorage
-  `pam-verify-theme`. All other choices: localStorage `pam-spectro-view-v1` (per browser).
+  `pam-verify-theme`. All choices and the theme are saved per user in pam_db
+  (`pam_spectrogram_user_settings`, one validated JSON row, `PUT /api/pam/spectrogram-settings`
+  a second after the last change) and read into the page, so they follow the login between
+  browsers. localStorage `pam-spectro-view-v1` stays as the fallback (no table, offline).
 
 Every non-default view is rendered on the fly by `spectro_view.render_view` (scipy STFT,
 n_fft 4096, hop 256, matplotlib `Figure` without pyplot) and returned from memory with
@@ -937,6 +946,18 @@ region filter selects.
 
 Tests: `tests/test_pam_location_ecoregions.py` (filter on a throwaway PostgreSQL
 via `pgserver`), `tests/test_pam_dashboard_ecoregions.py`.
+
+## Coordinate quality of locations (since 2026-12-17)
+
+`locations.coordinate_uncertainty_m` and `locations.coordinate_category`
+(migration `0015_coordinate_quality.sql`, `scripts.init_coord_quality`), as in
+shared-ct; `coord_quality.py` is an independent copy of the CT module. Every
+recorder got 20 m / `exact`. The gap page (`fetch_gap_data(max_uncertainty_m=)`)
+and the report maps skip imprecise locations, the DwC export takes the
+uncertainty from the column (plus the blur for shifted points). PAM has no form
+for centroids yet: every recorder was placed by GPS. Readers not yet filtered,
+to do when centroids appear here: co-occurrence distances, biotope
+auto-assignment, the map endpoints in `routes.py`, the SDM PAM atlas.
 
 ## License: GNU AGPL-3.0
 

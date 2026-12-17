@@ -4236,6 +4236,7 @@ body.dark-theme .vw-chip { background: rgba(32, 201, 151, 0.18); color: #3ddc97;
     border: 1px solid var(--input-border);
 }
 .verification-container .spectro-settings [hidden] { display: none !important; }
+.verification-container .spectro-settings select.spectro-preset-scope { flex: 0 0 auto; }
 /* Quiet buttons: the site-wide .btn is solid blue. */
 .verification-container .spectro-settings .btn-sm {
     min-width: 0;

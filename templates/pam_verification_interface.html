@@ -152,10 +152,16 @@
                             <div class="spectro-preset-row">
                                 <label for="spectro-preset">{{ _('Пресет смуг') }}:</label>
                                 <select id="spectro-preset" class="form-control spectro-preset"></select>
+                                {# Everyone saves personal presets; an admin also chooses "for everyone". #}
                                 {% if current_user.has_role('admin') %}
+                                <select class="form-control spectro-preset-scope" hidden
+                                        aria-label="{{ _('Для кого пресет') }}">
+                                    <option value="mine">{{ _('лише для мене') }}</option>
+                                    <option value="global">{{ _('для всіх') }}</option>
+                                </select>
+                                {% endif %}
                                 <button type="button" class="btn btn-sm btn-outline-secondary spectro-preset-save" hidden>{{ _('Зберегти як пресет') }}</button>
                                 <button type="button" class="btn btn-sm btn-outline-danger spectro-preset-delete" hidden>{{ _('Видалити пресет') }}</button>
-                                {% endif %}
                             </div>
                             <div class="spectro-bands"></div>
                             <div class="spectro-row">
@@ -269,7 +275,7 @@
 {% if g.lang_code == 'uk' %}
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/i18n/uk.js"></script>
 {% endif %}
-<script src="{{ url_for('pam.serve_pam_static', filename='js/spectro_view.js', lang_code=g.lang_code) }}?v=1"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/spectro_view.js', lang_code=g.lang_code) }}?v=2"></script>
 <script>
 $(document).ready(function() {
     let currentSegment = null;
@@ -288,6 +294,8 @@ $(document).ready(function() {
         csrf: {{ csrf_token() | tojson }},
         canEditPresets: {{ current_user.has_role('admin') | tojson }},
         presetsUrl: {{ url_for('pam.api_spectrogram_presets', lang_code=g.lang_code) | tojson }},
+        settingsUrl: {{ url_for('pam.api_spectrogram_settings', lang_code=g.lang_code) | tojson }},
+        savedSettings: {{ spectro_settings | tojson }},
         defaultUrl: id => {{ url_for('pam.serve_spectrogram_image', lang_code=g.lang_code, segment_id=0) | tojson }}.replace('/0', '/' + id),
         viewUrl: id => {{ url_for('pam.serve_spectrogram_view', lang_code=g.lang_code, segment_id=0) | tojson }}.replace('/0/', '/' + id + '/'),
         onChange: reloadSpectrogram,
@@ -300,6 +308,9 @@ $(document).ready(function() {
             wholeRange: {{ _('Уся смуга (стандартна сонограма)') | tojson }},
             customSet: {{ _('Свій набір смуг') | tojson }},
             presetNameUk: {{ _('Назва пресета українською:') | tojson }},
+            presetName: {{ _('Назва пресета:') | tojson }},
+            globalPresets: {{ _('Загальні') | tojson }},
+            myPresets: {{ _('Мої') | tojson }},
             presetNameEn: {{ _('Назва англійською (за бажанням):') | tojson }},
             presetDeleteConfirm: {{ _('Видалити пресет') | tojson }},
             presetError: {{ _('Не вдалося зберегти зміни пресетів.') | tojson }},
