@@ -792,7 +792,8 @@ magma) is still the cached PNG next to the segment (`utils.generate_spectrogram_
   Slider maximum = Nyquist of the segment (`sample_rate` in the next-segment payload).
 - **Presets:** table `pam_spectrogram_presets` in pam_db (migration
   `0015_spectrogram_presets.sql`, `scripts.init_pam_spectrogram_presets`, dry run /
-  `--apply`, seeds six owl / songbird presets only while the table is empty). Every
+  `--apply`, seeds the two Pygmy Owl presets only while the table is empty;
+  on prod the four other first seeds became the owner's personal presets on 2026-12-17). Every
   verifier picks from the list. Since migration `0016_spectrogram_user_presets.sql`
   (same init script) presets have `owner_user_id`: NULL = global (everyone sees, only an
   admin saves or deletes), a user id = personal (any verifier saves up to 30, only the
