@@ -99,8 +99,8 @@ All page routes are prefixed with `/<lang_code>` (e.g. `/en` or `/uk`). API rout
 | POST | `/<lang>/pam/verification/upload/process` | manager | Processes uploaded ZIP; extracts segments, runs auto-linking |
 | GET | `/<lang>/pam/verification/segments` | pam_verifier | Paginated segment list with status filters |
 | GET | `/<lang>/pam/verification/verify` | pam_verifier | Inline audio player + spectrogram verification interface |
-| GET | `/<lang>/audio/segments/<id>` | authenticated | Streams audio file for the given segment |
-| GET | `/<lang>/audio/spectrograms/<id>` | authenticated | Returns spectrogram PNG; generates on first request |
+| GET | `/<lang>/audio/segments/<id>` | pam_verifier | Streams the audio of a segment the user may verify (else 404) |
+| GET | `/<lang>/audio/spectrograms/<id>` | pam_verifier | Spectrogram PNG of a segment the user may verify; generated on first request |
 | GET | `/<lang>/audio/spectrograms/<id>/view` | pam_verifier | Custom view (bands, colours, cleaning), rendered in memory, never stored |
 | GET / POST | `/<lang>/api/pam/spectrogram-presets` | pam_verifier / admin | Band presets: list / save |
 | DELETE | `/<lang>/api/pam/spectrogram-presets/<id>` | admin | Delete a preset |
@@ -808,9 +808,11 @@ Every non-default view is rendered on the fly by `spectro_view.render_view` (sci
 n_fft 4096, hop 256, matplotlib `Figure` without pyplot) and returned from memory with
 `Cache-Control: private, max-age=3600`; a 10 s segment at 24 kHz takes about 0.2 s on the dev machine. The plot keeps
 the default image's horizontal geometry (12 % to 98.4 % of the width), which the page's
-playback line and click-to-seek rely on; a test checks the pixels. The view route applies
-the queue's access rule (location access + species `required_role`); the older
-`/audio/spectrograms/<id>` and `/audio/segments/<id>` check only the role.
+playback line and click-to-seek rely on; a test checks the pixels. The view route, and
+since 2026-12-17 also `/audio/spectrograms/<id>` and `/audio/segments/<id>`, serve a segment
+only through `routes.segment_file_for_current_user`: the queue's location access plus the
+species' `required_role` checked with `has_role` (role hierarchy: a manager is a verifier).
+Anything else is a 404.
 
 Files: `spectro_view.py` (parsing, rendering), `spectro_routes.py` (routes),
 `static/js/spectro_view.js` (panel, presets, Web Audio filter, theme), CSS section
