@@ -159,6 +159,28 @@ def _load_mono(path: str):
         return y.astype('float32'), int(rate)
 
 
+# Strip heights of a multi-band view (2026-12-17, owner's request): every strip shares
+# one vertical scale, so a narrow zoom is a short strip and the wide band stays tall.
+# The scale is at most HZ_PER_CM (narrow sets are not stretched beyond it); when the
+# bands together would be taller than MAX_PLOT_IN the scale shrinks to fit. A strip
+# never gets thinner than MIN_STRIP_IN, so its ticks stay readable (it then breaks
+# the common scale slightly). One band keeps the default image's size.
+HZ_PER_CM = 500
+MAX_PLOT_IN = 5.0
+MIN_STRIP_IN = 0.6
+STRIP_GAP_IN = 0.2
+SINGLE_STRIP_IN = 2.25          # 3 in figure minus the default margins
+
+
+def strip_heights(bands) -> list:
+    """Height in inches of each band's strip, in the order the bands are drawn."""
+    if len(bands) <= 1:
+        return [SINGLE_STRIP_IN]
+    widths = [float(hi - lo) for lo, hi in bands]
+    in_per_hz = min(1.0 / (HZ_PER_CM * 2.54), MAX_PLOT_IN / sum(widths))
+    return [max(MIN_STRIP_IN, w * in_per_hz) for w in widths]
+
+
 def _khz(v, _pos=None):
     return f'{v / 1000:.1f}' if v % 1000 else f'{v / 1000:.0f}'
 
@@ -188,13 +210,15 @@ def render_view(path: str, view: ViewSpec) -> bytes:
     face = '#1e1e1e' if view.dark else 'white'
     ink = '#d6d6d6' if view.dark else 'black'
     n = len(bands)
-    # One band keeps the default image's size (3 in high); each extra strip adds 1.4 in.
-    height = 3.0 + 1.4 * (n - 1)
+    bottom_in, top_in = 0.6, 0.15            # same absolute margins as the default image
+    strips = strip_heights(bands)
+    gap_in = STRIP_GAP_IN if n > 1 else 0.0
+    height = bottom_in + top_in + sum(strips) + gap_in * (n - 1)
     fig = Figure(figsize=(max(6, duration * 1.2), height), dpi=100, facecolor=face)
     FigureCanvasAgg(fig)
-    bottom_in, top_in = 0.6, 0.15            # same absolute margins as the default image
     gs = fig.add_gridspec(n, 1, left=AXES_LEFT, right=AXES_RIGHT,
-                          bottom=bottom_in / height, top=1 - top_in / height, hspace=0.12)
+                          bottom=bottom_in / height, top=1 - top_in / height,
+                          height_ratios=strips, hspace=gap_in / (sum(strips) / n))
     cmap = COLORMAPS[view.colormap]
     for i, (lo, hi) in enumerate(bands):
         ax = fig.add_subplot(gs[i, 0])
@@ -206,7 +230,7 @@ def render_view(path: str, view: ViewSpec) -> bytes:
         ax.set_xlim(0, duration)
         ax.set_ylim(lo, hi)
         ax.set_facecolor(face)
-        ax.yaxis.set_major_locator(MaxNLocator(nbins=4 if n == 1 else 3, steps=[1, 2, 2.5, 5, 10]))
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=4 if n == 1 else (3 if strips[i] >= 0.9 else 2), steps=[1, 2, 2.5, 5, 10]))
         ax.yaxis.set_major_formatter(FuncFormatter(_khz))
         ax.tick_params(colors=ink, labelsize=8 if n > 1 else 10)
         for spine in ax.spines.values():
