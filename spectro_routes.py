@@ -19,9 +19,8 @@ from sqlalchemy.exc import IntegrityError, ProgrammingError
 from app.utils.decorators import role_required
 
 from . import pam_bp
-from . import access as pam_access
 from . import spectro_view as sv
-from .routes import _confine_to_pam_base, _segment_access_sql
+from .routes import _confine_to_pam_base, segment_file_for_current_user
 from .utils import get_pam_db_connection
 
 # Longer files are refused: verification segments are 3 s or 10 s.
@@ -31,25 +30,6 @@ PRESET_NAME_MAX = 80
 
 def _is_admin():
     return current_user.is_authenticated and current_user.has_role('admin')
-
-
-def _segment_path_for_user(conn, segment_id):
-    """file_path of a segment the current user may verify, or None.
-
-    Same rule as the verification queue: the module's location access plus the
-    species' ``required_role`` (bats are admin-only).
-    """
-    acc_sql, params = _segment_access_sql('seg')
-    params = {**params, 'segment_id': segment_id, 'is_admin': _is_admin(),
-              'roles': pam_access.role_names(current_user)}
-    row = conn.execute(text(f"""
-        SELECT seg.file_path
-        FROM segments seg
-        JOIN species s ON s.species_id = seg.species_id
-        WHERE seg.id = :segment_id AND {acc_sql}
-          AND (:is_admin OR s.required_role IS NULL OR s.required_role = ANY(:roles))
-    """), params).fetchone()
-    return row[0] if row else None
 
 
 @pam_bp.route('/<lang_code>/audio/spectrograms/<int:segment_id>/view')
@@ -63,7 +43,7 @@ def serve_spectrogram_view(lang_code, segment_id):
         return jsonify({'error': str(e)}), 400
     conn = get_pam_db_connection()
     try:
-        path = _segment_path_for_user(conn, segment_id)
+        path = segment_file_for_current_user(conn, segment_id)
     finally:
         conn.close()
     if not path:

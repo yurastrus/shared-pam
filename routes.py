@@ -2,6 +2,7 @@
 from flask import render_template, request, jsonify, current_app, g, flash, redirect, url_for, send_from_directory, abort, Response, send_file
 from flask_login import login_required, current_user
 from itsdangerous import BadData, URLSafeTimedSerializer
+from werkzeug.exceptions import HTTPException
 import traceback
 from sqlalchemy import text
 import os
@@ -2614,6 +2615,30 @@ def _confine_to_pam_base(path):
     return target
 
 
+def segment_file_for_current_user(conn, segment_id):
+    """file_path of a segment the current user may listen to, or None.
+
+    The rule of the verification queue (2026-12-17): the module's location
+    access (``_segment_access_sql``) and the species' ``required_role``. The role
+    is checked with ``has_role``, which follows the role hierarchy (a manager
+    holds pam_verifier), not by comparing raw role names in SQL. None covers
+    both "no such segment" and "not yours", so a 404 leaks nothing.
+    """
+    acc_sql, params = _segment_access_sql('seg')
+    row = conn.execute(text(f"""
+        SELECT seg.file_path, s.required_role
+        FROM segments seg
+        LEFT JOIN species s ON s.species_id = seg.species_id
+        WHERE seg.id = :segment_id AND {acc_sql}
+    """), {**params, 'segment_id': segment_id}).fetchone()
+    if not row or not row[0]:
+        return None
+    required = row[1]
+    if required and not (pam_access.is_admin(current_user) or current_user.has_role(required)):
+        return None
+    return row[0]
+
+
 @pam_bp.route('/<lang_code>/audio/segments/<int:segment_id>')
 @login_required
 @role_required('pam_verifier')
@@ -2622,17 +2647,12 @@ def serve_verification_audio(lang_code, segment_id):
     conn = None
     try:
         conn = get_pam_db_connection()
-        
-        result = conn.execute(
-            text("SELECT file_path, filename FROM segments WHERE id = :segment_id"),
-            {"segment_id": segment_id}
-        ).fetchone()
-        
-        if not result:
-            current_app.logger.error(f"Segment {segment_id} not found in database")
+
+        # Only segments the user could get in the verification queue.
+        file_path = segment_file_for_current_user(conn, segment_id)
+        if not file_path:
+            current_app.logger.info(f"Audio request: segment {segment_id} missing or not accessible")
             abort(404)
-        
-        file_path, filename = result
 
         # #26 (SEC-013): confirm the path is inside PAM_UPLOAD_PATH;
         # a tampered DB file_path could otherwise serve arbitrary server files.
@@ -2648,7 +2668,9 @@ def serve_verification_audio(lang_code, segment_id):
         file_name = os.path.basename(file_path)
         
         return send_from_directory(directory, file_name, as_attachment=False)
-        
+
+    except HTTPException:
+        raise   # 403 / 404 above stay what they are (they used to become 500)
     except Exception as e:
         current_app.logger.error(f"Error serving audio file for segment {segment_id}: {e}")
         abort(500)
@@ -2974,17 +2996,12 @@ def serve_spectrogram_image(lang_code, segment_id):
     conn = None
     try:
         conn = get_pam_db_connection()
-        
-        result = conn.execute(
-            text("SELECT file_path FROM segments WHERE id = :segment_id"),
-            {"segment_id": segment_id}
-        ).fetchone()
-        
-        if not result:
-            current_app.logger.error(f"Spectrogram request: Segment {segment_id} not found in DB")
+
+        # Only segments the user could get in the verification queue.
+        audio_path = segment_file_for_current_user(conn, segment_id)
+        if not audio_path:
+            current_app.logger.info(f"Spectrogram request: segment {segment_id} missing or not accessible")
             abort(404)
-        
-        audio_path = result[0]
 
         # #26 (SEC-013): confirm the path is inside PAM_UPLOAD_PATH
         # (guards both spectrogram generation and serving the image from that directory).
@@ -3007,7 +3024,9 @@ def serve_spectrogram_image(lang_code, segment_id):
         filename = os.path.basename(spectrogram_path)
         
         return send_from_directory(directory, filename, as_attachment=False)
-        
+
+    except HTTPException:
+        raise
     except Exception as e:
         current_app.logger.error(f"Error serving spectrogram for segment {segment_id}: {e}")
         abort(500)
