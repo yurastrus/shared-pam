@@ -106,6 +106,7 @@ All page routes are prefixed with `/<lang_code>` (e.g. `/en` or `/uk`). API rout
 | DELETE | `/<lang>/api/pam/spectrogram-presets/<id>` | pam_verifier | Delete own personal preset (admin: also global) |
 | GET / PUT | `/<lang>/api/pam/spectrogram-settings` | pam_verifier | The user's saved spectrogram view and theme |
 | POST | `/<lang>/api/pam/segment-comment` | pam_verifier | Save the user's comment on a segment without an answer (skip) |
+| GET | `/<lang>/pam/admin/segment-comments` | admin | All verifier comments with filters |
 
 ### Evaluation
 
@@ -796,10 +797,14 @@ up to 500 characters, deleted with the segment or when the field is emptied.
   access rule as the segment audio). The next-segment JSON carries `my_comment`, so a skipped
   segment shown again brings the comment back.
 - Without the table the field is hidden and answers are saved as before.
-- Nothing shows the comments to others yet (no admin view).
+- Admins read all comments on `/<lang>/pam/admin/segment-comments` (button with the count on
+  the PAM admin page): newest first, 50 per page, filters by author, species and text (literal
+  match, `%` and `_` are not wildcards); each card shows the spectrogram, audio, the author's
+  own answer ("no answer (skipped)" when there is no vote) and a "Verify" link for pending segments.
 
-The user's answer statistics moved to the left column at the same time: a colour bar and
-"remaining"; the numbers open in a popup on hover or focus.
+The user's answer statistics moved to the left column at the same time: only a colour bar;
+all numbers, "remaining" included, open in a popup on hover or focus. The left column blocks
+(filters, statistics, segment info) are spaced by one 8 px gap.
 
 ## Spectrogram settings on the verification page (since 2026-12-17)
 

@@ -256,12 +256,14 @@ def pam_admin(lang_code):
 
     # Counter of segments flagged for re-review — badge (as in camera traps).
     flagged_count = 0
+    comments_count = 0
     conn = None
     try:
         conn = get_pam_db_connection()
         flagged_count = conn.execute(
             text("SELECT COUNT(*) FROM segments WHERE flagged")
         ).scalar() or 0
+        comments_count = segment_comments.count_comments(conn)
     except Exception as e:
         current_app.logger.warning(f"PAM admin: cannot load flagged count: {e}")
     finally:
@@ -298,6 +300,7 @@ def pam_admin(lang_code):
         biotope_autoassign_radius=radius_default,
         biotope_autoassign_top_n=top_n_default,
         flagged_count=flagged_count,
+        comments_count=comments_count,
     )
 
 

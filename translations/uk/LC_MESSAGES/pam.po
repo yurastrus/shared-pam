@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 12:00+0200\n"
+"POT-Creation-Date: 2026-12-17 12:17+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -82,36 +82,58 @@ msgid ""
 "тож звіт з галочкою «Лише верифіковані дані» був би порожнім."
 msgstr ""
 
-#: app/pam/routes.py:330 app/pam/routes.py:369
+#: app/pam/routes.py:333 app/pam/routes.py:372
 msgid "Сегмент не знайдено."
 msgstr ""
 
-#: app/pam/routes.py:339 app/pam/templates/pam_verification_interface.html:587
+#: app/pam/routes.py:342 app/pam/templates/pam_verification_interface.html:587
 msgid "Сегмент позначено на повторний розгляд."
 msgstr ""
 
-#: app/pam/routes.py:344 app/pam/templates/pam_verification_interface.html:590
+#: app/pam/routes.py:347 app/pam/templates/pam_verification_interface.html:590
 msgid "Помилка позначення сегмента."
 msgstr ""
 
-#: app/pam/routes.py:367
+#: app/pam/routes.py:370
 msgid "Позначку знято."
 msgstr ""
 
-#: app/pam/routes.py:374
+#: app/pam/routes.py:377
 msgid "Помилка зняття позначки."
 msgstr ""
 
-#: app/pam/routes.py:406
+#: app/pam/routes.py:409
 msgid "Не вдалося завантажити позначені сегменти."
 msgstr ""
 
-#: app/pam/routes.py:2245 app/pam/routes.py:2285
+#: app/pam/routes.py:2248 app/pam/routes.py:2288
 msgid "Не вдалося відкрити відповідь для виправлення."
 msgstr ""
 
-#: app/pam/routes.py:6378
+#: app/pam/routes.py:6381
 msgid "Не вдалося підібрати сегменти для прогалин."
+msgstr ""
+
+#: app/pam/segment_comments.py:116
+msgid "без відповіді (пропущено)"
+msgstr ""
+
+#: app/pam/segment_comments.py:117 app/pam/templates/pam_flagged_list.html:42
+#: app/pam/templates/pam_segment_comments.html:68
+#: app/pam/templates/pam_verification_interface.html:93
+#: app/pam/templates/pam_verifier_weights.html:280
+msgid "так"
+msgstr ""
+
+#: app/pam/segment_comments.py:117
+#: app/pam/templates/pam_verification_interface.html:94
+#: app/pam/templates/pam_verifier_weights.html:281
+msgid "ні"
+msgstr ""
+
+#: app/pam/segment_comments.py:117
+#: app/pam/templates/pam_verification_interface.html:95
+msgid "не знаю"
 msgstr ""
 
 #: app/pam/soundscape_routes.py:175
@@ -659,6 +681,7 @@ msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:312
 #: app/pam/templates/pam_flagged_list.html:41
+#: app/pam/templates/pam_segment_comments.html:67
 #: app/pam/templates/pam_verification_segments.html:274
 msgid "Статус"
 msgstr ""
@@ -1000,6 +1023,7 @@ msgstr ""
 
 #: app/pam/templates/pam_admin.html:3 app/pam/templates/pam_admin.html:10
 #: app/pam/templates/pam_flagged_list.html:13
+#: app/pam/templates/pam_segment_comments.html:14
 #: app/pam/templates/pam_verifier_weights.html:28
 msgid "Адміністрування PAM"
 msgstr ""
@@ -1013,121 +1037,127 @@ msgid "На повторний розгляд"
 msgstr ""
 
 #: app/pam/templates/pam_admin.html:18
+#: app/pam/templates/pam_segment_comments.html:3
+#: app/pam/templates/pam_segment_comments.html:11
+msgid "Коментарі верифікаторів"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:20
 #: app/pam/templates/pam_verifier_weights.html:3
 #: app/pam/templates/pam_verifier_weights.html:24
 msgid "Ваги верифікаторів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:23 app/pam/templates/pam_home.html:48
+#: app/pam/templates/pam_admin.html:25 app/pam/templates/pam_home.html:48
 msgid "Аналітика"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:24
+#: app/pam/templates/pam_admin.html:26
 msgid "Оновити багаторічні тренди видів та активність за біотопами."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:29
+#: app/pam/templates/pam_admin.html:31
 msgid "Перерахувати аналітику"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:36
+#: app/pam/templates/pam_admin.html:38
 msgid "Метрики точності BirdNET"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:37
+#: app/pam/templates/pam_admin.html:39
 msgid "Перерахувати метрики точності за верифікаціями (усі моделі)."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:38
+#: app/pam/templates/pam_admin.html:40
 msgid "Результати оцінки"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:43
+#: app/pam/templates/pam_admin.html:45
 msgid "Мін. вер."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:49
+#: app/pam/templates/pam_admin.html:51
 #: app/pam/templates/pam_verifier_weights.html:184
 msgid "Усі види"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:51
+#: app/pam/templates/pam_admin.html:53
 msgid "Окремі види"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:58
+#: app/pam/templates/pam_admin.html:60
 msgid "Достатньо даних для перерахунку"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:58
+#: app/pam/templates/pam_admin.html:60
 msgid "Недостатньо даних: потрібно ≥5 сегментів з верифікаціями"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:61
+#: app/pam/templates/pam_admin.html:63
 msgid "сегм."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:61
+#: app/pam/templates/pam_admin.html:63
 msgid "вериф."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:68
+#: app/pam/templates/pam_admin.html:70
 msgid "Підтвердіть перерахунок метрик."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:69
+#: app/pam/templates/pam_admin.html:71
 msgid "Перерахувати"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:74
+#: app/pam/templates/pam_admin.html:76
 msgid "Останній перерахунок:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:76
+#: app/pam/templates/pam_admin.html:78
 msgid "Метрики ще не розраховувались."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:83
+#: app/pam/templates/pam_admin.html:85
 msgid "Файли верифікації та сонограми"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:86
+#: app/pam/templates/pam_admin.html:88
 msgid "УВАГА! Це видалить файли завершених верифікацій. Продовжити?"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:88
+#: app/pam/templates/pam_admin.html:90
 msgid "Видалити завершені файли"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:93
+#: app/pam/templates/pam_admin.html:95
 msgid "Додати сонограми"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:96
+#: app/pam/templates/pam_admin.html:98
 msgid ""
 "Це перегенерує ВСІ спектрограми і може зайняти дуже багато часу. Ви "
 "впевнені?"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:99
+#: app/pam/templates/pam_admin.html:101
 msgid "Замінити сонограми"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:102
+#: app/pam/templates/pam_admin.html:104
 msgid ""
 "УВАГА! Це конвертує всі файли .wav у .flac та видалить оригінали. Ця дія "
 "незворотна. Продовжити?"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:104
+#: app/pam/templates/pam_admin.html:106
 msgid "Конвертувати WAV → FLAC"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:111
+#: app/pam/templates/pam_admin.html:113
 msgid "Біотопи з лендковеру"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:113
+#: app/pam/templates/pam_admin.html:115
 msgid ""
 "Автоматичне призначення біотопів точкам за даними ESA WorldCover (Google "
 "Earth Engine). Для кожної точки береться гістограма класів покриву в "
@@ -1136,82 +1166,82 @@ msgid ""
 "лише відсутні."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:118
+#: app/pam/templates/pam_admin.html:120
 msgid "Автопризначення недоступне"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:120
+#: app/pam/templates/pam_admin.html:122
 msgid ""
 "Google Earth Engine не налаштований на цьому сервері (немає пакета "
 "earthengine-api або сервісного ключа GEE_SERVICE_ACCOUNT_KEY). Функція "
 "вимкнена."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:130
+#: app/pam/templates/pam_admin.html:132
 msgid "Радіус (м):"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:136
+#: app/pam/templates/pam_admin.html:138
 msgid "Топ-N біотопів:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:143
+#: app/pam/templates/pam_admin.html:145
 msgid "Лише точки без біотопів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:146
+#: app/pam/templates/pam_admin.html:148
 msgid ""
 "Запустити автопризначення біотопів для точок? Наявні біотопи збережуться,"
 " додадуться лише відсутні."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:147 app/pam/templates/pam_admin.html:244
+#: app/pam/templates/pam_admin.html:149 app/pam/templates/pam_admin.html:246
 msgid "Запустити"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:154
+#: app/pam/templates/pam_admin.html:156
 msgid ""
 "Відповідність «клас лендковеру → біотоп» задається в базі даних (таблиця "
 "biotope_landcover_map)."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:167
+#: app/pam/templates/pam_admin.html:169
 msgid "Перерахунок аналітики виконується у фоні…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:172 app/pam/templates/pam_admin.html:244
+#: app/pam/templates/pam_admin.html:174 app/pam/templates/pam_admin.html:246
 msgid "Виконується…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:185 app/pam/templates/pam_admin.html:249
+#: app/pam/templates/pam_admin.html:187 app/pam/templates/pam_admin.html:251
 msgid "Останній запуск завершився помилкою."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:187 app/pam/templates/pam_admin.html:253
+#: app/pam/templates/pam_admin.html:189 app/pam/templates/pam_admin.html:255
 msgid "Останній успішний запуск:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:190 app/pam/templates/pam_admin.html:257
+#: app/pam/templates/pam_admin.html:192 app/pam/templates/pam_admin.html:259
 msgid "Ще не запускалося."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:193
+#: app/pam/templates/pam_admin.html:195
 msgid "Не вдалося отримати статус перерахунку."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:208
+#: app/pam/templates/pam_admin.html:210
 msgid "Не вдалося запустити перерахунок аналітики."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:246
+#: app/pam/templates/pam_admin.html:248
 msgid "Автопризначення виконується у фоні…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:277
+#: app/pam/templates/pam_admin.html:279
 msgid "Запуск…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:299
+#: app/pam/templates/pam_admin.html:301
 msgid "Не вдалося запустити автопризначення."
 msgstr ""
 
@@ -1359,6 +1389,7 @@ msgid ""
 msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:89
+#: app/pam/templates/pam_segment_comments.html:42
 #: app/pam/templates/pam_verification_interface.html:207
 #: app/pam/templates/pam_verification_segments.html:52
 #: app/pam/templates/pam_verifier_weights.html:191
@@ -2163,6 +2194,7 @@ msgstr ""
 #: app/pam/templates/pam_evaluation_results.html:121
 #: app/pam/templates/pam_overview.html:451
 #: app/pam/templates/pam_sample_upload.html:81
+#: app/pam/templates/pam_segment_comments.html:29
 #: app/pam/templates/pam_verification_interface.html:54
 #: app/pam/templates/pam_verification_priorities.html:35
 #: app/pam/templates/pam_verification_priorities.html:51
@@ -2283,10 +2315,12 @@ msgid "Наразі немає позначених сегментів."
 msgstr ""
 
 #: app/pam/templates/pam_flagged_list.html:25
+#: app/pam/templates/pam_segment_comments.html:55
 msgid "Спектрограма сегмента"
 msgstr ""
 
 #: app/pam/templates/pam_flagged_list.html:27
+#: app/pam/templates/pam_segment_comments.html:57
 msgid "Аудіофайл відсутній"
 msgstr ""
 
@@ -2295,13 +2329,8 @@ msgid "впевненість"
 msgstr ""
 
 #: app/pam/templates/pam_flagged_list.html:42
+#: app/pam/templates/pam_segment_comments.html:68
 msgid "голосів"
-msgstr ""
-
-#: app/pam/templates/pam_flagged_list.html:42
-#: app/pam/templates/pam_verification_interface.html:93
-#: app/pam/templates/pam_verifier_weights.html:280
-msgid "так"
 msgstr ""
 
 #: app/pam/templates/pam_flagged_list.html:50
@@ -2317,6 +2346,7 @@ msgid "(без коментаря)"
 msgstr ""
 
 #: app/pam/templates/pam_flagged_list.html:64
+#: app/pam/templates/pam_segment_comments.html:82
 #: app/pam/templates/pam_verification_priorities.html:107
 msgid "Верифікувати"
 msgstr ""
@@ -4308,6 +4338,50 @@ msgid ""
 "натисніть «Підготувати вибірку»."
 msgstr ""
 
+#: app/pam/templates/pam_segment_comments.html:12
+msgid ""
+"Коментарі, які верифікатори лишили до сегментів на сторінці верифікації, "
+"від найновіших. Усього:"
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:18
+msgid "Таблиці коментарів ще немає в базі."
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:21
+msgid "Автор"
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:23
+#: app/pam/templates/pam_segment_comments.html:31
+msgid "усі"
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:37
+msgid "Текст"
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:40
+#: app/pam/templates/pam_verifier_weights.html:189
+msgid "Показати"
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:47
+msgid "Коментарів не знайдено."
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:75
+msgid "відповідь"
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:93
+msgid "Новіші"
+msgstr ""
+
+#: app/pam/templates/pam_segment_comments.html:95
+msgid "Старіші"
+msgstr ""
+
 #: app/pam/templates/pam_segment_window.html:3
 #: app/pam/templates/pam_segment_window.html:22
 msgid "Нарізка сегментів у клітинці атласу"
@@ -5296,15 +5370,6 @@ msgstr ""
 msgid "Мої відповіді"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:94
-#: app/pam/templates/pam_verifier_weights.html:281
-msgid "ні"
-msgstr ""
-
-#: app/pam/templates/pam_verification_interface.html:95
-msgid "не знаю"
-msgstr ""
-
 #: app/pam/templates/pam_verification_interface.html:103
 msgid "Локація:"
 msgstr ""
@@ -6131,10 +6196,6 @@ msgstr ""
 
 #: app/pam/templates/pam_verifier_weights.html:178
 msgid "Усі люди"
-msgstr ""
-
-#: app/pam/templates/pam_verifier_weights.html:189
-msgid "Показати"
 msgstr ""
 
 #: app/pam/templates/pam_verifier_weights.html:194

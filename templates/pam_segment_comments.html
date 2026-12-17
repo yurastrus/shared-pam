@@ -1,0 +1,103 @@
+{% extends "pam_base.html" %}
+
+{% block title %}{{ _('Коментарі верифікаторів') }}{% endblock %}
+
+{% block pam_content %}
+{# Verifier comments on verification segments (admin, 2026-12-17). Logic: segment_comments.py. #}
+<div class="container">
+<div class="module-hub">
+
+    <div class="hub-header">
+        <h1>💬 {{ _('Коментарі верифікаторів') }}</h1>
+        <p>{{ _('Коментарі, які верифікатори лишили до сегментів на сторінці верифікації, від найновіших. Усього:') }}
+           <strong>{{ total }}</strong></p>
+        <p><a href="{{ url_for('pam.pam_admin', lang_code=g.lang_code) }}">← {{ _('Адміністрування PAM') }}</a></p>
+    </div>
+
+    {% if not available %}
+        <p class="text-muted">{{ _('Таблиці коментарів ще немає в базі.') }}</p>
+    {% else %}
+    <form class="pam-comments-filters" method="get">
+        <label>{{ _('Автор') }}
+            <select name="user_id" class="form-control">
+                <option value="">{{ _('усі') }}</option>
+                {% for uid, name in authors %}
+                <option value="{{ uid }}" {% if selected.user_id == uid %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>{{ _('Вид') }}
+            <select name="species_id" class="form-control">
+                <option value="">{{ _('усі') }}</option>
+                {% for sid, name in species_options %}
+                <option value="{{ sid }}" {% if selected.species_id == sid %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>{{ _('Текст') }}
+            <input type="search" name="q" class="form-control" value="{{ selected.q }}" maxlength="100">
+        </label>
+        <button type="submit" class="btn btn-sm btn-primary">{{ _('Показати') }}</button>
+        {% if selected.user_id or selected.species_id or selected.q %}
+        <a class="btn btn-sm btn-secondary" href="{{ url_for('pam.pam_segment_comments_list', lang_code=g.lang_code) }}">{{ _('Скинути') }}</a>
+        {% endif %}
+    </form>
+
+    {% if not items %}
+        <p class="text-muted">{{ _('Коментарів не знайдено.') }}</p>
+    {% else %}
+    <div class="pam-flagged-grid">
+        {% for it in items %}
+        <div class="pam-flagged-card">
+            {% if it.has_audio %}
+            <img class="pam-flagged-spec" loading="lazy"
+                 src="{{ url_for('pam.serve_spectrogram_image', lang_code=g.lang_code, segment_id=it.id) }}"
+                 alt="{{ _('Спектрограма сегмента') }}">
+            {% else %}
+            <div class="pam-flagged-spec pam-flagged-spec--empty">{{ _('Аудіофайл відсутній') }}</div>
+            {% endif %}
+            <div class="pam-flagged-body">
+                <div class="pam-flagged-species">{{ it.species }}</div>
+                <div class="pam-flagged-meta">
+                    {{ it.location_name }}
+                    {% if it.recorded_date %} · {{ it.recorded_date.strftime('%d.%m.%Y') }}{% endif %}
+                    {% if it.recorded_time %} {{ it.recorded_time.strftime('%H:%M:%S') }}{% endif %}
+                </div>
+                <div class="pam-flagged-meta">
+                    #{{ it.id }} · {{ _('Статус') }}: {{ it.status }} ·
+                    {{ _('голосів') }}: {{ it.verification_count }} ({{ _('так') }}: {{ it.positive_verifications }})
+                </div>
+                {% if it.has_audio %}
+                <audio controls preload="none"
+                       src="{{ url_for('pam.serve_verification_audio', lang_code=g.lang_code, segment_id=it.id) }}"></audio>
+                {% endif %}
+                <p class="pam-flagged-note">
+                    <strong>{{ it.author }}</strong> · {{ _('відповідь') }}: {{ it.verdict }}
+                    {% if it.updated_at %}<span class="pam-flagged-meta"> · {{ it.updated_at.strftime('%d.%m.%Y %H:%M') }}</span>{% endif %}
+                </p>
+                <p class="pam-flagged-note pam-flagged-comment">{{ it.comment }}</p>
+                {% if it.status == 'pending' %}
+                <div class="pam-flagged-actions">
+                    <a href="{{ url_for('pam.verification_interface', lang_code=g.lang_code, preferred_segment_id=it.id) }}"
+                       class="btn btn-sm btn-primary">{{ _('Верифікувати') }}</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+    <nav class="pam-comments-pages">
+        {% set args = {'user_id': selected.user_id or '', 'species_id': selected.species_id or '', 'q': selected.q} %}
+        {% if page > 1 %}<a href="{{ url_for('pam.pam_segment_comments_list', lang_code=g.lang_code, page=page - 1, **args) }}">← {{ _('Новіші') }}</a>{% endif %}
+        <span>{{ page }} / {{ pages }}</span>
+        {% if page < pages %}<a href="{{ url_for('pam.pam_segment_comments_list', lang_code=g.lang_code, page=page + 1, **args) }}">{{ _('Старіші') }} →</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+
+</div>
+</div>
+{% endblock %}

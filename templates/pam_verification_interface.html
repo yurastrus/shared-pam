@@ -77,7 +77,7 @@
                     </div>
                     
                     <!-- User statistics (moved to the left column 2026-12-17): only the
-                         colour bar and "remaining" are shown; the numbers open in a popup
+                         colour bar is shown; all numbers, "remaining" included, open in a popup
                          on hover or focus. Same ids as before, so loadUserStats() is unchanged. -->
                     <div class="stats-panel stats-panel--compact" id="user-stats" tabindex="0"
                          aria-describedby="stats-popup">
@@ -87,12 +87,12 @@
                             <span class="stats-bar__seg stats-bar__seg--no" id="stats-bar-no"></span>
                             <span class="stats-bar__seg stats-bar__seg--unknown" id="stats-bar-unknown"></span>
                         </div>
-                        <div class="stats-remaining">{{ _('залишилось') }} <b id="remaining-verifications">-</b></div>
                         <div class="stats-popup" id="stats-popup" role="tooltip">
                             <div>{{ _('Мої відповіді') }}: <b id="total-verifications">-</b></div>
                             <div><span class="stats-key stats-key--yes"></span>{{ _('так') }} <b id="positive-verifications">-</b></div>
                             <div><span class="stats-key stats-key--no"></span>{{ _('ні') }} <b id="negative-verifications">-</b></div>
                             <div><span class="stats-key stats-key--unknown"></span>{{ _('не знаю') }} <b id="unknown-verifications">-</b></div>
+                            <div>{{ _('залишилось') }} <b id="remaining-verifications">-</b></div>
                             <div class="stats-popup-share" id="stats-share"></div>
                         </div>
                     </div>

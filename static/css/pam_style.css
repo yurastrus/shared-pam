@@ -1613,10 +1613,14 @@ body.dark-theme .verification-container .verification-buttons #verify-flag:hover
 .verification-container .stats-bar__seg--no { background: var(--color-danger); }
 .verification-container .stats-key--unknown,
 .verification-container .stats-bar__seg--unknown { background: #888780; }
+/* Left column blocks (filters, stats, segment info): one even gap of about 2 mm (2026-12-17). */
+.verification-container .left-panel { gap: 8px; }
+.verification-container .left-panel > .filters-panel,
+.verification-container .left-panel > .stats-panel,
+.verification-container .left-panel > .segment-info { margin-top: 0; margin-bottom: 0; }
 /* Compact stats in the left column (2026-12-17): bar + "remaining"; numbers in a popup. */
 .verification-container .stats-panel--compact {
     position: relative;
-    margin-top: 12px;
     padding: 8px 10px;
     cursor: help;
 }
