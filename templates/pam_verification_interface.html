@@ -138,8 +138,51 @@
                                 <input type="checkbox" id="loop-toggle">
                                 <span>🔁 {{ _('Цикл (автоповтор)') }}</span>
                             </label>
+                            <button type="button" id="verify-theme-toggle" class="spectro-theme-btn"
+                                    aria-pressed="false" title="{{ _('Темна тема') }}">🌙</button>
                         </div>
                     </div>
+
+                    {# Spectrogram settings (2026-12-17): bands, presets, colours, cleaning.
+                       Collapsed by default; the default view is the cached image as before.
+                       Logic in static/js/spectro_view.js. #}
+                    <details class="spectro-settings" id="spectro-settings">
+                        <summary>⚙ {{ _('Налаштування сонограми') }}</summary>
+                        <div class="spectro-settings-body">
+                            <div class="spectro-preset-row">
+                                <label for="spectro-preset">{{ _('Пресет смуг') }}:</label>
+                                <select id="spectro-preset" class="form-control spectro-preset"></select>
+                                {% if current_user.has_role('admin') %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary spectro-preset-save" hidden>{{ _('Зберегти як пресет') }}</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger spectro-preset-delete" hidden>{{ _('Видалити пресет') }}</button>
+                                {% endif %}
+                            </div>
+                            <div class="spectro-bands"></div>
+                            <div class="spectro-row">
+                                <button type="button" class="btn btn-sm btn-outline-secondary spectro-add-band">+ {{ _('смуга') }}</button>
+                                <span class="spectro-hint">{{ _('До 3 смуг, кожна окремою стрічкою; вгорі смуга з найвищою верхньою межею.') }}</span>
+                            </div>
+                            <div class="spectro-row">
+                                <label for="spectro-cmap">{{ _('Кольори') }}:</label>
+                                <select id="spectro-cmap" class="form-control spectro-cmap">
+                                    <option value="magma">{{ _('Магма (як завжди)') }}</option>
+                                    <option value="gray">{{ _('Чорне на білому') }}</option>
+                                    <option value="gray_inv">{{ _('Біле на чорному') }}</option>
+                                    <option value="viridis">Viridis</option>
+                                </select>
+                                <label for="spectro-contrast">{{ _('Контраст') }}:</label>
+                                <input type="range" id="spectro-contrast" class="spectro-contrast" min="-5" max="5" step="1" value="0"
+                                       title="{{ _('Ліворуч видно слабші звуки, праворуч чистіший фон') }}">
+                            </div>
+                            <div class="spectro-row">
+                                <label class="spectro-check"><input type="checkbox" class="spectro-denoise">
+                                    {{ _('Прибрати рівний шум (лише зображення)') }}</label>
+                                <label class="spectro-check" title="{{ _('Фільтр під вибрані смуги у браузері; файли не змінюються') }}">
+                                    <input type="checkbox" class="spectro-clean-audio"> {{ _('Очищений звук') }}</label>
+                                <button type="button" class="btn btn-sm btn-outline-secondary spectro-reset">{{ _('Скинути') }}</button>
+                            </div>
+                        </div>
+                    </details>
 
                     {# Species under the spectrogram, with the xeno-canto button to its
                        right: cross-check the call against reference recordings without
@@ -226,6 +269,7 @@
 {% if g.lang_code == 'uk' %}
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/i18n/uk.js"></script>
 {% endif %}
+<script src="{{ url_for('pam.serve_pam_static', filename='js/spectro_view.js', lang_code=g.lang_code) }}?v=1"></script>
 <script>
 $(document).ready(function() {
     let currentSegment = null;
@@ -233,6 +277,51 @@ $(document).ready(function() {
     let editingSubmission = false;
     let busy = false;
     const flaggedSegments = new Set();  // flagged in this visit: flag button stays locked.
+
+    // --- Spectrogram settings (bands, presets, colours, theme): spectro_view.js. ---
+    PamSpectro.init({
+        root: document.getElementById('spectro-settings'),
+        summary: document.querySelector('#spectro-settings > summary'),
+        themeButton: document.getElementById('verify-theme-toggle'),
+        audio: document.getElementById('audio-player'),
+        lang: {{ g.lang_code | tojson }},
+        csrf: {{ csrf_token() | tojson }},
+        canEditPresets: {{ current_user.has_role('admin') | tojson }},
+        presetsUrl: {{ url_for('pam.api_spectrogram_presets', lang_code=g.lang_code) | tojson }},
+        defaultUrl: id => {{ url_for('pam.serve_spectrogram_image', lang_code=g.lang_code, segment_id=0) | tojson }}.replace('/0', '/' + id),
+        viewUrl: id => {{ url_for('pam.serve_spectrogram_view', lang_code=g.lang_code, segment_id=0) | tojson }}.replace('/0/', '/' + id + '/'),
+        onChange: reloadSpectrogram,
+        t: {
+            band: {{ _('Смуга') | tojson }},
+            khz: {{ _('кГц') | tojson }},
+            lowLimit: {{ _('Нижня межа смуги') | tojson }},
+            highLimit: {{ _('Верхня межа смуги') | tojson }},
+            removeBand: {{ _('Прибрати смугу') | tojson }},
+            wholeRange: {{ _('Уся смуга (стандартна сонограма)') | tojson }},
+            customSet: {{ _('Свій набір смуг') | tojson }},
+            presetNameUk: {{ _('Назва пресета українською:') | tojson }},
+            presetNameEn: {{ _('Назва англійською (за бажанням):') | tojson }},
+            presetDeleteConfirm: {{ _('Видалити пресет') | tojson }},
+            presetError: {{ _('Не вдалося зберегти зміни пресетів.') | tojson }},
+            darkTheme: {{ _('Темна тема') | tojson }},
+            lightTheme: {{ _('Світла тема') | tojson }},
+        },
+    });
+
+    // Re-render the current segment's spectrogram after a settings change.
+    function reloadSpectrogram() {
+        if (!currentSegment) return;
+        const url = PamSpectro.imageUrl(currentSegment);
+        const $specImg = $('#spectrogram-image');
+        if ($specImg.attr('src') === url) return;
+        $(spectrogramWrapper).addClass('loading');
+        $specImg.off('load.spec error.spec')
+            .on('load.spec error.spec', function () {
+                $(spectrogramWrapper).removeClass('loading');
+                playbackLine.show();
+            })
+            .attr('src', url);
+    }
 
     // --- Spectrogram padding config (matched to matplotlib axes). ---
     const SPECTROGRAM_PADDING_LEFT_PERCENT = 12.0;
@@ -862,7 +951,8 @@ $(document).ready(function() {
         $wrapper.addClass('loading');
         playbackLine.css('left', SPECTROGRAM_PADDING_LEFT_PERCENT + '%').hide();
 
-        const spectrogramUrl = `{{ url_for("pam.serve_spectrogram_image", lang_code=g.lang_code, segment_id=0) }}`.replace('/0', '/' + segment.segment_id);
+        PamSpectro.setSegment(segment);
+        const spectrogramUrl = PamSpectro.imageUrl(segment);
         $specImg
             .off('load.spec error.spec')
             .on('load.spec error.spec', function () {

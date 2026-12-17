@@ -34,6 +34,7 @@ from app.models import User, Institution
 from datetime import datetime, timedelta, date, timezone
 from dateutil.relativedelta import relativedelta
 from .pam_evaluation_utils import get_species_logistic_data
+from .spectro_view import sample_rate_of
 
 
 def _parse_id_list(raw):
@@ -2165,7 +2166,10 @@ def api_next_verification_segment(lang_code):
             # external reference link (xeno-canto) without re-parsing the
             # "Common name (Scientific name)" string.
             'scientific_name': scientific_name,
-            'audio_url': audio_url
+            'audio_url': audio_url,
+            # Upper limit of the page's frequency sliders (Nyquist = rate / 2).
+            # Header read only; None when the file cannot be read.
+            'sample_rate': sample_rate_of(result[6]) if result[6] else None,
         })
         
     except Exception as e:

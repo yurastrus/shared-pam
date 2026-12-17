@@ -101,6 +101,9 @@ All page routes are prefixed with `/<lang_code>` (e.g. `/en` or `/uk`). API rout
 | GET | `/<lang>/pam/verification/verify` | pam_verifier | Inline audio player + spectrogram verification interface |
 | GET | `/<lang>/audio/segments/<id>` | authenticated | Streams audio file for the given segment |
 | GET | `/<lang>/audio/spectrograms/<id>` | authenticated | Returns spectrogram PNG; generates on first request |
+| GET | `/<lang>/audio/spectrograms/<id>/view` | pam_verifier | Custom view (bands, colours, cleaning), rendered in memory, never stored |
+| GET / POST | `/<lang>/api/pam/spectrogram-presets` | pam_verifier / admin | Band presets: list / save |
+| DELETE | `/<lang>/api/pam/spectrogram-presets/<id>` | admin | Delete a preset |
 
 ### Evaluation
 
@@ -775,6 +778,49 @@ an old worker a template that links a route it lacks.
   (`--only` skips the role and threshold check, for a test letter).
 - Tests: `tests/test_pam_notifications.py` (counting SQL on a throwaway PostgreSQL
   via `pgserver`).
+
+## Spectrogram settings on the verification page (since 2026-12-17)
+
+A collapsed panel "Spectrogram settings" under the player on `/pam/verification/verify`.
+Nothing changes for a verifier who never opens it: the default view (0 Hz to Nyquist,
+magma) is still the cached PNG next to the segment (`utils.generate_spectrogram_image`).
+
+- **Bands:** 1-3 frequency bands with two-handle sliders, drawn as strips one above the
+  other (highest upper limit on top) on a shared time axis, as the band-strip
+  spectrograms of `pam-utils/listening_sheet/spectro.py` (Eurasian Pygmy Owl paper).
+  Slider maximum = Nyquist of the segment (`sample_rate` in the next-segment payload).
+- **Presets:** table `pam_spectrogram_presets` in pam_db (migration
+  `0015_spectrogram_presets.sql`, `scripts.init_pam_spectrogram_presets`, dry run /
+  `--apply`, seeds six owl / songbird presets only while the table is empty). Every
+  verifier picks from the list; only an admin saves ("Save as preset") or deletes.
+  Without the table the page offers no presets and saving answers 503.
+- **Colours:** magma (default), black on white, white on black, viridis.
+- **Remove steady noise (image only):** every frequency row minus its median over time
+  (whitening), which flattens wind, streams and hum. **Contrast** moves the colour floor.
+- **Cleaned sound:** a band filter (two high-pass and two low-pass biquads) in the
+  browser through Web Audio, set to the outer limits of the chosen bands (500 Hz
+  high-pass without bands). Audio files are never changed. The audio graph is built
+  only on a user gesture, because an `<audio>` routed into a suspended AudioContext is silent.
+- **Dark theme:** button next to the loop toggle, `body.dark-theme`, localStorage
+  `pam-verify-theme`. All other choices: localStorage `pam-spectro-view-v1` (per browser).
+
+Every non-default view is rendered on the fly by `spectro_view.render_view` (scipy STFT,
+n_fft 4096, hop 256, matplotlib `Figure` without pyplot) and returned from memory with
+`Cache-Control: private, max-age=3600`; a 10 s segment at 24 kHz takes about 0.2 s on the dev machine. The plot keeps
+the default image's horizontal geometry (12 % to 98.4 % of the width), which the page's
+playback line and click-to-seek rely on; a test checks the pixels. The view route applies
+the queue's access rule (location access + species `required_role`); the older
+`/audio/spectrograms/<id>` and `/audio/segments/<id>` check only the role.
+
+Files: `spectro_view.py` (parsing, rendering), `spectro_routes.py` (routes),
+`static/js/spectro_view.js` (panel, presets, Web Audio filter, theme), CSS section
+"Verification page: spectrogram settings and dark theme". Tests:
+`tests/test_pam_spectro_view.py` (presets on pgserver). Harness without a database:
+`scripts/pam_verify_ui_harness.py` (`HARNESS_PAM_SAMPLE` = folder with `seg.flac`, `seg.png`).
+
+**Deploy:** `venv/bin/python -m scripts.init_pam_spectrogram_presets --apply` (any order:
+without the table the page simply has no presets), then `shared-pam` → reference in biomon → HUP.
+No new packages (scipy, soundfile, matplotlib are installed).
 
 ## Integration
 
