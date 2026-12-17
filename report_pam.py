@@ -349,6 +349,9 @@ def summarize(data, meta, diel):
             'hours': sum(data.effort_minutes.get(lid, {}).values()) / 60.0,
             'records': sum(len(v) for sid, v in per.items() if sid in data.species),
             'n_species': sum(1 for sid in per if sid in data.species),
+            # A territory centroid counts in every total but is not drawn on a map
+            # (coord_quality.py).
+            'precise': info.get('precise', True),
         })
     loc_rows.sort(key=lambda r: r['name'] or '')
 
@@ -413,8 +416,19 @@ def _map_figure(extent, tiles, boundary, draw, units=('m', 'km')):
     return rk.figure_png(fig)
 
 
+def _coord_cell(row, key):
+    """Coordinate for the effort table; '≈' marks a territory centroid."""
+    value = f"{row[key]:.5f}"
+    return value if row.get('precise', True) else '≈' + value
+
+
+def _mapped(report):
+    """Locations placed on maps: only points measured on site (coord_quality.py)."""
+    return [r for r in report['locations'] if r.get('precise', True)]
+
+
 def effort_map(report, extent, tiles, boundary, t):
-    locs = report['locations']
+    locs = _mapped(report)
 
     def draw(ax):
         if not locs:
@@ -432,7 +446,7 @@ def effort_map(report, extent, tiles, boundary, t):
 
 
 def species_map(report, row, extent, tiles, boundary, t):
-    locs = report['locations']
+    locs = _mapped(report)
 
     def draw(ax):
         hit = row['locations']
@@ -558,7 +572,7 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     w = rk.DocxWriter(table_word=t['table_word'], figure_word=t['figure_word'])
     _names_for(w, report['species'])
     facts = dict(report['facts'])
-    points = [(r['lon'], r['lat']) for r in report['locations']]
+    points = [(r['lon'], r['lat']) for r in _mapped(report)]
     inside = rk.points_inside(boundary, points)
     if inside is not None:
         facts['n_inside'] = inside
@@ -591,11 +605,11 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     extent = rk.map_extent(boundary, points, aspect=MAP_ASPECT)
 
     w.heading(t['h_effort'])
-    if report['locations']:
+    if _mapped(report):
         w.figure(effort_map(report, extent, tiles, boundary, t), t['effort_map'])
     progress(40)
     w.table(t['effort_table'], t['effort_cols'], [
-        (r['name'], f"{r['lat']:.5f}", f"{r['lon']:.5f}", _fmt_date(r['first']), _fmt_date(r['last']),
+        (r['name'], _coord_cell(r, 'lat'), _coord_cell(r, 'lon'), _fmt_date(r['first']), _fmt_date(r['last']),
          r['recorder_days'], f"{r['hours']:.0f}", r['records'], r['n_species'])
         for r in report['locations']
     ], col_widths_cm=[3.6, 1.6, 1.6, 1.9, 1.9, 1.5, 1.4, 1.6, 1.1], font_size=9)

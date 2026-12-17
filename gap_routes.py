@@ -22,6 +22,7 @@ from app.utils.decorators import role_required
 from . import pam_bp
 from . import access as pam_access
 from . import gap_analysis as ga
+from . import coord_quality as cq
 from . import gap_metrics as gm
 from .coord_privacy import CoordView
 from .domain import _
@@ -154,7 +155,9 @@ def _gap_data(conn, p):
             conn, inst_condition, inst_params, start_date=p['start'], end_date=p['end'],
             taxon=p['taxon'], species_condition=species_condition, species_params=species_params,
             score_sql=_confidence_value_sql(p['mode'], p['model_id']),
-            score_filter_sql=_confidence_filter_sql(p['mode'], p['model_id']))
+            score_filter_sql=_confidence_filter_sql(p['mode'], p['model_id']),
+            # Every layer here is placed by the point: territory centroids stay out.
+            max_uncertainty_m=cq.max_for_cell(min(gm.GRID_SCALES_M)))
     return key, _cache_get(key, build)
 
 

@@ -950,7 +950,7 @@ via `pgserver`), `tests/test_pam_dashboard_ecoregions.py`.
 ## Coordinate quality of locations (since 2026-12-17)
 
 `locations.coordinate_uncertainty_m` and `locations.coordinate_category`
-(migration `0015_coordinate_quality.sql`, `scripts.init_coord_quality`), as in
+(migration `0017_coordinate_quality.sql`, `scripts.init_coord_quality`), as in
 shared-ct; `coord_quality.py` is an independent copy of the CT module. Every
 recorder got 20 m / `exact`. The gap page (`fetch_gap_data(max_uncertainty_m=)`)
 and the report maps skip imprecise locations, the DwC export takes the

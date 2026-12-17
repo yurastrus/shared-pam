@@ -28,6 +28,7 @@ from flask_login import current_user
 
 from . import access as pam_access
 from .coord_privacy import BLUR_DISTANCE_M, CoordView, shown as shown_coords
+from .coord_quality import georeference_source
 from .redbook import REDBOOK_LABELS, REDBOOK_RANK
 
 # SQLAlchemy
@@ -1732,6 +1733,7 @@ def get_occurrence_data(filters, limit=None):
             s.scientific_name, s.kingdom, s.phylum, s.class, s.order_rank, s.family, s.genus, s.establishment_means, 
             r.datetime_start, r.recording_id, r.location_id,
             l.lat, l.lon, l.lat_public, l.lon_public, l.location_name, l.state_province,
+            l.coordinate_uncertainty_m, l.coordinate_category,
             dvm.verification_result as consensus_result, dvm.positive_votes,
             eval.p0_95_threshold
         """
@@ -1961,8 +1963,11 @@ def get_occurrence_data(filters, limit=None):
                 'stateProvince': row['state_province'], 'locality': row['location_name'],
                 'decimalLatitude': lat, 'decimalLongitude': lon,
                 'geodeticDatum': 'WGS84',
-                'coordinateUncertaintyInMeters': 20 + (0 if exact else BLUR_DISTANCE_M),
-                'georeferenceSources': 'GPS (smartphone)',
+                # From the location (coord_quality.py), 20 m for every point
+                # measured before the column existed; plus the blur when shifted.
+                'coordinateUncertaintyInMeters': ((row.get('coordinate_uncertainty_m') or 20)
+                                                  + (0 if exact else BLUR_DISTANCE_M)),
+                'georeferenceSources': georeference_source(row.get('coordinate_category')),
                 'recordedBy': 'Automated acoustic recording station'
             })
             

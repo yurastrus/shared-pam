@@ -37,6 +37,7 @@ from datetime import date, datetime
 
 from sqlalchemy import text
 
+from . import coord_quality as cq
 from . import gap_metrics as gm
 from .coord_privacy import shown
 from .service_forecast import PURPOSE_INSTALL, PURPOSE_REMOVED, PURPOSE_ROUTINE
@@ -125,7 +126,8 @@ def clamp_threshold(value):
 
 def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=None,
                    taxon=DEFAULT_TAXON, species_condition='TRUE', species_params=None,
-                   score_sql='d.confidence', score_filter_sql='d.confidence >= :confidence'):
+                   score_sql='d.confidence', score_filter_sql='d.confidence >= :confidence',
+                   max_uncertainty_m=None):
     """Read everything the gap analysis needs in five queries.
 
     Args:
@@ -140,6 +142,9 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
         score_sql / score_filter_sql: the active model's score expression and
             its ``>= :confidence`` predicate (utils._confidence_value_sql /
             _confidence_filter_sql), both on alias ``d``.
+        max_uncertainty_m: keep only locations whose point is exact and within
+            this many metres (coord_quality.py). None keeps every location
+            (the report's totals); the gap page passes a limit.
     """
     params = dict(inst_params or {})
     params.update(species_params or {})
@@ -150,6 +155,8 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
         date_clause = f'AND {local}::date BETWEEN :start_date AND :end_date'
         params.update(start_date=start_date, end_date=end_date)
     loc_where = f"({inst_condition})"
+    if max_uncertainty_m is not None:
+        loc_where += ' AND ' + cq.precise_sql('l', max_uncertainty_m)
     rec_where = f"{loc_where} AND r.datetime_start IS NOT NULL {date_clause}"
 
     data = GapData()
@@ -159,7 +166,7 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
     # independent of the recording date filter used for the gap metrics.
     rows = conn.execute(text(f"""
         SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon,
-               l.lat_public, l.lon_public,
+               l.lat_public, l.lon_public, l.coordinate_category, l.coordinate_uncertainty_m,
                COALESCE((
                    SELECT sv.visit_purpose_id <> :removed
                    FROM service_visits sv
@@ -172,7 +179,7 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
         WHERE {loc_where}
     """), dict(params, installed=PURPOSE_INSTALL, routine=PURPOSE_ROUTINE,
                  removed=PURPOSE_REMOVED)).fetchall()
-    for lid, name, name_en, lat, lon, lat_pub, lon_pub, is_active in rows:
+    for lid, name, name_en, lat, lon, lat_pub, lon_pub, category, uncertainty, is_active in rows:
         if lat is None or lon is None:
             continue
         x, y = gm.to_laea(lon, lat)
@@ -181,6 +188,8 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
         data.locations[lid] = {'name': name, 'name_en': name_en or name,
                                'lat': float(lat), 'lon': float(lon), 'x': x, 'y': y,
                                'lat_pub': lat_pub, 'lon_pub': lon_pub,
+                               'uncertainty_m': uncertainty,
+                               'precise': cq.is_precise(category, uncertainty),
                                'is_active': bool(is_active)}
     if not data.locations:
         return data
