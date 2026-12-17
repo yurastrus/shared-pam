@@ -25,6 +25,7 @@ from . import access as pam_access
 from .coord_privacy import CoordView, shown as shown_coords
 from . import service_forecast
 from . import deployment_photos
+from . import segment_comments
 from . import verification_priorities as pam_priorities
 from .ecoregions import (ScopeSelection, all_ecoregions, code_for_institutions,
                          ecoregions_of_locations, selection_condition, split_selection)
@@ -1088,12 +1089,19 @@ def verification_interface(lang_code):
         # already uses it; None = nothing saved, the browser's copy or defaults apply.
         from .spectro_routes import load_user_settings
         spectro_settings = load_user_settings(conn, current_user.id)
+        try:
+            comments_enabled = segment_comments.comments_available(conn)
+        except Exception:
+            conn.rollback()
+            comments_enabled = False
 
         return render_template('pam_verification_interface.html',
                              available_species=species_list,
                              institutions=institutions,
                              max_queue_skips=pam_priorities.MAX_QUEUE_SKIPS,
                              spectro_settings=spectro_settings,
+                             comments_enabled=comments_enabled,
+                             max_comment_chars=segment_comments.MAX_COMMENT_CHARS,
                              **taxonomy_options)
         
     except Exception as e:
@@ -2177,6 +2185,8 @@ def api_next_verification_segment(lang_code):
             # Upper limit of the page's frequency sliders (Nyquist = rate / 2).
             # Header read only; None when the file cannot be read.
             'sample_rate': sample_rate_of(result[6]) if result[6] else None,
+            # The verifier's own comment, e.g. left before a "skip" (2026-12-17).
+            'my_comment': segment_comments.get_comment(conn, result[0], current_user.id),
         })
         
     except Exception as e:
@@ -2202,6 +2212,12 @@ def api_submit_verification(lang_code):
         segment_id = data.get('segment_id')
         verification_result = data.get('verification_result')  # 1=yes, 0=no, 2=unknown, None=skip
         correction_token = data.get('correction_token')
+        # Verifier comment (2026-12-17): saved with the answer when the page sends it.
+        has_comment = 'comment' in data
+        try:
+            comment = segment_comments.clean_comment(data.get('comment'))
+        except ValueError as e:
+            return jsonify({'success': False, 'error': str(e)}), 400
 
         current_app.logger.info(f"Received verification: segment_id={segment_id}, result={verification_result}")
 
@@ -2321,6 +2337,9 @@ def api_submit_verification(lang_code):
                 discarded = True
                 current_app.logger.info(
                     f"Segment {segment_id} discarded: {counts.unknown_votes} unknown votes, no yes/no")
+
+        if has_comment:
+            segment_comments.save_comment(conn, segment_id, current_user.id, comment)
 
         priority_changed = correcting
         if not correcting and data.get('check_priority') is True and verification_result in (0, 1):

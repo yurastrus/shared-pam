@@ -960,6 +960,41 @@ main .container:not(.maplistcontainer) {
     font-weight: 600;
 }
 
+/* Buttons + verifier comment (2026-12-17): the block is as wide as the buttons. */
+.verification-container .verification-actions {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+}
+.verification-container .verification-comment {
+    padding: 0 12px;
+    margin: -6px 0 12px;
+    text-align: left;
+}
+.verification-container .verification-comment label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+.verification-container .verification-comment-help {
+    cursor: help;
+    font-weight: normal;
+    color: var(--text-secondary, #666);
+    margin-left: 4px;
+}
+.verification-container .verification-comment textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--input-border);
+}
+.verification-container .verification-comment-counter {
+    display: block;
+    text-align: right;
+    color: var(--text-secondary, #666);
+}
 /* pam_verification_interface: цвітові кнопки (так/ні/пропустити) */
 .verification-container .verification-buttons {
     display: flex;
@@ -1578,6 +1613,41 @@ body.dark-theme .verification-container .verification-buttons #verify-flag:hover
 .verification-container .stats-bar__seg--no { background: var(--color-danger); }
 .verification-container .stats-key--unknown,
 .verification-container .stats-bar__seg--unknown { background: #888780; }
+/* Compact stats in the left column (2026-12-17): bar + "remaining"; numbers in a popup. */
+.verification-container .stats-panel--compact {
+    position: relative;
+    margin-top: 12px;
+    padding: 8px 10px;
+    cursor: help;
+}
+.verification-container .stats-remaining {
+    margin-top: 4px;
+    font-size: .8rem;
+    text-align: right;
+    color: var(--text-secondary);
+}
+.verification-container .stats-remaining b,
+.verification-container .stats-popup b { color: var(--color-primary); font-weight: 600; }
+.verification-container .stats-popup {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: calc(100% + 4px);
+    z-index: 20;
+    min-width: 100%;
+    padding: 8px 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+    font-size: .85rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    line-height: 1.6;
+}
+.verification-container .stats-panel--compact:hover .stats-popup,
+.verification-container .stats-panel--compact:focus .stats-popup,
+.verification-container .stats-panel--compact:focus-within .stats-popup { display: block; }
 /* 4-колонкова сітка статистики (перекриває generic 1fr 1fr з overview) */
 .verification-container .stats-grid {
     display: grid;

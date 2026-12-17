@@ -105,6 +105,7 @@ All page routes are prefixed with `/<lang_code>` (e.g. `/en` or `/uk`). API rout
 | GET / POST | `/<lang>/api/pam/spectrogram-presets` | pam_verifier | Band presets: global + own; save personal (admin also global) |
 | DELETE | `/<lang>/api/pam/spectrogram-presets/<id>` | pam_verifier | Delete own personal preset (admin: also global) |
 | GET / PUT | `/<lang>/api/pam/spectrogram-settings` | pam_verifier | The user's saved spectrogram view and theme |
+| POST | `/<lang>/api/pam/segment-comment` | pam_verifier | Save the user's comment on a segment without an answer (skip) |
 
 ### Evaluation
 
@@ -779,6 +780,26 @@ an old worker a template that links a route it lacks.
   (`--only` skips the role and threshold check, for a test letter).
 - Tests: `tests/test_pam_notifications.py` (counting SQL on a throwaway PostgreSQL
   via `pgserver`).
+
+## Verifier comments on the verification page (since 2026-12-17)
+
+A "Comment" field under the verdict buttons (as wide as the buttons, tooltip on ⓘ):
+anything the verifier wants to note, such as other species heard or what the sound was
+confused with. Stored in pam_db `pam_segment_comments` (migration `0018_segment_comments.sql`,
+`scripts.init_pam_segment_comments`, dry run / `--apply`), one row per (segment, user),
+up to 500 characters, deleted with the segment or when the field is emptied.
+
+- Yes / No / Don't know: the page sends `comment` with `/api/verification/submit`, saved in
+  the same transaction as the vote (`segment_comments.save_comment`). A request without the
+  `comment` key (old cached page) leaves comments alone.
+- Skip stores no vote, so the page posts the comment to `/api/pam/segment-comment` (same
+  access rule as the segment audio). The next-segment JSON carries `my_comment`, so a skipped
+  segment shown again brings the comment back.
+- Without the table the field is hidden and answers are saved as before.
+- Nothing shows the comments to others yet (no admin view).
+
+The user's answer statistics moved to the left column at the same time: a colour bar and
+"remaining"; the numbers open in a popup on hover or focus.
 
 ## Spectrogram settings on the verification page (since 2026-12-17)
 

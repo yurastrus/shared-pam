@@ -30,4 +30,5 @@ from . import species_admin  # noqa: E402,F401  (admin species editor)
 from . import report_routes  # noqa: E402,F401  (downloadable DOCX report, Beta)
 from . import weights_routes  # noqa: E402,F401  (verifier weights admin page)
 from . import soundscape_routes  # noqa: E402,F401  (soundscape indices page, Beta)
-from . import spectro_routes  # noqa: E402,F401  (custom spectrograms + band presets on the verify page)
+from . import spectro_routes
+from . import segment_comments  # noqa: E402,F401  (custom spectrograms + band presets on the verify page)

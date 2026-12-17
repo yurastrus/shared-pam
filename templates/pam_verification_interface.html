@@ -76,6 +76,26 @@
                         </div>
                     </div>
                     
+                    <!-- User statistics (moved to the left column 2026-12-17): only the
+                         colour bar and "remaining" are shown; the numbers open in a popup
+                         on hover or focus. Same ids as before, so loadUserStats() is unchanged. -->
+                    <div class="stats-panel stats-panel--compact" id="user-stats" tabindex="0"
+                         aria-describedby="stats-popup">
+                        <div class="stats-bar" id="stats-bar"
+                             aria-label="{{ _('Частка моїх відповідей серед сегментів за фільтром') }}">
+                            <span class="stats-bar__seg stats-bar__seg--yes" id="stats-bar-yes"></span>
+                            <span class="stats-bar__seg stats-bar__seg--no" id="stats-bar-no"></span>
+                            <span class="stats-bar__seg stats-bar__seg--unknown" id="stats-bar-unknown"></span>
+                        </div>
+                        <div class="stats-remaining">{{ _('залишилось') }} <b id="remaining-verifications">-</b></div>
+                        <div class="stats-popup" id="stats-popup" role="tooltip">
+                            <div>{{ _('Мої відповіді') }}: <b id="total-verifications">-</b></div>
+                            <div><span class="stats-key stats-key--yes"></span>{{ _('так') }} <b id="positive-verifications">-</b></div>
+                            <div><span class="stats-key stats-key--no"></span>{{ _('ні') }} <b id="negative-verifications">-</b></div>
+                            <div><span class="stats-key stats-key--unknown"></span>{{ _('не знаю') }} <b id="unknown-verifications">-</b></div>
+                            <div class="stats-popup-share" id="stats-share"></div>
+                        </div>
+                    </div>
                     <!-- Segment info -->
                     <div class="segment-info" style="display: none;">
                         <div class="info-grid">
@@ -95,9 +115,8 @@
                     </div>
                 </div>
 
-                <!-- Right column: segment panel (or the empty/loading state),
-                     then the user's statistics under the verdict buttons.
-                     One column on narrow screens, so the stats follow the buttons. -->
+                <!-- Right column: segment panel (or the empty/loading state).
+                     The user's statistics live in the left column (2026-12-17). -->
                 <div class="verification-main">
                 <!-- Right panel with spectrogram and controls -->
                 <div class="right-panel" style="display: none;">
@@ -201,6 +220,8 @@
                            title="{{ _('Послухати на xeno-canto') }}"
                            aria-label="{{ _('Послухати на xeno-canto') }}">XC</a>
                     </div>
+                    {# Buttons and the comment share one block, so the comment is as wide as the buttons. #}
+                    <div class="verification-actions">
                     <div class="verification-buttons">
                         <button id="verify-yes" class="btn btn-success" data-verdict="1">
                             <i class="fas fa-check"></i> {{ _('ТАК - правильно') }}
@@ -220,6 +241,21 @@
                         <button type="button" id="verify-flag" class="btn btn-outline-warning"
                                 title="{{ _('Позначити сегмент на повторний розгляд') }}"
                                 aria-label="{{ _('Позначити сегмент на повторний розгляд') }}">🚩</button>
+                    </div>
+                    {# Verifier comment (2026-12-17): saved to pam_db with Yes / No / Don't know and on
+                       Skip; a skipped segment shown again brings it back. Hidden without the table. #}
+                    {% if comments_enabled %}
+                    <div class="verification-comment">
+                        <label for="segment-comment">{{ _('Коментар') }}
+                            <span class="verification-comment-help" tabindex="0"
+                                  title="{{ _('Тут можна лишити довільний коментар, наприклад вписати, які ще види чути, або з яким видом переплутано') }}"
+                                  aria-label="{{ _('Тут можна лишити довільний коментар, наприклад вписати, які ще види чути, або з яким видом переплутано') }}">ⓘ</span>
+                        </label>
+                        <textarea id="segment-comment" class="form-control" rows="2" maxlength="{{ max_comment_chars }}"
+                                  placeholder="{{ _('Необов\'язково') }}"></textarea>
+                        <small class="verification-comment-counter"><span id="segment-comment-count">0</span>/{{ max_comment_chars }}</small>
+                    </div>
+                    {% endif %}
                     </div>
 
                     <!-- Verification result message -->
@@ -243,23 +279,6 @@
                         <span class="sr-only">{{ _('Завантаження...') }}</span>
                     </div>
                 </div>
-                    <!-- User statistics: one line of numbers and a bar of the
-                         user's share of the current filter (yes / no / don't know
-                         / remaining). Compact so it does not lengthen the page. -->
-                    <div class="stats-panel" id="user-stats">
-                        <div class="stats-line">
-                            <span><span class="stats-item">{{ _('Мої відповіді') }}: <b id="total-verifications">-</b></span>
-                                <span class="stats-item"><span class="stats-key stats-key--yes"></span>{{ _('так') }} <b id="positive-verifications">-</b></span>
-                                <span class="stats-item"><span class="stats-key stats-key--no"></span>{{ _('ні') }} <b id="negative-verifications">-</b></span>
-                                <span class="stats-item"><span class="stats-key stats-key--unknown"></span>{{ _('не знаю') }} <b id="unknown-verifications">-</b></span></span>
-                            <span class="stats-item">{{ _('залишилось') }} <b id="remaining-verifications">-</b></span>
-                        </div>
-                        <div class="stats-bar" role="img" id="stats-bar"
-                             aria-label="{{ _('Частка моїх відповідей серед сегментів за фільтром') }}">
-                            <span class="stats-bar__seg stats-bar__seg--yes" id="stats-bar-yes"></span>
-                            <span class="stats-bar__seg stats-bar__seg--no" id="stats-bar-no"></span>
-                            <span class="stats-bar__seg stats-bar__seg--unknown" id="stats-bar-unknown"></span>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -525,6 +544,7 @@ $(document).ready(function() {
     $('#verify-no').on('click', () => submitVerification(0));
     $('#verify-unknown').on('click', () => submitVerification(2)); // "don't know"
     $('#verify-skip').on('click', function() {
+        saveCommentOnSkip();
         if (currentSegment && verificationSort.val() === 'benefit') {
             skippedSegments.add(currentSegment.segment_id);
             if (skippedSegments.size > maxQueueSkips) {
@@ -935,6 +955,7 @@ $(document).ready(function() {
         $('#region-start-line, #region-end-line').hide();
 
         updateFlagButton();
+        showComment(segment);
         $('#verdict-species').text(segment.species_display_name);
         updateXenoCantoLink(segment.scientific_name);
         $('#segment-location').text(segment.location_name);
@@ -973,6 +994,37 @@ $(document).ready(function() {
             .attr('src', spectrogramUrl);
     }
     
+    // --- Verifier comment (2026-12-17) ---
+    const commentBox = $('#segment-comment');
+    const commentsEnabled = commentBox.length > 0;
+    function commentValue() {
+        return commentsEnabled ? (commentBox.val() || '').trim() : '';
+    }
+    function showComment(segment) {
+        if (!commentsEnabled) return;
+        commentBox.val((segment && segment.my_comment) || '');
+        $('#segment-comment-count').text(commentBox.val().length);
+    }
+    commentBox.on('input', function() { $('#segment-comment-count').text(this.value.length); });
+    // "Skip" stores no answer, so the comment goes on its own; shown again with the segment.
+    function saveCommentOnSkip() {
+        if (!commentsEnabled || !currentSegment) return;
+        const value = commentValue();
+        if (value === (currentSegment.my_comment || '')) return;
+        const segment = currentSegment;
+        $.ajax({
+            url: {{ url_for('pam.api_segment_comment', lang_code=g.lang_code) | tojson }},
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}'},
+            data: JSON.stringify({segment_id: segment.segment_id, comment: value}),
+            success: function() { segment.my_comment = value; },
+            error: function(xhr) {
+                const error = xhr.responseJSON ? xhr.responseJSON.error : '{{ _("Помилка збереження") }}';
+                showVerificationMessage({{ _('Коментар не збережено: ') | tojson }} + error, 'error');
+            },
+        });
+    }
+
     /**
      * Submit a verification result to the server.
      * @param {number|null} result - 1 (yes), 0 (no), 2 (don't know), null (skip).
@@ -995,6 +1047,7 @@ $(document).ready(function() {
             csrf_token: '{{ csrf_token() }}'
         };
         if (editingSubmission) data.correction_token = previousSubmission.token;
+        if (commentsEnabled) data.comment = commentValue();
         
         $.ajax({
             url: '{{ url_for("pam.api_submit_verification", lang_code=g.lang_code) }}',
@@ -1002,6 +1055,7 @@ $(document).ready(function() {
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': data.csrf_token },
             data: JSON.stringify(data),
             success: function(response) {
+                if (commentsEnabled) currentSegment.my_comment = data.comment;
                 previousSubmission = {segment: currentSegment, result, token: response.correction_token};
                 let messageText = {
                     1: '{{ _("Верифікацію збережено! (Підтверджено)") }}',
@@ -1063,7 +1117,7 @@ $(document).ready(function() {
                 $('#stats-bar-yes').css('width', pct(yes));
                 $('#stats-bar-no').css('width', pct(no));
                 $('#stats-bar-unknown').css('width', pct(unknown));
-                $('#stats-bar').attr('title', whole
+                $('#stats-share').text(whole
                     ? Math.round(100 * total / whole) + '% ' + {{ _('опрацьовано за цим фільтром') | tojson }}
                     : '');
             },
