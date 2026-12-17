@@ -812,6 +812,13 @@ A collapsed panel "Spectrogram settings" under the player on `/pam/verification/
 Nothing changes for a verifier who never opens it: the default view (0 Hz to Nyquist,
 magma) is still the cached PNG next to the segment (`utils.generate_spectrogram_image`).
 
+**Pointer read-out:** moving the mouse over any spectrogram (default or custom) shows a small
+label with seconds from the segment start and the frequency in Hz. The page maps the pointer
+with `PamSpectro.layoutFor` (static/js/spectro_view.js), a mirror of
+`spectro_view.vertical_layout`; `test_pam_spectro_view` checks the shared constants and that
+the Python layout matches the strips in a rendered PNG. Margins and gaps between strips show
+no frequency.
+
 - **Bands:** 1-3 frequency bands with two-handle sliders, drawn as strips one above the
   other (highest upper limit on top) on a shared time axis, as the band-strip
   spectrograms of `pam-utils/listening_sheet/spectro.py` (Eurasian Pygmy Owl paper).

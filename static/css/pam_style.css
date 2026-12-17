@@ -4522,3 +4522,19 @@ body.dark-theme .verification-container .segment-copyright { color: var(--text-s
 .pam-comments-filters label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-size: .9rem; }
 .pam-comments-filters .form-control { min-width: 180px; }
 .pam-comments-pages { display: flex; justify-content: center; gap: 18px; margin: 18px 0; }
+
+/* Time and frequency under the pointer on the verify spectrogram (2026-12-17). */
+.spectro-pointer {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .75);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}

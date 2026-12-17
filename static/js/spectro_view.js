@@ -406,6 +406,67 @@
         }
     }
 
+    // --- Pointer read-out (time and frequency under the mouse, 2026-12-17) ---------
+    // Mirrors spectro_view.vertical_layout / strip_heights; test_pam_spectro_view checks
+    // these numbers against the Python constants.
+    const HZ_PER_CM = 500, MAX_PLOT_IN = 5.0, MIN_STRIP_IN = 0.6, STRIP_GAP_IN = 0.2,
+          SINGLE_STRIP_IN = 2.25, BOTTOM_MARGIN_IN = 0.6, TOP_MARGIN_IN = 0.15;
+    const PLOT_LEFT = 0.12, PLOT_RIGHT = 0.984;          // shared horizontal geometry
+    const DEFAULT_AXES_TOP = 0.95, DEFAULT_AXES_BOTTOM = 0.20;   // default cached image
+
+    // Bands of the image at ``src`` as the server draws them: clamped to Nyquist,
+    // highest first. Default image = one linear strip 0..Nyquist.
+    function layoutFor(src, nyq) {
+        let bands = null;
+        const q = src.indexOf('?');
+        if (src.indexOf('/view') !== -1 && q !== -1) {
+            const raw = new URLSearchParams(src.slice(q + 1)).get('bands');
+            if (raw) bands = raw.split(',').map(p => p.split('-').map(Number))
+                                .filter(b => b.length === 2 && b[1] > b[0]);
+        } else if (src.indexOf('/view') === -1) {
+            return [{lo: 0, hi: nyq, top: 1 - DEFAULT_AXES_TOP, bottom: 1 - DEFAULT_AXES_BOTTOM}];
+        }
+        if (bands && bands.length) {
+            bands = bands.filter(b => b[0] < nyq - MIN_WIDTH / 2).map(b => [b[0], Math.min(b[1], nyq)]);
+            bands.sort((a, b) => (b[1] - a[1]) || ((b[1] - b[0]) - (a[1] - a[0])));
+        }
+        if (!bands || !bands.length) bands = [[0, nyq]];
+        let strips;
+        if (bands.length === 1) {
+            strips = [SINGLE_STRIP_IN];
+        } else {
+            const total = bands.reduce((s, b) => s + (b[1] - b[0]), 0);
+            const inPerHz = Math.min(1 / (HZ_PER_CM * 2.54), MAX_PLOT_IN / total);
+            strips = bands.map(b => Math.max(MIN_STRIP_IN, (b[1] - b[0]) * inPerHz));
+        }
+        const gap = bands.length > 1 ? STRIP_GAP_IN : 0;
+        const height = BOTTOM_MARGIN_IN + TOP_MARGIN_IN + strips.reduce((s, h) => s + h, 0) + gap * (bands.length - 1);
+        let y = TOP_MARGIN_IN;
+        return bands.map((b, i) => {
+            const out = {lo: b[0], hi: b[1], top: y / height, bottom: (y + strips[i]) / height};
+            y += strips[i] + gap;
+            return out;
+        });
+    }
+
+    // {seconds, hz} under the pointer, or null outside the plot. hz is null in the
+    // gaps between strips or when the sample rate is unknown.
+    function pointerAt(img, clientX, clientY, duration, sampleRate) {
+        const r = img.getBoundingClientRect();
+        if (!r.width || !r.height || !(duration > 0)) return null;
+        const fx = (clientX - r.left) / r.width, fy = (clientY - r.top) / r.height;
+        if (fx < PLOT_LEFT || fx > PLOT_RIGHT) return null;
+        const seconds = (fx - PLOT_LEFT) / (PLOT_RIGHT - PLOT_LEFT) * duration;
+        let hz = null;
+        if (sampleRate > 0) {
+            const strips = layoutFor(img.getAttribute('src') || '', sampleRate / 2);
+            if (fy < strips[0].top || fy > strips[strips.length - 1].bottom) return null;   // margins
+            const strip = strips.find(s => fy >= s.top && fy <= s.bottom);
+            if (strip) hz = strip.hi - (fy - strip.top) / (strip.bottom - strip.top) * (strip.hi - strip.lo);
+        }
+        return {seconds, hz};
+    }
+
     function setSegment(segment) {
         const rate = Number(segment && segment.sample_rate);
         const next = rate > 0 ? rate / 2 : DEFAULT_TOP;
@@ -415,5 +476,5 @@
         }
     }
 
-    window.PamSpectro = {init, imageUrl, setSegment, isDefaultView: () => isDefaultView()};
+    window.PamSpectro = {init, imageUrl, setSegment, pointerAt, layoutFor, isDefaultView: () => isDefaultView()};
 })();

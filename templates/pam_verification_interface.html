@@ -128,6 +128,8 @@
                                  aria-label="{{ _('Позиція відтворення') }}"></div>
                             
                             <!-- Boundary lines for the central region (long files only) -->
+                            <!-- Time and frequency under the pointer (2026-12-17). -->
+                            <div id="spectro-pointer" class="spectro-pointer" aria-hidden="true"></div>
                             <div id="region-start-line" class="region-line"></div>
                             <div id="region-end-line" class="region-line"></div>
 
@@ -294,7 +296,7 @@
 {% if g.lang_code == 'uk' %}
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/i18n/uk.js"></script>
 {% endif %}
-<script src="{{ url_for('pam.serve_pam_static', filename='js/spectro_view.js', lang_code=g.lang_code) }}?v=2"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/spectro_view.js', lang_code=g.lang_code) }}?v=3"></script>
 <script>
 $(document).ready(function() {
     let currentSegment = null;
@@ -727,6 +729,34 @@ $(document).ready(function() {
     audioPlayer.addEventListener('loadstart', function() {
         playbackLine.css('left', SPECTROGRAM_PADDING_LEFT_PERCENT + '%');
     });
+
+    // --- Pointer read-out: seconds from the segment start and frequency (2026-12-17). ---
+    const spectroPointer = document.getElementById('spectro-pointer');
+    if (spectrogramWrapper && spectroPointer) {
+        const numFmt = new Intl.NumberFormat({{ 'en-GB'|tojson if g.lang_code == 'en' else 'uk-UA'|tojson }});
+        const secLabel = {{ _('с')|tojson }}, hzLabel = {{ _('Гц')|tojson }};
+        spectrogramWrapper.addEventListener('mousemove', function(e) {
+            const img = document.getElementById('spectrogram-image');
+            const duration = audioPlayer.duration > 0 ? audioPlayer.duration
+                : Number(currentSegment && currentSegment.duration) || 0;
+            const p = (img && !spectrogramWrapper.classList.contains('loading'))
+                ? PamSpectro.pointerAt(img, e.clientX, e.clientY, duration,
+                                       Number(currentSegment && currentSegment.sample_rate))
+                : null;
+            if (!p) { spectroPointer.style.display = 'none'; return; }
+            let text = numFmt.format(Math.round(p.seconds * 100) / 100) + ' ' + secLabel;
+            if (p.hz !== null) text += ' · ' + numFmt.format(Math.round(p.hz / 10) * 10) + ' ' + hzLabel;
+            spectroPointer.textContent = text;
+            const rect = spectrogramWrapper.getBoundingClientRect();
+            const x = e.clientX - rect.left, y = e.clientY - rect.top;
+            spectroPointer.style.display = 'block';
+            // Keep the label inside the wrapper: flip to the left near the right edge.
+            const flip = x + 14 + spectroPointer.offsetWidth > rect.width;
+            spectroPointer.style.left = (flip ? x - 10 - spectroPointer.offsetWidth : x + 14) + 'px';
+            spectroPointer.style.top = Math.max(0, y - 28) + 'px';
+        });
+        spectrogramWrapper.addEventListener('mouseleave', function() { spectroPointer.style.display = 'none'; });
+    }
 
     // --- Click-to-seek: clicking the spectrogram seeks to that position. ---
     if (spectrogramWrapper) {

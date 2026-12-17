@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 12:17+0200\n"
+"POT-Creation-Date: 2026-12-17 13:31+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -86,11 +86,11 @@ msgstr ""
 msgid "Сегмент не знайдено."
 msgstr ""
 
-#: app/pam/routes.py:342 app/pam/templates/pam_verification_interface.html:587
+#: app/pam/routes.py:342 app/pam/templates/pam_verification_interface.html:589
 msgid "Сегмент позначено на повторний розгляд."
 msgstr ""
 
-#: app/pam/routes.py:347 app/pam/templates/pam_verification_interface.html:590
+#: app/pam/routes.py:347 app/pam/templates/pam_verification_interface.html:592
 msgid "Помилка позначення сегмента."
 msgstr ""
 
@@ -120,19 +120,19 @@ msgstr ""
 
 #: app/pam/segment_comments.py:117 app/pam/templates/pam_flagged_list.html:42
 #: app/pam/templates/pam_segment_comments.html:68
-#: app/pam/templates/pam_verification_interface.html:93
+#: app/pam/templates/pam_verification_interface.html:92
 #: app/pam/templates/pam_verifier_weights.html:280
 msgid "так"
 msgstr ""
 
 #: app/pam/segment_comments.py:117
-#: app/pam/templates/pam_verification_interface.html:94
+#: app/pam/templates/pam_verification_interface.html:93
 #: app/pam/templates/pam_verifier_weights.html:281
 msgid "ні"
 msgstr ""
 
 #: app/pam/segment_comments.py:117
-#: app/pam/templates/pam_verification_interface.html:95
+#: app/pam/templates/pam_verification_interface.html:94
 msgid "не знаю"
 msgstr ""
 
@@ -877,8 +877,8 @@ msgstr ""
 #: app/pam/templates/pam_import.html:216
 #: app/pam/templates/pam_sample_upload.html:418
 #: app/pam/templates/pam_service_log.html:242
-#: app/pam/templates/pam_verification_interface.html:138
-#: app/pam/templates/pam_verification_interface.html:279
+#: app/pam/templates/pam_verification_interface.html:140
+#: app/pam/templates/pam_verification_interface.html:281
 #: app/pam/templates/pam_verification_segments.html:107
 msgid "Завантаження..."
 msgstr ""
@@ -1390,7 +1390,7 @@ msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:89
 #: app/pam/templates/pam_segment_comments.html:42
-#: app/pam/templates/pam_verification_interface.html:207
+#: app/pam/templates/pam_verification_interface.html:209
 #: app/pam/templates/pam_verification_segments.html:52
 #: app/pam/templates/pam_verifier_weights.html:191
 #: app/pam/templates/pam_verifiers.html:44
@@ -1648,6 +1648,7 @@ msgstr ""
 #: app/pam/templates/pam_cooccurrence.html:844
 #: app/pam/templates/pam_cooccurrence.html:876
 #: app/pam/templates/pam_cooccurrence.html:897
+#: app/pam/templates/pam_verification_interface.html:737
 msgid "с"
 msgstr ""
 
@@ -1737,7 +1738,7 @@ msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:475
 #: app/pam/templates/pam_segment_window.html:181
-#: app/pam/templates/pam_verification_interface.html:506
+#: app/pam/templates/pam_verification_interface.html:508
 msgid "вікон"
 msgstr ""
 
@@ -4851,11 +4852,12 @@ msgid "вибрано"
 msgstr ""
 
 #: app/pam/templates/pam_soundscape.html:143
+#: app/pam/templates/pam_verification_interface.html:737
 msgid "Гц"
 msgstr ""
 
 #: app/pam/templates/pam_soundscape.html:144
-#: app/pam/templates/pam_verification_interface.html:323
+#: app/pam/templates/pam_verification_interface.html:325
 msgid "кГц"
 msgstr ""
 
@@ -5362,12 +5364,12 @@ msgstr ""
 msgid "Частка моїх відповідей серед сегментів за фільтром"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:90
-msgid "залишилось"
+#: app/pam/templates/pam_verification_interface.html:91
+msgid "Мої відповіді"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:92
-msgid "Мої відповіді"
+#: app/pam/templates/pam_verification_interface.html:95
+msgid "залишилось"
 msgstr ""
 
 #: app/pam/templates/pam_verification_interface.html:103
@@ -5390,294 +5392,294 @@ msgstr ""
 msgid "Позиція відтворення"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:153
+#: app/pam/templates/pam_verification_interface.html:155
 msgid "Ваш браузер не підтримує аудіо плеєр."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:156
+#: app/pam/templates/pam_verification_interface.html:158
 msgid "Аудіо грає по колу; після вашого вибору наступне вмикається автоматично"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:158
+#: app/pam/templates/pam_verification_interface.html:160
 msgid "Цикл (автоповтор)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:161
-#: app/pam/templates/pam_verification_interface.html:336
+#: app/pam/templates/pam_verification_interface.html:163
+#: app/pam/templates/pam_verification_interface.html:338
 msgid "Темна тема"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:169
+#: app/pam/templates/pam_verification_interface.html:171
 msgid "Налаштування сонограми"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:172
+#: app/pam/templates/pam_verification_interface.html:174
 msgid "Пресет смуг"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:177
+#: app/pam/templates/pam_verification_interface.html:179
 msgid "Для кого пресет"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:178
+#: app/pam/templates/pam_verification_interface.html:180
 msgid "лише для мене"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:179
+#: app/pam/templates/pam_verification_interface.html:181
 msgid "для всіх"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:182
+#: app/pam/templates/pam_verification_interface.html:184
 msgid "Зберегти як пресет"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:183
-#: app/pam/templates/pam_verification_interface.html:334
+#: app/pam/templates/pam_verification_interface.html:185
+#: app/pam/templates/pam_verification_interface.html:336
 msgid "Видалити пресет"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:187
+#: app/pam/templates/pam_verification_interface.html:189
 msgid "смуга"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:188
+#: app/pam/templates/pam_verification_interface.html:190
 msgid "До 3 смуг, кожна окремою стрічкою; вгорі смуга з найвищою верхньою межею."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:191
+#: app/pam/templates/pam_verification_interface.html:193
 msgid "Кольори"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:193
+#: app/pam/templates/pam_verification_interface.html:195
 msgid "Магма (як завжди)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:194
+#: app/pam/templates/pam_verification_interface.html:196
 msgid "Чорне на білому"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:195
+#: app/pam/templates/pam_verification_interface.html:197
 msgid "Біле на чорному"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:198
+#: app/pam/templates/pam_verification_interface.html:200
 msgid "Контраст"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:200
+#: app/pam/templates/pam_verification_interface.html:202
 msgid "Ліворуч видно слабші звуки, праворуч чистіший фон"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:204
+#: app/pam/templates/pam_verification_interface.html:206
 msgid "Прибрати рівний шум (лише зображення)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:205
+#: app/pam/templates/pam_verification_interface.html:207
 msgid "Фільтр під вибрані смуги у браузері; файли не змінюються"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:206
+#: app/pam/templates/pam_verification_interface.html:208
 msgid "Очищений звук"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:220
-#: app/pam/templates/pam_verification_interface.html:221
+#: app/pam/templates/pam_verification_interface.html:222
+#: app/pam/templates/pam_verification_interface.html:223
 msgid "Послухати на xeno-canto"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:227
+#: app/pam/templates/pam_verification_interface.html:229
 msgid "ТАК - правильно"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:230
+#: app/pam/templates/pam_verification_interface.html:232
 msgid "НІ - неправильно"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:233
+#: app/pam/templates/pam_verification_interface.html:235
 msgid "Пропустити"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:236
+#: app/pam/templates/pam_verification_interface.html:238
 msgid "Не знаю"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:239
-#: app/pam/templates/pam_verification_interface.html:240
-#: app/pam/templates/pam_verification_interface.html:272
+#: app/pam/templates/pam_verification_interface.html:241
+#: app/pam/templates/pam_verification_interface.html:242
+#: app/pam/templates/pam_verification_interface.html:274
 msgid "Повернутися до попередньої відповіді"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:242
-#: app/pam/templates/pam_verification_interface.html:243
+#: app/pam/templates/pam_verification_interface.html:244
+#: app/pam/templates/pam_verification_interface.html:245
 msgid "Позначити сегмент на повторний розгляд"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:249
+#: app/pam/templates/pam_verification_interface.html:251
 msgid "Коментар"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:251
-#: app/pam/templates/pam_verification_interface.html:252
+#: app/pam/templates/pam_verification_interface.html:253
+#: app/pam/templates/pam_verification_interface.html:254
 msgid ""
 "Тут можна лишити довільний коментар, наприклад вписати, які ще види чути,"
 " або з яким видом переплутано"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:255
+#: app/pam/templates/pam_verification_interface.html:257
 msgid "Необов'язково"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:266
+#: app/pam/templates/pam_verification_interface.html:268
 msgid "Сегменти для верифікації відсутні"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:267
+#: app/pam/templates/pam_verification_interface.html:269
 msgid ""
 "Немає сегментів для верифікації за вибраними критеріями, або ви вже "
 "верифікували всі доступні сегменти."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:269
+#: app/pam/templates/pam_verification_interface.html:271
 msgid "Повернути пропущені сегменти"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:322
+#: app/pam/templates/pam_verification_interface.html:324
 msgid "Смуга"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:324
+#: app/pam/templates/pam_verification_interface.html:326
 msgid "Нижня межа смуги"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:325
+#: app/pam/templates/pam_verification_interface.html:327
 msgid "Верхня межа смуги"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:326
+#: app/pam/templates/pam_verification_interface.html:328
 msgid "Прибрати смугу"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:327
+#: app/pam/templates/pam_verification_interface.html:329
 msgid "Уся смуга (стандартна сонограма)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:328
+#: app/pam/templates/pam_verification_interface.html:330
 msgid "Свій набір смуг"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:329
+#: app/pam/templates/pam_verification_interface.html:331
 msgid "Назва пресета українською:"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:330
+#: app/pam/templates/pam_verification_interface.html:332
 msgid "Назва пресета:"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:331
+#: app/pam/templates/pam_verification_interface.html:333
 msgid "Загальні"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:332
+#: app/pam/templates/pam_verification_interface.html:334
 msgid "Мої"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:333
+#: app/pam/templates/pam_verification_interface.html:335
 msgid "Назва англійською (за бажанням):"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:335
+#: app/pam/templates/pam_verification_interface.html:337
 msgid "Не вдалося зберегти зміни пресетів."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:337
+#: app/pam/templates/pam_verification_interface.html:339
 msgid "Світла тема"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:498
+#: app/pam/templates/pam_verification_interface.html:500
 msgid "Щойно завантажені сегменти"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:499
+#: app/pam/templates/pam_verification_interface.html:501
 msgid "Завантажена вибірка недоступна в цій вкладці."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:502
-#: app/pam/templates/pam_verification_interface.html:523
+#: app/pam/templates/pam_verification_interface.html:504
+#: app/pam/templates/pam_verification_interface.html:525
 msgid "верифікувати всі сегменти"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:518
+#: app/pam/templates/pam_verification_interface.html:520
 msgid "Черга звужена до клітинки атласу"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:519
+#: app/pam/templates/pam_verification_interface.html:521
 msgid "Черга звужена до одного вікна"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:573
+#: app/pam/templates/pam_verification_interface.html:575
 msgid "Коментар до позначки (за бажанням):"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:621
+#: app/pam/templates/pam_verification_interface.html:623
 msgid "Виправлення попередньої відповіді. Виберіть правильний варіант."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:914
+#: app/pam/templates/pam_verification_interface.html:944
 msgid "Помилка завантаження сегменту"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:965
+#: app/pam/templates/pam_verification_interface.html:995
 msgid "© Записи належать"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:965
+#: app/pam/templates/pam_verification_interface.html:995
 msgid "Копіювання і поширення заборонене."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:966
+#: app/pam/templates/pam_verification_interface.html:996
 msgid ""
 "© Записи належать установі, яка веде спостереження. Копіювання і "
 "поширення заборонене."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1022
-#: app/pam/templates/pam_verification_interface.html:1082
+#: app/pam/templates/pam_verification_interface.html:1052
+#: app/pam/templates/pam_verification_interface.html:1112
 msgid "Помилка збереження"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1023
+#: app/pam/templates/pam_verification_interface.html:1053
 msgid "Коментар не збережено: "
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1035
+#: app/pam/templates/pam_verification_interface.html:1065
 msgid "Немає активного сегменту для верифікації"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1061
+#: app/pam/templates/pam_verification_interface.html:1091
 msgid "Верифікацію збережено! (Підтверджено)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1062
+#: app/pam/templates/pam_verification_interface.html:1092
 msgid "Верифікацію збережено! (Відхилено)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1063
+#: app/pam/templates/pam_verification_interface.html:1093
 msgid "Позначено «не знаю» — більше не показуватиметься вам"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1064
+#: app/pam/templates/pam_verification_interface.html:1094
 msgid "Сегмент пропущено"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1068
+#: app/pam/templates/pam_verification_interface.html:1098
 msgid "Сегмент відхилено (3+ «не знаю») і більше не показуватиметься"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1083
+#: app/pam/templates/pam_verification_interface.html:1113
 msgid "Помилка: "
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1121
+#: app/pam/templates/pam_verification_interface.html:1151
 msgid "опрацьовано за цим фільтром"
 msgstr ""
 

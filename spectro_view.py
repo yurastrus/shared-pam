@@ -181,6 +181,31 @@ def strip_heights(bands) -> list:
     return [max(MIN_STRIP_IN, w * in_per_hz) for w in widths]
 
 
+# Vertical margins of a custom view, inches (the same absolute margins as the default image).
+BOTTOM_MARGIN_IN, TOP_MARGIN_IN = 0.6, 0.15
+# Default cached image (utils.generate_spectrogram_image): axes [0.12, 0.20, 0.864, 0.75],
+# linear 0 Hz .. Nyquist.
+DEFAULT_AXES_BOTTOM, DEFAULT_AXES_TOP = 0.20, 0.95
+
+
+def vertical_layout(bands, nyquist: float) -> list:
+    """Where each strip sits in a custom view: ``[(lo, hi, top, bottom), ...]``.
+
+    ``top`` / ``bottom`` are fractions of the image height from its top edge, strips in
+    drawing order (highest band first). The page's pointer read-out mirrors this
+    (static/js/spectro_view.js ``layoutFor``); the test checks both against the PNG.
+    """
+    bands = clamp_bands(bands, nyquist)
+    strips = strip_heights(bands)
+    gap = STRIP_GAP_IN if len(bands) > 1 else 0.0
+    height = BOTTOM_MARGIN_IN + TOP_MARGIN_IN + sum(strips) + gap * (len(bands) - 1)
+    out, y = [], TOP_MARGIN_IN
+    for (lo, hi), h in zip(bands, strips):
+        out.append((lo, hi, y / height, (y + h) / height))
+        y += h + gap
+    return out
+
+
 def _khz(v, _pos=None):
     return f'{v / 1000:.1f}' if v % 1000 else f'{v / 1000:.0f}'
 
@@ -210,7 +235,7 @@ def render_view(path: str, view: ViewSpec) -> bytes:
     face = '#1e1e1e' if view.dark else 'white'
     ink = '#d6d6d6' if view.dark else 'black'
     n = len(bands)
-    bottom_in, top_in = 0.6, 0.15            # same absolute margins as the default image
+    bottom_in, top_in = BOTTOM_MARGIN_IN, TOP_MARGIN_IN
     strips = strip_heights(bands)
     gap_in = STRIP_GAP_IN if n > 1 else 0.0
     height = bottom_in + top_in + sum(strips) + gap_in * (n - 1)
