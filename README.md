@@ -1060,7 +1060,8 @@ Managers can also upload through the API.
    (random / priority), registered as pending segments. A batch is a finished upload: cutting waits until
    nothing was uploaded for 2 h (or 24 h have passed, or space runs short; `--cut-now` skips the wait),
    else every cron run would take its own minimum of one segment per species. Only then `cut_at` is set. A file goes after
-   `synced_at` or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
+   `synced_at`, or at once when marked `no_copy` (the owner has it already: header `X-No-Copy: 1` at upload, or
+   `sync/no-copy` later, admin only), or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
 4. **Sync to the owner's computer** (`audio_sync_routes.py`, admin only): summary per location
    (ready, processing, copied, lost, expiry), list (soonest deleted first; `exclude` locations, `after` for paging), download (HTTP Range), ack with size and SHA-256.
    Clients live in the separate repo `pam-audio-sync` (`uploader/` for managers; `owner/` for this machine: a second tab of the same window, and a console tool).

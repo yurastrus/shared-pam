@@ -155,16 +155,16 @@ def known_names(conn, names):
 
 
 def enqueue(conn, *, original_name, stored_name, location_id, recorded_at,
-            duration_s, sample_rate, channels, size_bytes, user_id, sha256=None):
+            duration_s, sample_rate, channels, size_bytes, user_id, sha256=None, no_copy=False):
     """Insert the queue row. Returns its id, or None when this location and time are queued already."""
     return conn.execute(text("""
         INSERT INTO audio_uploads (original_name, stored_name, location_id, recorded_at,
-            duration_s, sample_rate, channels, size_bytes, uploaded_by, sha256)
-        VALUES (:o, :s, :l, :t, :d, :r, :c, :b, :u, :h)
+            duration_s, sample_rate, channels, size_bytes, uploaded_by, sha256, no_copy)
+        VALUES (:o, :s, :l, :t, :d, :r, :c, :b, :u, :h, :n)
         ON CONFLICT DO NOTHING RETURNING id"""),
         {'o': original_name, 's': stored_name, 'l': location_id, 't': recorded_at,
          'd': duration_s, 'r': sample_rate, 'c': channels, 'b': size_bytes,
-         'u': user_id, 'h': sha256}).scalar()
+         'u': user_id, 'h': sha256, 'n': bool(no_copy)}).scalar()
 
 
 def queue_summary(conn, limit=60):

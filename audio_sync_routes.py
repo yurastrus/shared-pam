@@ -29,7 +29,7 @@ def _scope(write=False):
 
 
 _READY = """u.status = 'done' AND u.cut_at IS NOT NULL AND u.deleted_at IS NULL
-              AND u.synced_at IS NULL AND u.sha256 IS NOT NULL"""
+              AND u.synced_at IS NULL AND u.sha256 IS NOT NULL AND NOT u.no_copy"""
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/summary')
@@ -39,6 +39,8 @@ def api_audio_sync_summary(lang_code):
     """Per location: what can be downloaded now, what is still processed, what was copied.
 
     ``lost`` = files the server deleted (age or space) before anybody confirmed a copy.
+    ``no_copy`` = files still here that will be deleted once cut, because no copy is needed.
+    ``last_id`` = the newest upload counted here, for ``sync/no-copy``.
     ``expires_at`` = when the oldest waiting file reaches ``audio_keep_days``.
     """
     _scope()
@@ -50,11 +52,14 @@ def api_audio_sync_summary(lang_code):
                    count(*) FILTER (WHERE {_READY}) AS ready,
                    COALESCE(sum(u.size_bytes) FILTER (WHERE {_READY}), 0)::bigint AS ready_bytes,
                    count(*) FILTER (WHERE u.deleted_at IS NULL AND u.synced_at IS NULL
-                                    AND u.status <> 'failed' AND u.cut_at IS NULL) AS processing,
+                                    AND u.status <> 'failed' AND u.cut_at IS NULL AND NOT u.no_copy) AS processing,
+                   count(*) FILTER (WHERE u.no_copy AND u.deleted_at IS NULL) AS no_copy,
+                   max(u.id) AS last_id,
                    count(*) FILTER (WHERE u.status = 'failed' AND u.deleted_at IS NULL) AS failed,
                    count(*) FILTER (WHERE u.synced_at IS NOT NULL) AS copied,
                    COALESCE(sum(u.size_bytes) FILTER (WHERE u.synced_at IS NOT NULL), 0)::bigint AS copied_bytes,
-                   count(*) FILTER (WHERE u.deleted_at IS NOT NULL AND u.synced_at IS NULL) AS lost,
+                   count(*) FILTER (WHERE u.deleted_at IS NOT NULL AND u.synced_at IS NULL
+                                    AND NOT u.no_copy) AS lost,
                    min(u.finished_at) FILTER (WHERE {_READY}) + make_interval(days => :d) AS expires_at
             FROM audio_uploads u LEFT JOIN locations l USING (location_id)
             GROUP BY u.location_id, l.location_name
@@ -64,6 +69,32 @@ def api_audio_sync_summary(lang_code):
     for r in rows:
         r['expires_at'] = r['expires_at'].isoformat() if r['expires_at'] else None
     return jsonify({'locations': rows, 'keep_days': days})
+
+
+@pam_bp.route('/<lang_code>/api/pam/audio/sync/no-copy', methods=['POST'])
+@csrf.exempt
+@limiter.limit('600/hour')
+@limit_failed_logins
+def api_audio_sync_no_copy(lang_code):
+    """The owner has these recordings already: ``{"location_id": ..., "last_id": ...}``.
+
+    Marks the location's files up to ``last_id`` (what the person saw, not what arrived since).
+    They leave the server once their segments are cut."""
+    _scope(write=True)
+    data = request.get_json(silent=True) or {}
+    location_id, last_id = data.get('location_id'), data.get('last_id')
+    if type(location_id) is not int or type(last_id) is not int:
+        return jsonify({'error': 'location_id and last_id are required'}), 400
+    conn = get_pam_db_connection()
+    try:
+        marked = conn.execute(text("""
+            UPDATE audio_uploads SET no_copy = true
+            WHERE location_id = :l AND id <= :i AND deleted_at IS NULL AND synced_at IS NULL AND NOT no_copy"""),
+            {'l': location_id, 'i': last_id}).rowcount
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'marked': marked})
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/list')

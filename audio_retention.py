@@ -3,6 +3,7 @@
 
 A file leaves the server only after its verification segments were cut (``cut_at``):
 * when the owner's computer confirmed a verified copy (``synced_at``), or
+* when the owner said no copy is needed (``no_copy``), or
 * when it is older than ``audio_keep_days`` (default 14) since classification, or
 * early, oldest first, when the free space is below the limit (``reclaim``).
 
@@ -43,7 +44,7 @@ def cleanup(app, conn, log=print):
     rows = conn.execute(text(f"""
         SELECT id, stored_name FROM audio_uploads
         WHERE {_REMOVABLE}
-          AND (synced_at IS NOT NULL OR finished_at < now() - make_interval(days => :d))
+          AND (synced_at IS NOT NULL OR no_copy OR finished_at < now() - make_interval(days => :d))
         ORDER BY finished_at"""), {'d': int(keep_days)}).fetchall()
     freed = 0
     for upload_id, stored_name in rows:

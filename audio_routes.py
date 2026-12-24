@@ -212,7 +212,9 @@ def api_audio_upload(lang_code):
     """Body = one FLAC file. Headers: X-Original-Name (URL-encoded), X-Location-Id.
 
     Admin (any location) or a manager by username:password (locations of the
-    institutions they manage in PAM). Anyone may write their own uploader."""
+    institutions they manage in PAM). Anyone may write their own uploader.
+    X-No-Copy: 1 (admin only, ignored from others): the recording leaves the server as soon as
+    its segments are cut, because the owner has it already."""
     user, scope_ids = caller(write=True)
     original = os.path.basename(unquote(request.headers.get('X-Original-Name', '')).replace('\\', '/'))
     try:
@@ -271,7 +273,8 @@ def api_audio_upload(lang_code):
                                location_id=location_id, recorded_at=recorded_at,
                                duration_s=duration, sample_rate=rate, channels=channels,
                                size_bytes=received, user_id=user.id,
-                               sha256=digest.hexdigest())
+                               sha256=digest.hexdigest(),
+                               no_copy=scope_ids is None and request.headers.get('X-No-Copy') == '1')
         if upload_id is None:
             conn.rollback()
             return jsonify({'error': 'this location and time are already queued',
