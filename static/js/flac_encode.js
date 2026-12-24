@@ -5,11 +5,16 @@
 // .wav (16 or 24 bit, any rate, mono or stereo) is encoded losslessly with
 // libflac (static/vendor/libflac, MIT). Samples are never resampled or scaled:
 // decoding the result gives exactly the WAV samples.
+//
+// PamFlac.createPool(n) -> {toFlac, close}: the same in n background workers (this
+// file is also the worker script). Browsers slow down the timers of a hidden tab, so
+// encoding on the page itself dropped from ~58 to ~10 files a minute; workers keep going.
 (function (root) {
     'use strict';
 
     // The vendored encoder sits next to js/ in the same static folder.
-    const SELF = document.currentScript && document.currentScript.src || '';
+    const IN_WORKER = typeof document === 'undefined';
+    const SELF = IN_WORKER ? root.location.href : (document.currentScript && document.currentScript.src || '');
     const LIBFLAC_URL = SELF.replace(/js\/flac_encode\.js.*$/, 'vendor/libflac/libflac.min.wasm.js');
     const COMPRESSION = 5;            // libflac default level
     const FRAMES_PER_CALL = 65536;
@@ -19,15 +24,21 @@
         if (loading) return loading;
         loading = new Promise(function (resolve, reject) {
             if (root.Flac && root.Flac.isReady && root.Flac.isReady()) return resolve(root.Flac);
-            const s = document.createElement('script');
-            s.src = LIBFLAC_URL;
-            s.onerror = function () { reject(new Error('Cannot load the FLAC encoder')); };
-            s.onload = function () {
+            function started() {
                 const Flac = root.Flac;
                 if (!Flac) return reject(new Error('FLAC encoder did not start'));
                 if (Flac.isReady()) return resolve(Flac);
                 Flac.on('ready', function () { resolve(Flac); });
-            };
+            }
+            if (IN_WORKER) {
+                root.FLAC_SCRIPT_LOCATION = LIBFLAC_URL.replace(/[^/]*$/, '');   // where the .wasm is
+                root.importScripts(LIBFLAC_URL);
+                return started();
+            }
+            const s = document.createElement('script');
+            s.src = LIBFLAC_URL;
+            s.onerror = function () { reject(new Error('Cannot load the FLAC encoder')); };
+            s.onload = started;
             document.head.appendChild(s);
         });
         return loading;
@@ -133,5 +144,58 @@
         throw new Error('Only WAV and FLAC files are accepted: ' + file.name);
     }
 
-    root.PamFlac = {toFlac: toFlac, parseWav: parseWav, loadLibFlac: loadLibFlac};
+    function createPool(size) {
+        const idle = [], waiting = [], workers = [];
+        let broken = typeof Worker === 'undefined' || !SELF;
+        function drop(worker) {
+            worker.terminate();
+            workers.splice(workers.indexOf(worker), 1);
+        }
+        function next() {
+            while (waiting.length && idle.length) run(idle.pop(), waiting.shift());
+            // No worker left: encode on the page, slower but working.
+            if (broken && !workers.length) waiting.splice(0).forEach(function (job) {
+                toFlac(job.file).then(job.resolve, job.reject);
+            });
+        }
+        function run(worker, job) {
+            worker.onmessage = function (e) {
+                idle.push(worker);
+                if (e.data.blob) job.resolve(e.data.blob); else job.reject(new Error(e.data.error));
+                next();
+            };
+            worker.onerror = function () {      // the worker itself failed, not this file
+                broken = true;
+                drop(worker);
+                waiting.unshift(job);
+                next();
+            };
+            worker.postMessage(job.file);
+        }
+        for (let i = 0; i < size && !broken; i++) {
+            try {
+                const w = new Worker(SELF);
+                workers.push(w); idle.push(w);
+            } catch (e) { broken = true; }
+        }
+        return {
+            toFlac: function (file) {
+                if (/\.flac$/i.test(file.name)) return Promise.resolve(file);
+                return new Promise(function (resolve, reject) {
+                    waiting.push({file: file, resolve: resolve, reject: reject});
+                    next();
+                });
+            },
+            close: function () { workers.slice().forEach(drop); },
+        };
+    }
+
+    if (IN_WORKER) {
+        root.onmessage = function (e) {
+            toFlac(e.data).then(function (blob) { root.postMessage({blob: blob}); },
+                                function (err) { root.postMessage({error: err.message}); });
+        };
+    }
+
+    root.PamFlac = {toFlac: toFlac, createPool: createPool, parseWav: parseWav, loadLibFlac: loadLibFlac};
 })(typeof window !== 'undefined' ? window : this);

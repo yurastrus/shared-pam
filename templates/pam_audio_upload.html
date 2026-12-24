@@ -124,7 +124,7 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/flac_encode.js', lang_code=g.lang_code) }}?v=1"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/flac_encode.js', lang_code=g.lang_code) }}?v=2"></script>
 <script src="{{ url_for('pam.serve_pam_static', filename='js/marker_spread.js', lang_code=g.lang_code) }}?v=1"></script>
 <script>
 window.PAM_AUDIO_UPLOAD = {
@@ -152,5 +152,5 @@ window.PAM_AUDIO_UPLOAD = {
     }|tojson }}
 };
 </script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/audio_upload.js', lang_code=g.lang_code) }}?v=1"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/audio_upload.js', lang_code=g.lang_code) }}?v=2"></script>
 {% endblock %}

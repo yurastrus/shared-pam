@@ -173,7 +173,7 @@ def api_audio_known(lang_code):
 
 @pam_bp.route('/<lang_code>/api/pam/audio/upload', methods=['POST'])
 @csrf.exempt
-@limiter.limit('6000/hour')
+@limiter.limit('20000/hour')
 @limit_failed_logins
 def api_audio_upload(lang_code):
     """Body = one FLAC file. Headers: X-Original-Name (URL-encoded), X-Location-Id.

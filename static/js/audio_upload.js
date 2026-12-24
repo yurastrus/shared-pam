@@ -6,11 +6,13 @@ $(function () {
     'use strict';
     const cfg = window.PAM_AUDIO_UPLOAD, T = cfg.text, locations = cfg.locations;
     const CSRF = $('#csrf-field').val();
-    const PARALLEL = 2, RETRIES = 2, PREVIEW = 200, MAX_ERRORS = 100;
+    const PARALLEL = 4, RETRIES = 2, PREVIEW = 200, MAX_ERRORS = 100;
     const el = (id) => document.getElementById(id);
     const show = (id, on) => { el(id).hidden = !on; };
 
-    let files = [], running = false, stopped = false, outOfSpace = false;
+    // One core stays free for the page and the rest of the computer.
+    const WORKERS = Math.max(1, Math.min(PARALLEL, (navigator.hardwareConcurrency || 4) - 1));
+    let files = [], encoder = null, running = false, stopped = false, outOfSpace = false;
     let activeId = null, creating = false, draftMarker = null;
 
     // ── Location list ────────────────────────────────────────────────────
@@ -264,7 +266,7 @@ $(function () {
             return { error: `> ${cfg.maxFileMb} MB`, retry: false };
         }
         try {
-            blob = await PamFlac.toFlac(file, () => {});
+            blob = await encoder.toFlac(file);
         } catch (e) {
             return { error: e.message, retry: false };
         }
@@ -316,6 +318,7 @@ $(function () {
         } catch (e) { /* the upload itself rejects duplicates */ }
         progress();
 
+        encoder = PamFlac.createPool(WORKERS);
         el('progress-text').textContent = T.converting;
         for (let pass = 0; pass <= RETRIES && todo.length && !stopped; pass++) {
             const again = [];
@@ -343,6 +346,7 @@ $(function () {
             todo = again;
         }
 
+        encoder.close();
         running = false;
         lock(false);
         show('upload-progress', false);
