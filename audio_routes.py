@@ -15,10 +15,12 @@ from flask import abort, current_app, g, jsonify, render_template, request
 from flask_login import current_user, login_required
 from sqlalchemy import text
 
+from app.extensions import csrf, limiter
 from app.utils.decorators import role_required
 
 from . import audio_ingest as ai
 from . import pam_bp, pam_settings
+from .audio_auth import caller, may_use_location
 from .utils import get_pam_db_connection
 
 _CHUNK = 1 << 20
@@ -65,10 +67,13 @@ def api_audio_queue(lang_code):
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/known', methods=['POST'])
-@login_required
-@role_required('admin')
+@csrf.exempt
+@limiter.limit('600/hour')
 def api_audio_known(lang_code):
-    """Which of the given file names are already queued or archived (for resuming)."""
+    """Which of the given file names are already queued or archived (for resuming).
+
+    Admin, or a manager by username:password (see audio_auth)."""
+    caller(write=True)
     names = (request.get_json(silent=True) or {}).get('names') or []
     if not isinstance(names, list) or len(names) > 5000:
         return jsonify({'error': 'names: a list of at most 5000'}), 400
@@ -83,10 +88,14 @@ def api_audio_known(lang_code):
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/upload', methods=['POST'])
-@login_required
-@role_required('admin')
+@csrf.exempt
+@limiter.limit('6000/hour')
 def api_audio_upload(lang_code):
-    """Body = one FLAC file. Headers: X-Original-Name (URL-encoded), X-Location-Id."""
+    """Body = one FLAC file. Headers: X-Original-Name (URL-encoded), X-Location-Id.
+
+    Admin (any location) or a manager by username:password (locations of the
+    institutions they manage in PAM). Anyone may write their own uploader."""
+    user, scope_ids = caller(write=True)
     original = os.path.basename(unquote(request.headers.get('X-Original-Name', '')).replace('\\', '/'))
     try:
         location_id = int(request.headers.get('X-Location-Id', ''))
@@ -107,6 +116,8 @@ def api_audio_upload(lang_code):
         if conn.execute(text('SELECT 1 FROM locations WHERE location_id = :l'),
                         {'l': location_id}).scalar() is None:
             return jsonify({'error': 'unknown location'}), 400
+        if not may_use_location(conn, scope_ids, location_id):
+            return jsonify({'error': 'this location is not one of your institutions'}), 403
         if ai.known_names(conn, [original]):
             return jsonify({'error': 'already queued or in the archive', 'duplicate': True}), 409
         try:
@@ -138,7 +149,7 @@ def api_audio_upload(lang_code):
         upload_id = ai.enqueue(conn, original_name=original, stored_name=stored,
                                location_id=location_id, recorded_at=recorded_at,
                                duration_s=duration, sample_rate=rate, channels=channels,
-                               size_bytes=received, user_id=current_user.id,
+                               size_bytes=received, user_id=user.id,
                                sha256=digest.hexdigest())
         if upload_id is None:
             conn.rollback()
