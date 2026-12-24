@@ -149,6 +149,29 @@ def api_audio_queue(lang_code):
     return jsonify(out)
 
 
+@pam_bp.route('/<lang_code>/api/pam/audio/locations')
+@csrf.exempt
+@limiter.limit('300/hour')
+@limit_failed_logins
+def api_audio_locations(lang_code):
+    """Institutions and locations the caller may upload to, for the desktop uploader.
+
+    Admin: all; a manager by username:password: only what they manage (see audio_auth)."""
+    _user, ids = caller()
+    query = Institution.query.order_by(Institution.name_uk)
+    if ids is not None:
+        query = query.filter(Institution.id.in_(ids))
+    conn = get_pam_db_connection()
+    try:
+        locations = upload_locations(conn, ids, lang_code)
+    finally:
+        conn.close()
+    return jsonify({'institutions': [{'id': i.id, 'name': i.label(lang_code)} for i in query],
+                    'locations': [{k: loc[k] for k in ('id', 'name', 'latitude', 'longitude',
+                                                   'institution_ids', 'recording_count')}
+                                  for loc in locations]})
+
+
 @pam_bp.route('/<lang_code>/api/pam/audio/known', methods=['POST'])
 @csrf.exempt
 @limiter.limit('600/hour')
