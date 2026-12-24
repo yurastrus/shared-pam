@@ -13,7 +13,7 @@
     const $ = (id) => document.getElementById(id);
     const T = JSON.parse(root.dataset.text || '{}');
 
-    let files = [], running = false, stopped = false;
+    let files = [], running = false, stopped = false, settingsDirty = false;
     const stats = {total: 0, done: 0, skipped: 0, failed: 0};
 
     function say(el, text, cls) { el.textContent = text; el.className = cls || ''; }
@@ -111,8 +111,10 @@
         const s = d.settings || {};
         say($('space-info'), T.free + ': ' + d.free_gb + ' GB (' + T.limit + ': ' + s.audio_min_free_gb + ' GB)',
             d.free_gb < s.audio_min_free_gb ? 'err' : '');
-        $('set-free').value = s.audio_min_free_gb; $('set-below').value = s.audio_below_threshold_percent;
-        $('set-days').value = s.audio_keep_days;
+        if (!settingsDirty) {       // the 10 s poll must not wipe what is being typed
+            $('set-free').value = s.audio_min_free_gb; $('set-below').value = s.audio_below_threshold_percent;
+            $('set-days').value = s.audio_keep_days;
+        }
         const body = $('queue-rows'); body.innerHTML = '';
         (d.rows || []).forEach((r) => {
             const tr = document.createElement('tr');
@@ -140,11 +142,13 @@
     $('pick-folder').addEventListener('change', (e) => setFiles(e.target.files));
     $('start-btn').addEventListener('click', start);
     $('stop-btn').addEventListener('click', () => { stopped = true; $('stop-btn').disabled = true; });
+    $('settings-form').addEventListener('input', () => { settingsDirty = true; });
     $('settings-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const r = await post(URLS.settings, JSON.stringify({
             audio_min_free_gb: $('set-free').value, audio_below_threshold_percent: $('set-below').value,
             audio_keep_days: $('set-days').value}), {'Content-Type': 'application/json'});
+        if (r.status === 200) settingsDirty = false;
         say($('settings-msg'), r.status === 200 ? T.saved : (r.data.error || r.status), r.status === 200 ? 'ok' : 'err');
         loadQueue();
     });

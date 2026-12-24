@@ -143,6 +143,15 @@
             </a>
             {% endif %}
 
+            {# Server-side audio processing: same admin-only rule as the page itself. #}
+            {% if is_admin %}
+            <a class="hub-card" href="{{ url_for('pam.pam_audio_page', lang_code=g.lang_code) }}">
+                <span class="hub-card__icon">🎙️</span>
+                <span class="hub-card__title">{{ _('Аудіо на сервері') }}</span>
+                <span class="hub-card__desc">{{ _('Завантаження записів на сервер, черга розпізнавання BirdNET і налаштування зберігання.') }}</span>
+            </a>
+            {% endif %}
+
             {% if can_export %}
             <a class="hub-card" href="{{ url_for('pam.pam_data_export', lang_code=g.lang_code) }}">
                 <span class="hub-card__icon">📥</span>

@@ -2,8 +2,8 @@
 """Admin page and API for server-side audio processing (stage 1: the upload queue).
 
 ``/<lang>/pam/admin/audio`` converts recordings to FLAC in the browser and sends
-them one by one; ``/api/pam/audio/upload`` writes the body straight to the audio
-volume (never to /tmp: the system disk is small), checks it and queues it.
+them one by one; ``/api/pam/audio/upload`` writes the body to the audio volume,
+checks it and queues it (nginx spools the request on the system disk first).
 Admin only while the processing is being proven.
 """
 import hashlib
@@ -20,7 +20,7 @@ from app.utils.decorators import role_required
 
 from . import audio_ingest as ai
 from . import pam_bp, pam_settings
-from .audio_auth import caller, may_use_location
+from .audio_auth import caller, limit_failed_logins, may_use_location
 from .utils import get_pam_db_connection
 
 _CHUNK = 1 << 20
@@ -69,6 +69,7 @@ def api_audio_queue(lang_code):
 @pam_bp.route('/<lang_code>/api/pam/audio/known', methods=['POST'])
 @csrf.exempt
 @limiter.limit('600/hour')
+@limit_failed_logins
 def api_audio_known(lang_code):
     """Which of the given file names are already queued or archived (for resuming).
 
@@ -90,6 +91,7 @@ def api_audio_known(lang_code):
 @pam_bp.route('/<lang_code>/api/pam/audio/upload', methods=['POST'])
 @csrf.exempt
 @limiter.limit('6000/hour')
+@limit_failed_logins
 def api_audio_upload(lang_code):
     """Body = one FLAC file. Headers: X-Original-Name (URL-encoded), X-Location-Id.
 
@@ -124,6 +126,8 @@ def api_audio_upload(lang_code):
             ai.ensure_room(current_app, conn, size)
         except ai.Rejected as e:
             return jsonify({'error': str(e)}), e.code
+        # No open transaction while the body arrives: a slow one would be killed as idle.
+        conn.rollback()
 
         stored = ai.stored_name_for(location_id, recorded_at)
         inbox = ai.inbox_dir(current_app)

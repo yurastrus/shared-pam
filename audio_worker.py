@@ -138,11 +138,14 @@ def claim_batch(conn, limit, exclude=()):
 
 
 def release_stale(conn, minutes=240):
-    """Files left 'processing' by a worker that died go back to the queue."""
+    """Files left 'processing' by a worker that died go back to the queue.
+
+    It counts as an attempt: a file that kills the worker must not come back forever."""
     return conn.execute(text("""
-        UPDATE audio_uploads SET status = 'queued'
+        UPDATE audio_uploads SET attempts = attempts + 1, error = 'the worker stopped midway',
+            status = CASE WHEN attempts + 1 >= :max THEN 'failed' ELSE 'queued' END
         WHERE status = 'processing' AND started_at < now() - make_interval(mins => :m)"""),
-        {'m': minutes}).rowcount
+        {'m': minutes, 'max': MAX_ATTEMPTS}).rowcount
 
 
 def thresholds(conn):
@@ -253,6 +256,9 @@ def _classify(app, conn, uploads, runner, floor, below_percent, log):
             return 0, 0
         try:
             detections = runner(app, in_dir, out_dir, floor)
+            strangers = {d[0] for d in detections} - {u['stored_name'] for u in present}
+            if strangers:      # else its detections would be lost and the file saved as silent
+                raise BirdnetFailed(f'BirdNET reported unknown files: {sorted(strangers)[:3]}')
         except (BirdnetFailed, subprocess.TimeoutExpired, OSError) as exc:
             if len(present) > 1:
                 log(f'batch of {len(present)} failed ({str(exc)[:120]}); trying files one by one')
@@ -285,8 +291,10 @@ def _classify(app, conn, uploads, runner, floor, below_percent, log):
         shutil.rmtree(work, ignore_errors=True)
 
 
-def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks=True):
-    """Process the queue until it is empty (or ``max_files``). Returns a summary dict."""
+def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks=True, cut_now=False):
+    """Process the queue until it is empty (or ``max_files``). Returns a summary dict.
+
+    ``cut_now``: cut segments without waiting for the upload batch to finish."""
     summary = {'done': 0, 'failed': 0, 'skipped_reason': None}
     handled = set()
     root = ai.audio_root(app)
@@ -297,7 +305,8 @@ def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks
         summary['skipped_reason'] = 'another worker is running'
         return summary
     try:
-        released = release_stale(conn)
+        # Holding the lock means no other worker is alive, so nothing can be in progress.
+        released = release_stale(conn, 0) if use_locks and fcntl else release_stale(conn)
         conn.commit()
         if released:
             log(f'{released} stale file(s) back in the queue')
@@ -316,6 +325,7 @@ def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks
                 handled.update(u['id'] for u in batch)
                 floor = FLOOR_WITH_SAMPLING if below_percent > 0 else min(
                     [DEFAULT_THRESHOLD] + list(thresholds(conn).values()))
+                conn.commit()      # BirdNET may run for minutes; an idle transaction is killed after 5
                 t0 = time.monotonic()
                 done, failed = _classify(app, conn, batch, runner, floor, below_percent, log)
                 summary['done'] += done
@@ -327,7 +337,11 @@ def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks
         # Cutting and retention need no BirdNET and little CPU: every run, even when
         # DeepFaune held the classification back.
         from . import audio_cut, audio_retention
-        summary['cut'] = audio_cut.cut_pending(app, conn, log)
+        if cut_now or audio_cut.batch_ready(app, conn):
+            summary['cut'] = audio_cut.cut_pending(app, conn, log)
+        else:
+            summary['cut'] = {'cut': 0, 'failed': 0, 'files': 0}
+        conn.commit()
         summary['retention'] = audio_retention.cleanup(app, conn, log)
         if summary['cut']['cut'] or summary['cut']['failed']:
             log(f"segments: {summary['cut']['cut']} cut, {summary['cut']['failed']} failed "

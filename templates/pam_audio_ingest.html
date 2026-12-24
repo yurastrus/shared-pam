@@ -87,6 +87,6 @@
 {% block scripts %}
 {% if ready %}
 <script src="{{ url_for('pam.serve_pam_static', filename='js/flac_encode.js', lang_code=g.lang_code) }}?v=1"></script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/audio_ingest.js', lang_code=g.lang_code) }}?v=1"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/audio_ingest.js', lang_code=g.lang_code) }}?v=2"></script>
 {% endif %}
 {% endblock %}

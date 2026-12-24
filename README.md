@@ -1037,14 +1037,16 @@ as long as the rules say. Admin page `/<lang>/pam/admin/audio`; managers can upl
    ≤ 300 MB, ≤ 3 h), SHA-256 stored, queued in `audio_uploads`. Name must contain `_YYYYMMDD_HHMMSS`.
    Free space below `audio_min_free_gb` (10, setting) first replaces the oldest classified and cut
    files, then refuses (507). Auth: admin, or HTTP Basic login of a manager for locations of institutions
-   they manage (`audio_auth.py`; checked each request).
+   they manage (`audio_auth.py`; checked each request; 5 refused logins a minute per address, as on the login page).
 2. **Worker** (`audio_worker.py`, `flask pam-audio-worker`, cron every 10 min): runs BirdNET 2.4
    (`PAM_BIRDNET_PYTHON`, `PAM_BIRDNET_WORKERS`, species list `data/birdnet_species_list.txt`), never at
    the same time as DeepFaune (`/tmp/biomon-ai-batch.lock`). Writes `recordings` (even with 0 detections)
    and `detections` ≥ `species.audio_min_confidence`; 1 % of lower ones go to `audio_below_threshold_detections`.
 3. **Cutting and retention** (`audio_cut.py`, `audio_retention.py`, same command): per species
    `audio_verify_percent` (≥ 1 per batch) of detections → 9 s FLAC segments through `segment_selection`
-   (random / priority), registered as pending segments. Only then `cut_at` is set. A file goes after
+   (random / priority), registered as pending segments. A batch is a finished upload: cutting waits until
+   nothing was uploaded for 2 h (or 24 h have passed, or space runs short; `--cut-now` skips the wait),
+   else every cron run would take its own minimum of one segment per species. Only then `cut_at` is set. A file goes after
    `synced_at` or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
 4. **Sync to the owner's computer** (`audio_sync_routes.py`, admin only): list, download, ack with size and SHA-256.
    Clients live in the separate repo `pam-audio-sync` (`uploader/` for managers, `owner/` for this machine).

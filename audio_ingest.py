@@ -124,16 +124,26 @@ def ensure_room(app, conn, incoming_bytes):
             raise Rejected('not enough free space on the server', 507)
 
 
+def _name_variants(name):
+    stem, ext = os.path.splitext(name)
+    return {name} | ({stem + e for e in ('.wav', '.WAV', '.flac', '.FLAC')}
+                     if ext.lower() in ('.wav', '.flac') else set())
+
+
 def known_names(conn, names):
-    """Names already queued or already present as recordings."""
-    names = list(names)
-    if not names:
+    """Which of ``names`` are already queued or present as recordings.
+
+    The archive holds both .wav and .flac names, and a recording converted to FLAC
+    is still the same recording: the extension is ignored."""
+    wanted = {name: _name_variants(name) for name in names}
+    if not wanted:
         return set()
+    names = sorted(set().union(*wanted.values()))
     found = {r[0] for r in conn.execute(text(
         'SELECT original_name FROM audio_uploads WHERE original_name = ANY(:n)'), {'n': names})}
     found |= {r[0] for r in conn.execute(text(
         'SELECT filename FROM recordings WHERE filename = ANY(:n)'), {'n': names})}
-    return found
+    return {name for name, variants in wanted.items() if variants & found}
 
 
 def enqueue(conn, *, original_name, stored_name, location_id, recorded_at,

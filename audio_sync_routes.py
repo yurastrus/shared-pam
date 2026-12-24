@@ -17,7 +17,7 @@ from sqlalchemy import text
 from app.extensions import csrf, limiter
 
 from . import audio_ingest as ai
-from .audio_auth import caller
+from .audio_auth import caller, limit_failed_logins
 from . import pam_bp
 from .utils import get_pam_db_connection
 
@@ -27,16 +27,12 @@ def _scope(write=False):
     return caller(write=write, admin_only=True)
 
 
-def _scope_sql(ids, alias='u'):
-    return '', {}
-
-
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/list')
 @limiter.limit('600/hour')
+@limit_failed_logins
 def api_audio_sync_list(lang_code):
     """Classified, cut, not yet confirmed files that are still on the server."""
-    _user, ids = _scope()
-    cond, params = _scope_sql(ids)
+    _scope()
     conn = get_pam_db_connection()
     try:
         rows = [dict(r._mapping) for r in conn.execute(text("""
@@ -45,8 +41,7 @@ def api_audio_sync_list(lang_code):
             FROM audio_uploads u LEFT JOIN locations l USING (location_id)
             WHERE u.status = 'done' AND u.cut_at IS NOT NULL AND u.deleted_at IS NULL
               AND u.synced_at IS NULL AND u.sha256 IS NOT NULL
-            """ + cond + """
-            ORDER BY u.id LIMIT 500"""), params)]
+            ORDER BY u.id LIMIT 500"""))]
     finally:
         conn.close()
     for r in rows:
@@ -55,16 +50,16 @@ def api_audio_sync_list(lang_code):
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/<int:upload_id>/file')
-@limiter.limit('600/hour')
+@limiter.limit('6000/hour')
+@limit_failed_logins
 def api_audio_sync_file(lang_code, upload_id):
-    _user, ids = _scope()
-    cond, params = _scope_sql(ids)
+    _scope()
     conn = get_pam_db_connection()
     try:
         row = conn.execute(text("""
             SELECT u.stored_name, u.original_name FROM audio_uploads u
-            WHERE u.id = :i AND u.status = 'done' AND u.deleted_at IS NULL""" + cond),
-            {'i': upload_id, **params}).first()
+            WHERE u.id = :i AND u.status = 'done' AND u.deleted_at IS NULL"""),
+            {'i': upload_id}).first()
     finally:
         conn.close()
     if row is None:
@@ -77,17 +72,17 @@ def api_audio_sync_file(lang_code, upload_id):
 
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/<int:upload_id>/ack', methods=['POST'])
 @csrf.exempt
-@limiter.limit('600/hour')
+@limiter.limit('6000/hour')
+@limit_failed_logins
 def api_audio_sync_ack(lang_code, upload_id):
     """The client verified its copy: ``{"sha256": ..., "size": ...}`` must match the upload."""
-    _user, ids = _scope(write=True)
-    cond, params = _scope_sql(ids)
+    _scope(write=True)
     data = request.get_json(silent=True) or {}
     conn = get_pam_db_connection()
     try:
         row = conn.execute(text(
-            'SELECT u.sha256, u.size_bytes, u.status FROM audio_uploads u WHERE u.id = :i' + cond),
-            {'i': upload_id, **params}).first()
+            'SELECT u.sha256, u.size_bytes, u.status FROM audio_uploads u WHERE u.id = :i'),
+            {'i': upload_id}).first()
         if row is None or row[2] != 'done':
             abort(404)
         if str(data.get('sha256', '')).lower() != (row[0] or '') or data.get('size') != row[1]:

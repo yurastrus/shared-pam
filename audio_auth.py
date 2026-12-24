@@ -8,20 +8,30 @@ from flask import abort, current_app, request
 from flask_login import current_user
 from sqlalchemy import text
 
-from app.extensions import csrf
+from app.extensions import csrf, limiter
+
+# Password guessing: the login form allows 5 tries a minute, so must this. Only refused
+# logins (401) count, and all audio endpoints share one budget per address.
+limit_failed_logins = limiter.shared_limit(
+    '5/minute;50/hour', scope='pam-audio-auth',
+    deduct_when=lambda response: response.status_code == 401)
 
 
 def basic_user():
     """The user named by HTTP Basic credentials, or None. Active accounts only."""
     from app.extensions import bcrypt
     from app.models import User
+    from app.routes.main import _dummy_password_hash
     auth = request.authorization
     if not auth or auth.type != 'basic' or not auth.username or not auth.password:
         return None
     user = User.query.filter_by(username=auth.username).first()
-    if user is None or not user.is_active:
-        return None
-    if not bcrypt.check_password_hash(user.password_hash, auth.password):
+    # Compare a hash for unknown names too: the response time must not tell which logins exist.
+    known = bcrypt.check_password_hash(
+        user.password_hash if user else _dummy_password_hash(), auth.password)
+    if user is None or not known or not user.is_active:
+        current_app.logger.warning(
+            f'Failed audio API login: username={auth.username!r} from {request.remote_addr}')
         return None
     return user
 

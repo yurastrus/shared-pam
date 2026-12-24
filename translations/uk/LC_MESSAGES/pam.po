@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 09:05+0200\n"
+"POT-Creation-Date: 2026-12-24 11:49+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -665,7 +665,7 @@ msgid "Немає даних."
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:296
-#: app/pam/templates/pam_home.html:169
+#: app/pam/templates/pam_home.html:178
 #: app/pam/templates/pam_service_plan.html:3
 #: app/pam/templates/pam_service_plan.html:12
 msgid "План обслуговування"
@@ -1067,6 +1067,7 @@ msgstr ""
 
 #: app/pam/templates/pam_admin.html:22
 #: app/pam/templates/pam_audio_ingest.html:3
+#: app/pam/templates/pam_home.html:150
 msgid "Аудіо на сервері"
 msgstr ""
 
@@ -2080,7 +2081,7 @@ msgstr ""
 msgid "пари ближче за мін. відстань виключені"
 msgstr ""
 
-#: app/pam/templates/pam_data_export.html:3 app/pam/templates/pam_home.html:149
+#: app/pam/templates/pam_data_export.html:3 app/pam/templates/pam_home.html:158
 msgid "Експорт даних"
 msgstr ""
 
@@ -3311,37 +3312,43 @@ msgid ""
 "Червоній книзі, видимість."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:150
+#: app/pam/templates/pam_home.html:151
+msgid ""
+"Завантаження записів на сервер, черга розпізнавання BirdNET і "
+"налаштування зберігання."
+msgstr ""
+
+#: app/pam/templates/pam_home.html:159
 msgid "Експорт даних PAM моніторингу у CSV таблиці."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:157
+#: app/pam/templates/pam_home.html:166
 msgid "Імпорт даних"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:158
+#: app/pam/templates/pam_home.html:167
 msgid "Завантаження CSV-файлів від BirdNET та інших класифікаторів."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:163
+#: app/pam/templates/pam_home.html:172
 msgid "Завантаження сегментів"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:164
+#: app/pam/templates/pam_home.html:173
 msgid "Завантаження ZIP-архівів з аудіосегментами для верифікації."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:170
+#: app/pam/templates/pam_home.html:179
 msgid ""
 "Які реєстратори пора обслуговувати: карта, прогноз батарей і SD, експорт "
 "у KML. Зручно з телефона в полі."
 msgstr ""
 
-#: app/pam/templates/pam_home.html:175
+#: app/pam/templates/pam_home.html:184
 msgid "Управління локаціями"
 msgstr ""
 
-#: app/pam/templates/pam_home.html:176
+#: app/pam/templates/pam_home.html:185
 msgid "Редагування назв та біотопів точок акустичного моніторингу."
 msgstr ""
 

@@ -8,7 +8,8 @@ between random and by-benefit picks as ``pam_settings.auto_segment_priority_perc
 says. Each pick is cut from the FLAC at the file's own sample rate (no resampling),
 SEGMENT_SECONDS long, written next to the manually uploaded segments and registered
 like them (status 'pending', selection_method set), so it flows through the ordinary
-verification queue. Only then is ``cut_at`` set, which is what allows the retention
+verification queue. The quota is per batch, at least one segment per species, so a batch
+is a finished upload (``batch_ready``), not whatever one cron run has classified. Only then is ``cut_at`` set, which is what allows the retention
 rules (audio_retention) to delete the audio file.
 
 Segment files are never deleted here: they stay until verified.
@@ -30,6 +31,8 @@ from .verification_priorities import POSITIVE_CONSENSUS, PRIORITY_CONFIDENCE
 KYIV = ZoneInfo('Europe/Kyiv')
 BIRDNET_MODEL_ID = 1          # models.model_id of 'BirdNET 2.4'
 SEGMENT_SECONDS = 9.0
+BATCH_QUIET_HOURS = 2         # no upload for this long: the batch is complete
+BATCH_MAX_HOURS = 24          # a never-ending upload is cut at least this often
 SEGMENT_SHIFT_S = 0.0         # the manual cutter's default: the clip starts at the detection
 
 _CANDIDATES = text("""
@@ -87,6 +90,23 @@ def segment_root(app):
     return path
 
 
+def batch_ready(app, conn):
+    """True when the classified files may be cut: the upload has ended, or has gone on for
+    a day, or the disk is filling up (only cut files can be replaced early)."""
+    row = conn.execute(text("""
+        SELECT count(*) FILTER (WHERE status = 'done' AND cut_at IS NULL AND deleted_at IS NULL) > 0,
+               count(*) FILTER (WHERE status IN ('queued', 'processing')) = 0
+                   AND max(uploaded_at) < now() - make_interval(hours => :quiet),
+               min(finished_at) FILTER (WHERE status = 'done' AND cut_at IS NULL AND deleted_at IS NULL)
+                   < now() - make_interval(hours => :longest)
+        FROM audio_uploads"""), {'quiet': BATCH_QUIET_HOURS, 'longest': BATCH_MAX_HOURS}).one()
+    if not row[0]:
+        return False
+    if row[1] or row[2]:
+        return True
+    return ai.free_bytes(ai.inbox_dir(app)) < 2 * pam_settings.audio_min_free_gb(conn) * ai.GB
+
+
 def cut_flac(src, start_s, duration_s, dest):
     """Write ``duration_s`` seconds of ``src`` from ``start_s`` as a FLAC, same rate and depth."""
     import soundfile as sf
@@ -133,10 +153,15 @@ def cut_pending(app, conn, log=print, rng=None):
     if not pending:
         return summary
     inbox, root = ai.inbox_dir(app), segment_root(app)
-    per_recording, failed_recordings = {}, set()
+    per_recording, errors = {}, {}
     for row, method, stored_name in plan(conn, rng):
         src = os.path.join(inbox, stored_name)
         dest = os.path.join(root, _safe_species_dirname(row['species_name']), row['segment_filename'])
+        if os.path.exists(dest):                          # another segment's file: never touch it
+            summary['failed'] += 1
+            errors[row['recording_id']] = 'segment file name is taken'
+            log(f"segment {row['segment_filename']} skipped: the file already exists")
+            continue
         try:
             cut_flac(src, (row['start_s'] or 0) + SEGMENT_SHIFT_S, SEGMENT_SECONDS, dest)
             segment_id = register_sampled_segment(
@@ -154,18 +179,21 @@ def cut_pending(app, conn, log=print, rng=None):
         except Exception as exc:                          # one bad clip must not stop the rest
             conn.rollback()
             summary['failed'] += 1
-            failed_recordings.add(row['recording_id'])
+            errors[row['recording_id']] = str(exc)
             log(f"segment {row['segment_filename']} failed: {exc}")
             if os.path.exists(dest):
                 os.remove(dest)
-    # A file whose clips failed stays un-cut, so retention keeps its audio and the
-    # next run tries again (clips already cut are not cut twice).
+    # Nothing at all could be cut (disk, rights, missing library): keep the audio, try again
+    # next time. If only some clips failed, close the files with a note: a retry would draw a
+    # new quota from the remaining detections each time and pile up segments.
+    if errors and not summary['cut']:
+        conn.commit()
+        return summary
     for upload_id, rec in conn.execute(text(
             "SELECT id, recording_id FROM audio_uploads WHERE id = ANY(:i)"), {'i': pending}).fetchall():
-        if rec in failed_recordings:
-            continue
-        conn.execute(text('UPDATE audio_uploads SET cut_at = now(), segments_cut = :n WHERE id = :i'),
-                     {'n': per_recording.get(rec, 0), 'i': upload_id})
+        note = f'a segment was not cut: {errors[rec]}'[:500] if rec in errors else None
+        conn.execute(text('UPDATE audio_uploads SET cut_at = now(), segments_cut = :n, error = :e WHERE id = :i'),
+                     {'n': per_recording.get(rec, 0), 'e': note, 'i': upload_id})
         summary['files'] += 1
     conn.commit()
     return summary
