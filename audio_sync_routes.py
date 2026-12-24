@@ -9,6 +9,7 @@ Admin only: HTTP Basic ``username:password`` of an admin account over HTTPS (che
 every request) or a logged-in admin session. Other people only upload (audio_routes).
 """
 import os
+import shutil
 
 from flask import abort, current_app, jsonify, request, send_file
 from flask_login import current_user
@@ -69,6 +70,31 @@ def api_audio_sync_summary(lang_code):
     for r in rows:
         r['expires_at'] = r['expires_at'].isoformat() if r['expires_at'] else None
     return jsonify({'locations': rows, 'keep_days': days})
+
+
+@pam_bp.route('/<lang_code>/api/pam/audio/sync/space')
+@limiter.limit('2000/hour')
+@limit_failed_logins
+def api_audio_sync_space(lang_code):
+    """Room on the audio disk, in bytes. Admin only: managers do not see the server's disk.
+
+    ``room`` = what fits before old recordings are replaced early (free above ``audio_min_free_gb``),
+    ``audio`` = recordings on the server, ``leaving`` = those the next worker run deletes.
+    """
+    _scope()
+    conn = get_pam_db_connection()
+    try:
+        limit = int(pam_settings.audio_min_free_gb(conn) * ai.GB)
+        audio, leaving = conn.execute(text("""
+            SELECT COALESCE(sum(size_bytes), 0)::bigint,
+                   COALESCE(sum(size_bytes) FILTER (WHERE status = 'done' AND cut_at IS NOT NULL
+                                                    AND (synced_at IS NOT NULL OR no_copy)), 0)::bigint
+            FROM audio_uploads WHERE deleted_at IS NULL""")).one()
+    finally:
+        conn.close()
+    disk = shutil.disk_usage(ai.inbox_dir(current_app))
+    return jsonify({'free': disk.free, 'total': disk.total, 'room': max(0, disk.free - limit),
+                    'audio': audio, 'leaving': leaving})
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/no-copy', methods=['POST'])

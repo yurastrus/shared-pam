@@ -1063,7 +1063,8 @@ Managers can also upload through the API.
    `synced_at`, or at once when marked `no_copy` (the owner has it already: header `X-No-Copy: 1` at upload, or
    `sync/no-copy` later, admin only), or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
 4. **Sync to the owner's computer** (`audio_sync_routes.py`, admin only): summary per location
-   (ready, processing, copied, lost, expiry), list (soonest deleted first; `exclude` locations, `after` for paging), download (HTTP Range), ack with size and SHA-256.
+   (ready, processing, copied, lost, expiry), list (soonest deleted first; `exclude` locations, `after` for paging), download (HTTP Range), ack with size and SHA-256,
+   `space` (room on the audio disk).
    Clients live in the separate repo `pam-audio-sync` (`uploader/` for managers; `owner/` for this machine: a second tab of the same window, and a console tool).
 
 Deploy: `python -m scripts.init_pam_audio_ingest` (dry run, then `--apply`) BEFORE code; then code, HUP;
