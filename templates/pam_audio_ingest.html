@@ -6,9 +6,10 @@
 <div class="container">
 <div class="module-hub">
     <div class="hub-header">
-        <h1>{{ _('Аудіо на сервері: прийом файлів') }}</h1>
-        <p>{{ _('Запис конвертується у FLAC у браузері й стає в чергу на обробку BirdNET. Сторінка лише для адміна, поки обробка обкатується.') }}</p>
-        <p><a href="{{ url_for('pam.pam_admin', lang_code=g.lang_code) }}" class="btn btn-sm btn-secondary">← {{ _('Адміністрування PAM') }}</a></p>
+        <h1>{{ _('Аудіо на сервері') }}</h1>
+        <p>{{ _('Черга розпізнавання BirdNET і налаштування зберігання.') }}</p>
+        <p><a href="{{ url_for('pam.pam_audio_upload_page', lang_code=g.lang_code) }}" class="btn btn-sm btn-primary">⬆ {{ _('Завантаження аудіо') }}</a>
+        <a href="{{ url_for('pam.pam_admin', lang_code=g.lang_code) }}" class="btn btn-sm btn-secondary">← {{ _('Адміністрування PAM') }}</a></p>
     </div>
 
     {% if not ready %}
@@ -18,47 +19,17 @@
     {% else %}
     <input type="hidden" id="csrf_token" value="{{ csrf_token() }}">
     <div id="audio-ingest"
-         data-upload-url="{{ url_for('pam.api_audio_upload', lang_code=g.lang_code) }}"
-         data-known-url="{{ url_for('pam.api_audio_known', lang_code=g.lang_code) }}"
          data-queue-url="{{ url_for('pam.api_audio_queue', lang_code=g.lang_code) }}"
          data-settings-url="{{ url_for('pam.api_audio_settings', lang_code=g.lang_code) }}"
          data-retry-url="{{ url_for('pam.api_audio_retry', lang_code=g.lang_code, upload_id=0) }}"
          data-text='{{ {
-            "picked": _("Обрано файлів"), "none": _("Файли не обрано"), "badname": _("немає дати в назві"),
-            "progress": _("Оброблено"), "sent": _("надіслано"), "skipped": _("пропущено"), "failed": _("помилок"),
-            "converting": _("Конвертація"), "sending": _("Надсилання"), "queued": _("у черзі"),
-            "duplicate": _("вже є (пропущено)"), "nospace": _("на сервері бракує місця"),
-            "pick_location": _("Оберіть локацію"), "free": _("Вільно"), "limit": _("межа"),
+            "free": _("Вільно"), "limit": _("межа"),
             "retry": _("Повторити"), "saved": _("Збережено"),
             "st_queued": _("Очікують"), "st_processing": _("Обробляються"), "st_done": _("Готові"), "st_failed": _("З помилкою")
          } | tojson | forceescape }}'>
 
         <section class="hub-section">
-            <h2 class="hub-section-title">{{ _('1. Файли') }}</h2>
-            <p>{{ _('WAV (16 або 24 біти) або FLAC. Дата й час беруться з назви: ПРЕФІКС_РРРРММДД_ГГХХСС. Ультразвук (понад %(r)s Гц) сервер відхиляє.', r=max_sample_rate) }}</p>
-            <div class="audio-row">
-                <label>{{ _('Локація') }}
-                    <select id="location-select">
-                        <option value="">—</option>
-                        {% for loc in locations %}<option value="{{ loc.location_id }}">{{ loc.location_name }}</option>{% endfor %}
-                    </select>
-                </label>
-                <label class="btn btn-sm btn-secondary">{{ _('Обрати файли') }}
-                    <input type="file" id="pick-files" accept=".wav,.flac" multiple hidden></label>
-                <label class="btn btn-sm btn-secondary">{{ _('Обрати папку') }}
-                    <input type="file" id="pick-folder" webkitdirectory hidden></label>
-                <span id="pick-info"></span>
-            </div>
-            <div class="audio-row">
-                <button id="start-btn" class="btn btn-primary" disabled>{{ _('Конвертувати й надіслати') }}</button>
-                <button id="stop-btn" class="btn btn-secondary" disabled>{{ _('Зупинити') }}</button>
-                <span id="run-stats"></span>
-            </div>
-            <table class="audio-table"><tbody id="file-rows"></tbody></table>
-        </section>
-
-        <section class="hub-section">
-            <h2 class="hub-section-title">{{ _('2. Черга на сервері') }}</h2>
+            <h2 class="hub-section-title">{{ _('Черга на сервері') }}</h2>
             <p id="queue-counts"></p>
             <p id="space-info"></p>
             <table class="audio-table">
@@ -68,7 +39,7 @@
         </section>
 
         <section class="hub-section">
-            <h2 class="hub-section-title">{{ _('3. Налаштування') }}</h2>
+            <h2 class="hub-section-title">{{ _('Налаштування') }}</h2>
             <form id="settings-form" class="audio-row">
                 <label>{{ _('Мін. вільне місце, ГБ') }} <input type="number" id="set-free" min="1" max="1000" step="0.5"></label>
                 <label>{{ _('Детекцій нижче порога зберігати, %') }} <input type="number" id="set-below" min="0" max="100" step="0.5"></label>
@@ -86,7 +57,6 @@
 
 {% block scripts %}
 {% if ready %}
-<script src="{{ url_for('pam.serve_pam_static', filename='js/flac_encode.js', lang_code=g.lang_code) }}?v=1"></script>
-<script src="{{ url_for('pam.serve_pam_static', filename='js/audio_ingest.js', lang_code=g.lang_code) }}?v=2"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/audio_ingest.js', lang_code=g.lang_code) }}?v=3"></script>
 {% endif %}
 {% endblock %}

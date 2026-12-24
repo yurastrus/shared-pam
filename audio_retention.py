@@ -61,6 +61,11 @@ def cleanup(app, conn, log=print):
     return {'deleted': len(rows), 'freed': freed, 'parts': parts}
 
 
+def replaceable(conn):
+    """True if some file could be removed early to make room."""
+    return conn.execute(text(f'SELECT 1 FROM audio_uploads WHERE {_REMOVABLE} LIMIT 1')).scalar() is not None
+
+
 def reclaim(app, conn, needed_bytes):
     """Early replacement by segments: delete the oldest classified and cut files until
     ``needed_bytes`` are free. Returns the bytes freed."""

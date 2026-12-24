@@ -25,6 +25,7 @@ from . import access as pam_access
 from .coord_privacy import CoordView, shown as shown_coords
 from . import service_forecast
 from . import deployment_photos
+from .audio_routes import can_open_audio_upload
 from . import segment_comments
 from . import verification_priorities as pam_priorities
 from .ecoregions import (ScopeSelection, all_ecoregions, code_for_institutions,
@@ -235,6 +236,7 @@ def pam_home(lang_code):
         # in PAM; the role alone, with nothing to manage, shows nothing.
         is_manager=auth and pam_access.manages_any(current_user),
         is_admin=auth and current_user.has_role('admin'),
+        can_upload_audio=can_open_audio_upload(current_user),
         can_export=has_pam_export_access(),
     )
 

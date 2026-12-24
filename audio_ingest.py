@@ -130,6 +130,14 @@ def _name_variants(name):
                      if ext.lower() in ('.wav', '.flac') else set())
 
 
+def has_room(app, conn):
+    """Can the server take files now: free space above the limit, or old files to replace."""
+    from . import audio_retention, pam_settings
+    if free_bytes(inbox_dir(app)) > pam_settings.audio_min_free_gb(conn) * GB:
+        return True
+    return audio_retention.replaceable(conn)
+
+
 def known_names(conn, names):
     """Which of ``names`` are already queued or present as recordings.
 

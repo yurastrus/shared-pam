@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 11:49+0200\n"
+"POT-Creation-Date: 2026-12-24 12:18+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -82,35 +82,35 @@ msgid ""
 "тож звіт з галочкою «Лише верифіковані дані» був би порожнім."
 msgstr ""
 
-#: app/pam/routes.py:334 app/pam/routes.py:373
+#: app/pam/routes.py:336 app/pam/routes.py:375
 msgid "Сегмент не знайдено."
 msgstr ""
 
-#: app/pam/routes.py:343 app/pam/templates/pam_verification_interface.html:589
+#: app/pam/routes.py:345 app/pam/templates/pam_verification_interface.html:589
 msgid "Сегмент позначено на повторний розгляд."
 msgstr ""
 
-#: app/pam/routes.py:348 app/pam/templates/pam_verification_interface.html:592
+#: app/pam/routes.py:350 app/pam/templates/pam_verification_interface.html:592
 msgid "Помилка позначення сегмента."
 msgstr ""
 
-#: app/pam/routes.py:371
+#: app/pam/routes.py:373
 msgid "Позначку знято."
 msgstr ""
 
-#: app/pam/routes.py:378
+#: app/pam/routes.py:380
 msgid "Помилка зняття позначки."
 msgstr ""
 
-#: app/pam/routes.py:410
+#: app/pam/routes.py:412
 msgid "Не вдалося завантажити позначені сегменти."
 msgstr ""
 
-#: app/pam/routes.py:2249 app/pam/routes.py:2289
+#: app/pam/routes.py:2251 app/pam/routes.py:2291
 msgid "Не вдалося відкрити відповідь для виправлення."
 msgstr ""
 
-#: app/pam/routes.py:6382
+#: app/pam/routes.py:6384
 msgid "Не вдалося підібрати сегменти для прогалин."
 msgstr ""
 
@@ -318,12 +318,14 @@ msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:16
 #: app/pam/templates/manage_pam_locations.html:841
+#: app/pam/templates/pam_audio_upload.html:38
 #: app/pam/templates/pam_import.html:52 app/pam/templates/pam_import.html:388
 #: app/pam/templates/pam_import.html:486
 msgid "Нова локація"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:24
+#: app/pam/templates/pam_audio_upload.html:27
 #: app/pam/templates/pam_gap_analysis.html:18
 #: app/pam/templates/pam_import.html:23
 #: app/pam/templates/pam_verification_interface.html:63
@@ -479,12 +481,14 @@ msgid "напр. Lviv Oblast"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:113
+#: app/pam/templates/pam_audio_upload.html:44
 #: app/pam/templates/pam_gap_analysis.html:138
 #: app/pam/templates/pam_import.html:69
 msgid "Широта"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:117
+#: app/pam/templates/pam_audio_upload.html:48
 #: app/pam/templates/pam_gap_analysis.html:140
 #: app/pam/templates/pam_import.html:73
 msgid "Довгота"
@@ -520,7 +524,7 @@ msgstr ""
 #: app/pam/templates/manage_pam_locations.html:157
 #: app/pam/templates/manage_pam_locations.html:810
 #: app/pam/templates/manage_pam_locations.html:1233
-#: app/pam/templates/pam_audio_ingest.html:76
+#: app/pam/templates/pam_audio_ingest.html:47
 #: app/pam/templates/pam_import.html:101 app/pam/templates/pam_import.html:528
 #: app/pam/templates/pam_species_admin_edit.html:79
 #: app/pam/templates/pam_verifier_weights.html:131
@@ -529,6 +533,7 @@ msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:158
 #: app/pam/templates/manage_pam_locations.html:275
+#: app/pam/templates/pam_audio_upload.html:55
 #: app/pam/templates/pam_import.html:105 app/pam/templates/pam_report.html:87
 #: app/pam/templates/pam_species_admin_edit.html:80
 #: app/pam/templates/pam_verifier_weights.html:132
@@ -688,8 +693,9 @@ msgid ""
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:311
-#: app/pam/templates/pam_audio_ingest.html:40
-#: app/pam/templates/pam_audio_ingest.html:65
+#: app/pam/templates/pam_audio_ingest.html:36
+#: app/pam/templates/pam_audio_upload.html:25
+#: app/pam/templates/pam_audio_upload.html:34
 #: app/pam/templates/pam_import.html:40
 #: app/pam/templates/pam_verification_segments.html:271
 msgid "Локація"
@@ -857,6 +863,7 @@ msgid "Заповідні урочища"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:523
+#: app/pam/templates/pam_audio_upload.html:139
 #: app/pam/templates/pam_cooccurrence.html:539
 #: app/pam/templates/pam_import.html:372
 #: app/pam/templates/pam_overview.html:420
@@ -867,6 +874,7 @@ msgid "OSM"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:523
+#: app/pam/templates/pam_audio_upload.html:139
 #: app/pam/templates/pam_cooccurrence.html:539
 #: app/pam/templates/pam_import.html:372
 #: app/pam/templates/pam_overview.html:420
@@ -1038,7 +1046,7 @@ msgid "Не всі фото завантажено:"
 msgstr ""
 
 #: app/pam/templates/pam_admin.html:3 app/pam/templates/pam_admin.html:10
-#: app/pam/templates/pam_audio_ingest.html:11
+#: app/pam/templates/pam_audio_ingest.html:12
 #: app/pam/templates/pam_flagged_list.html:13
 #: app/pam/templates/pam_segment_comments.html:14
 #: app/pam/templates/pam_verifier_weights.html:28
@@ -1067,7 +1075,7 @@ msgstr ""
 
 #: app/pam/templates/pam_admin.html:22
 #: app/pam/templates/pam_audio_ingest.html:3
-#: app/pam/templates/pam_home.html:150
+#: app/pam/templates/pam_audio_ingest.html:9
 msgid "Аудіо на сервері"
 msgstr ""
 
@@ -1268,168 +1276,283 @@ msgstr ""
 msgid "Не вдалося запустити автопризначення."
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:9
-msgid "Аудіо на сервері: прийом файлів"
-msgstr ""
-
 #: app/pam/templates/pam_audio_ingest.html:10
-msgid ""
-"Запис конвертується у FLAC у браузері й стає в чергу на обробку BirdNET. "
-"Сторінка лише для адміна, поки обробка обкатується."
+msgid "Черга розпізнавання BirdNET і налаштування зберігання."
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:16
+#: app/pam/templates/pam_audio_ingest.html:11
+#: app/pam/templates/pam_audio_upload.html:5
+#: app/pam/templates/pam_home.html:150
+msgid "Завантаження аудіо"
+msgstr ""
+
+#: app/pam/templates/pam_audio_ingest.html:17
 msgid "Таблиці черги ще не створено (scripts.init_pam_audio_ingest)."
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:27
-msgid "Обрано файлів"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:27
-msgid "Файли не обрано"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:27
-msgid "немає дати в назві"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:28
-msgid "Оброблено"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:28
-msgid "надіслано"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:28
-msgid "пропущено"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:28
-msgid "помилок"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:29
-msgid "Конвертація"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:29
-msgid "Надсилання"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:29
-msgid "у черзі"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:30
-msgid "вже є (пропущено)"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:30
-msgid "на сервері бракує місця"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:31
-msgid "Оберіть локацію"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:31
+#: app/pam/templates/pam_audio_ingest.html:26
 msgid "Вільно"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:31
+#: app/pam/templates/pam_audio_ingest.html:26
 msgid "межа"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:32
+#: app/pam/templates/pam_audio_ingest.html:27
 msgid "Повторити"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:32
+#: app/pam/templates/pam_audio_ingest.html:27
 msgid "Збережено"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:33
+#: app/pam/templates/pam_audio_ingest.html:28
 msgid "Очікують"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:33
+#: app/pam/templates/pam_audio_ingest.html:28
 msgid "Обробляються"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:33
+#: app/pam/templates/pam_audio_ingest.html:28
 msgid "Готові"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:33
+#: app/pam/templates/pam_audio_ingest.html:28
 msgid "З помилкою"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:37
-msgid "1. Файли"
+#: app/pam/templates/pam_audio_ingest.html:32
+msgid "Черга на сервері"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:38
-#, python-format
-msgid ""
-"WAV (16 або 24 біти) або FLAC. Дата й час беруться з назви: "
-"ПРЕФІКС_РРРРММДД_ГГХХСС. Ультразвук (понад %(r)s Гц) сервер відхиляє."
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:46
-msgid "Обрати файли"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:48
-msgid "Обрати папку"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:53
-msgid "Конвертувати й надіслати"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:54
-msgid "Зупинити"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:61
-msgid "2. Черга на сервері"
-msgstr ""
-
-#: app/pam/templates/pam_audio_ingest.html:65
+#: app/pam/templates/pam_audio_ingest.html:36
 #: app/pam/templates/pam_verification_segments.html:268
 msgid "Файл"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:65
+#: app/pam/templates/pam_audio_ingest.html:36
 msgid "Стан"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:65
+#: app/pam/templates/pam_audio_ingest.html:36
 msgid "Детекцій / помилка"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:71
-msgid "3. Налаштування"
+#: app/pam/templates/pam_audio_ingest.html:42
+msgid "Налаштування"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:73
+#: app/pam/templates/pam_audio_ingest.html:44
 msgid "Мін. вільне місце, ГБ"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:74
+#: app/pam/templates/pam_audio_ingest.html:45
 msgid "Детекцій нижче порога зберігати, %"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:75
+#: app/pam/templates/pam_audio_ingest.html:46
 msgid "Тримати файл і звичайні сегменти, діб"
 msgstr ""
 
-#: app/pam/templates/pam_audio_ingest.html:79
+#: app/pam/templates/pam_audio_ingest.html:50
 msgid ""
 "Поріг впевненості та частка на верифікацію задаються для кожного виду у "
 "довіднику видів."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:17
+msgid "Завантаження аудіозаписів"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:18
+msgid "Черга й налаштування"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:29
+msgid "-- Усі доступні установи --"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:39
+msgid ""
+"Спочатку виберіть установу вище. Координати можна вписати або клацнути на"
+" карті."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:40
+msgid "Назва"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:54
+msgid "Створити та вибрати"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:61
+msgid "Аудіофайли"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:63
+#: app/pam/templates/pam_import.html:166 app/pam/templates/pam_import.html:174
+msgid "Файли"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:65
+#: app/pam/templates/pam_import.html:181
+msgid "Папка"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:68
+#, python-format
+msgid ""
+"WAV (16 або 24 біти) або FLAC, до %(mb)s МБ і до %(hz)s Гц. Дата й час "
+"беруться з назви: ПРЕФІКС_РРРРММДД_ГГХХСС."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:72
+#: app/pam/templates/pam_gap_analysis.html:149
+#: app/pam/templates/pam_import.html:189
+msgid "Очистити"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:78
+msgid "Завантаження на сервер"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:79
+msgid "Завантажити"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:81
+msgid "Завантаження зараз недоступне: на сервері бракує місця."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:86
+msgid "Зупинити"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:90
+msgid "Не закривайте сторінку до кінця завантаження."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:100
+#: app/pam/templates/pam_audio_upload.html:103
+#: app/pam/templates/pam_verification_segments.html:272
+msgid "Дата запису"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:106
+msgid "Записів на локації"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:109
+msgid "Найменше записів"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:110
+msgid "Найбільше записів"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:114
+#: app/pam/templates/pam_data_export.html:61
+msgid "Скинути фільтри"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:115
+msgid "без записів"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:138
+#: app/pam/templates/pam_species_detailed.html:284
+msgid "-- Будь ласка, виберіть --"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:138
+msgid "*** СТВОРИТИ НОВУ ЛОКАЦІЮ ***"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:139
+#: app/pam/templates/pam_location_coverage.html:74
+#: app/pam/templates/pam_soundscape.html:152
+msgid "записів"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:140
+#: app/pam/templates/pam_import.html:187 app/pam/templates/pam_import.html:573
+#: app/pam/templates/pam_import.html:583
+msgid "файлів"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:140
+msgid "і ще"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:140
+msgid "без дати в назві, буде пропущено"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:141
+msgid "Оберіть установу для нової локації."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:142
+msgid "Вкажіть назву й координати."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:143
+#: app/pam/templates/pam_yearly_table.html:174
+msgid "Помилка сервера"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:143
+msgid "Немає зв'язку з сервером"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:144
+msgid "Конвертація та надсилання"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:144
+msgid "Повторна спроба для файлів"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:145
+msgid "Перевірка, які файли вже є на сервері"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:146
+msgid "надіслано"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:146
+msgid "вже були на сервері"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:146
+msgid "не вдалося"
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:147
+msgid "Готово. Записи стоять у черзі на розпізнавання видів."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:148
+msgid "Усі ці файли вже є на сервері."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:149
+msgid ""
+"Зупинено. Щоб продовжити, натисніть «Завантажити» ще раз: надіслане буде "
+"пропущено."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:150
+msgid ""
+"На сервері закінчилося місце, завантаження зупинено. Спробуйте пізніше: "
+"надіслане буде пропущено."
+msgstr ""
+
+#: app/pam/templates/pam_audio_upload.html:151
+msgid "Завершено, але частину файлів не вдалося надіслати."
 msgstr ""
 
 #: app/pam/templates/pam_base.html:13
@@ -2201,10 +2324,6 @@ msgstr ""
 msgid "Підготувати дані"
 msgstr ""
 
-#: app/pam/templates/pam_data_export.html:61
-msgid "Скинути фільтри"
-msgstr ""
-
 #: app/pam/templates/pam_data_export.html:68
 msgid "Завантажити повний CSV-файл"
 msgstr ""
@@ -2775,11 +2894,6 @@ msgstr ""
 msgid "Видалити всі заплановані точки?"
 msgstr ""
 
-#: app/pam/templates/pam_gap_analysis.html:149
-#: app/pam/templates/pam_import.html:189
-msgid "Очистити"
-msgstr ""
-
 #: app/pam/templates/pam_gap_analysis.html:151
 msgid "Зберігаються лише в цьому браузері."
 msgstr ""
@@ -3314,8 +3428,8 @@ msgstr ""
 
 #: app/pam/templates/pam_home.html:151
 msgid ""
-"Завантаження записів на сервер, черга розпізнавання BirdNET і "
-"налаштування зберігання."
+"Надсилання записів на сервер: оберіть локацію на карті та папку, далі "
+"види розпізнає BirdNET."
 msgstr ""
 
 #: app/pam/templates/pam_home.html:159
@@ -3405,19 +3519,6 @@ msgstr ""
 msgid ""
 "Детекції з впевненістю нижче порогу не імпортуються. Щоб додати раніше "
 "відсіяні — повторіть імпорт із нижчим порогом."
-msgstr ""
-
-#: app/pam/templates/pam_import.html:166 app/pam/templates/pam_import.html:174
-msgid "Файли"
-msgstr ""
-
-#: app/pam/templates/pam_import.html:181
-msgid "Папка"
-msgstr ""
-
-#: app/pam/templates/pam_import.html:187 app/pam/templates/pam_import.html:573
-#: app/pam/templates/pam_import.html:583
-msgid "файлів"
 msgstr ""
 
 #: app/pam/templates/pam_import.html:188 app/pam/templates/pam_import.html:574
@@ -3605,11 +3706,6 @@ msgstr ""
 
 #: app/pam/templates/pam_location_coverage.html:74
 msgid "год запису"
-msgstr ""
-
-#: app/pam/templates/pam_location_coverage.html:74
-#: app/pam/templates/pam_soundscape.html:152
-msgid "записів"
 msgstr ""
 
 #: app/pam/templates/pam_location_coverage.html:74
@@ -5408,10 +5504,6 @@ msgstr ""
 msgid "Не вдалося завантажити список видів."
 msgstr ""
 
-#: app/pam/templates/pam_species_detailed.html:284
-msgid "-- Будь ласка, виберіть --"
-msgstr ""
-
 #: app/pam/templates/pam_species_detailed.html:420
 msgid "Поріг"
 msgstr ""
@@ -6051,10 +6143,6 @@ msgstr ""
 msgid "Точність"
 msgstr ""
 
-#: app/pam/templates/pam_verification_segments.html:272
-msgid "Дата запису"
-msgstr ""
-
 #: app/pam/templates/pam_verification_segments.html:273
 msgid "Час запису"
 msgstr ""
@@ -6508,10 +6596,6 @@ msgstr ""
 msgid "Всі локації"
 msgstr ""
 
-#: app/pam/templates/pam_yearly_table.html:174
-msgid "Помилка сервера"
-msgstr ""
-
 #: app/pam/templates/pam_yearly_trends.html:12
 msgid "Багаторічні тренди видів за даними акустичного моніторингу"
 msgstr ""
@@ -6806,5 +6890,82 @@ msgstr ""
 #~ "Розгортається в установи цього регіону; "
 #~ "разом з полем нижче працює як "
 #~ "об’єднання."
+#~ msgstr ""
+
+#~ msgid "Аудіо на сервері: прийом файлів"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Запис конвертується у FLAC у браузері"
+#~ " й стає в чергу на обробку "
+#~ "BirdNET. Сторінка лише для адміна, поки"
+#~ " обробка обкатується."
+#~ msgstr ""
+
+#~ msgid "Обрано файлів"
+#~ msgstr ""
+
+#~ msgid "Файли не обрано"
+#~ msgstr ""
+
+#~ msgid "немає дати в назві"
+#~ msgstr ""
+
+#~ msgid "Оброблено"
+#~ msgstr ""
+
+#~ msgid "пропущено"
+#~ msgstr ""
+
+#~ msgid "помилок"
+#~ msgstr ""
+
+#~ msgid "Конвертація"
+#~ msgstr ""
+
+#~ msgid "Надсилання"
+#~ msgstr ""
+
+#~ msgid "у черзі"
+#~ msgstr ""
+
+#~ msgid "вже є (пропущено)"
+#~ msgstr ""
+
+#~ msgid "на сервері бракує місця"
+#~ msgstr ""
+
+#~ msgid "Оберіть локацію"
+#~ msgstr ""
+
+#~ msgid "1. Файли"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "WAV (16 або 24 біти) або FLAC. "
+#~ "Дата й час беруться з назви: "
+#~ "ПРЕФІКС_РРРРММДД_ГГХХСС. Ультразвук (понад %(r)s "
+#~ "Гц) сервер відхиляє."
+#~ msgstr ""
+
+#~ msgid "Обрати файли"
+#~ msgstr ""
+
+#~ msgid "Обрати папку"
+#~ msgstr ""
+
+#~ msgid "Конвертувати й надіслати"
+#~ msgstr ""
+
+#~ msgid "2. Черга на сервері"
+#~ msgstr ""
+
+#~ msgid "3. Налаштування"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Завантаження записів на сервер, черга "
+#~ "розпізнавання BirdNET і налаштування "
+#~ "зберігання."
 #~ msgstr ""
 

@@ -1029,7 +1029,16 @@ modified version available to those users (AGPL §13).
 ### Server-side audio processing (Beta, since 2026-12-24)
 
 Recordings are uploaded to the server, classified by BirdNET there, and the audio is kept only
-as long as the rules say. Admin page `/<lang>/pam/admin/audio`; managers can upload through the API.
+as long as the rules say. Two pages:
+
+- `/<lang>/pam/audio-upload` (`pam_audio_upload.html`, `audio_upload.js`): made like the camera-trap upload
+  page. Institution and location lists, map with date and count filters, new location, files or folder.
+  Shows no queue, disk space or settings. Admin only for now; `AUDIO_UPLOAD_MIN_ROLE = 'manager'` in
+  `audio_routes.py` opens the page and its hub card to managers, who then see only locations they manage.
+- `/<lang>/pam/admin/audio` (`pam_audio_ingest.html`, admin only, linked from PAM administration): queue,
+  retry, disk space, storage settings.
+
+Managers can also upload through the API.
 
 1. **Intake** (`audio_ingest.py`, `audio_routes.py`): the browser (or `pam-audio-sync/uploader`) sends
    one FLAC per request to `/api/pam/audio/upload`; the body is streamed to `<PAM_AUDIO_PATH>/inbox`

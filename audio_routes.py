@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Admin page and API for server-side audio processing (stage 1: the upload queue).
+"""Pages and API for server-side audio processing (stage 1: the upload queue).
 
-``/<lang>/pam/admin/audio`` converts recordings to FLAC in the browser and sends
-them one by one; ``/api/pam/audio/upload`` writes the body to the audio volume,
+``/<lang>/pam/audio-upload`` (made like the camera-trap upload page: institution, location,
+map with filters) converts recordings to FLAC in the browser and sends them one by one.
+``/<lang>/pam/admin/audio`` (admin) shows the queue and holds the storage settings.
+``/api/pam/audio/upload`` writes the body to the audio volume,
 checks it and queues it (nginx spools the request on the system disk first).
-Admin only while the processing is being proven.
+The upload page is admin only while the processing is being proven (``AUDIO_UPLOAD_MIN_ROLE``).
 """
 import hashlib
 import os
@@ -16,8 +18,10 @@ from flask_login import current_user, login_required
 from sqlalchemy import text
 
 from app.extensions import csrf, limiter
+from app.models import Institution
 from app.utils.decorators import role_required
 
+from . import access as pam_access
 from . import audio_ingest as ai
 from . import pam_bp, pam_settings
 from .audio_auth import caller, limit_failed_logins, may_use_location
@@ -25,25 +29,91 @@ from .utils import get_pam_db_connection
 
 _CHUNK = 1 << 20
 
+# Set to 'manager' to open the upload page (and its hub card) to managers: the page and the API
+# already limit them to the locations of the institutions they manage.
+AUDIO_UPLOAD_MIN_ROLE = 'admin'
+
 
 def _tables_ready(conn):
     return conn.execute(text("SELECT to_regclass('audio_uploads')")).scalar() is not None
+
+
+def can_open_audio_upload(user):
+    """Whether the upload page and its hub card are shown to ``user``."""
+    if not user.is_authenticated:
+        return False
+    if pam_access.is_admin(user):
+        return True
+    return AUDIO_UPLOAD_MIN_ROLE == 'manager' and pam_access.manages_any(user)
+
+
+def upload_locations(conn, institution_ids, lang_code='uk'):
+    """Locations for the upload page with the number of recordings and their date span.
+
+    ``institution_ids`` None = every location (admin). Points are exact: only managed
+    locations are listed."""
+    rows = conn.execute(text("""
+        SELECT l.location_id, l.location_name, l.location_name_en, l.lat, l.lon,
+               ARRAY(SELECT li.institution_id FROM location_institutions li
+                     WHERE li.location_id = l.location_id ORDER BY 1) AS institution_ids,
+               COALESCE(r.n, 0) AS n, r.first_day, r.last_day
+        FROM locations l
+        LEFT JOIN (SELECT location_id, count(*) AS n, min(datetime_start)::date AS first_day,
+                          max(datetime_start)::date AS last_day
+                   FROM recordings GROUP BY location_id) r ON r.location_id = l.location_id
+        WHERE l.lat IS NOT NULL AND l.lon IS NOT NULL
+          AND (:everything OR EXISTS (SELECT 1 FROM location_institutions li
+                                      WHERE li.location_id = l.location_id AND li.institution_id = ANY(:ids)))
+        ORDER BY l.location_name"""),
+        {'everything': institution_ids is None, 'ids': list(institution_ids or [])})
+    return [{
+        'id': r.location_id,
+        'name': (r.location_name_en if lang_code == 'en' else None) or r.location_name,
+        'latitude': float(r.lat), 'longitude': float(r.lon),
+        'institution_ids': list(r.institution_ids),
+        'recording_count': int(r.n),
+        'date_start': r.first_day.isoformat() if r.first_day else None,
+        'date_end': r.last_day.isoformat() if r.last_day else None,
+    } for r in rows]
+
+
+@pam_bp.route('/<lang_code>/pam/audio-upload')
+@login_required
+def pam_audio_upload_page(lang_code):
+    """Choose an institution and a location (list or map), then send recordings."""
+    if not can_open_audio_upload(current_user):
+        abort(403)
+    g.lang_code = lang_code
+    is_admin = pam_access.is_admin(current_user)
+    institutions = (Institution.query.order_by(Institution.name_uk).all() if is_admin
+                    else pam_access.manage_institutions(current_user))
+    conn = get_pam_db_connection()
+    try:
+        ready = _tables_ready(conn)
+        locations = upload_locations(
+            conn, None if is_admin else pam_access.manage_institution_ids(current_user), lang_code)
+        room = ready and ai.has_room(current_app, conn)
+    finally:
+        conn.close()
+    return render_template(
+        'pam_audio_upload.html', locations=locations, upload_allowed=room, is_admin=is_admin,
+        institutions=[{'id': i.id, 'name': i.name_uk if lang_code == 'uk' else (i.name_en or i.name_uk)}
+                      for i in institutions],
+        max_sample_rate=ai.MAX_SAMPLE_RATE, max_file_mb=ai.MAX_FILE_BYTES // 1024 ** 2)
 
 
 @pam_bp.route('/<lang_code>/pam/admin/audio')
 @login_required
 @role_required('admin')
 def pam_audio_page(lang_code):
+    """Queue of uploaded files and the storage settings."""
     g.lang_code = lang_code
     conn = get_pam_db_connection()
     try:
         ready = _tables_ready(conn)
-        locations = [dict(r._mapping) for r in conn.execute(text(
-            'SELECT location_id, location_name FROM locations ORDER BY location_name'))]
     finally:
         conn.close()
-    return render_template('pam_audio_ingest.html', ready=ready, locations=locations,
-                           max_sample_rate=ai.MAX_SAMPLE_RATE)
+    return render_template('pam_audio_ingest.html', ready=ready)
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/queue')
