@@ -4538,3 +4538,11 @@ body.dark-theme .verification-container .segment-copyright { color: var(--text-s
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
+
+/* Audio upload queue (admin) */
+.audio-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0; }
+.audio-row label { display: flex; gap: 6px; align-items: center; }
+.audio-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.audio-table td, .audio-table th { padding: 3px 8px; border-bottom: 1px solid #e5e5e5; text-align: left; }
+#audio-ingest .ok, .audio-msg.ok { color: #2e7d32; }
+#audio-ingest .err, .audio-msg.err { color: #c62828; }

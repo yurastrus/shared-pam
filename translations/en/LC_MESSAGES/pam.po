@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 13:31+0200\n"
+"POT-Creation-Date: 2026-12-24 09:05+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -85,35 +85,35 @@ msgstr ""
 "There is not a single detection confirmed by verifiers in the selected "
 "period, so a report with \"Verified data only\" ticked would be empty."
 
-#: app/pam/routes.py:333 app/pam/routes.py:372
+#: app/pam/routes.py:334 app/pam/routes.py:373
 msgid "Сегмент не знайдено."
 msgstr "Segment not found."
 
-#: app/pam/routes.py:342 app/pam/templates/pam_verification_interface.html:589
+#: app/pam/routes.py:343 app/pam/templates/pam_verification_interface.html:589
 msgid "Сегмент позначено на повторний розгляд."
 msgstr "Segment flagged for re-review."
 
-#: app/pam/routes.py:347 app/pam/templates/pam_verification_interface.html:592
+#: app/pam/routes.py:348 app/pam/templates/pam_verification_interface.html:592
 msgid "Помилка позначення сегмента."
 msgstr "Error flagging the segment."
 
-#: app/pam/routes.py:370
+#: app/pam/routes.py:371
 msgid "Позначку знято."
 msgstr "Flag removed."
 
-#: app/pam/routes.py:377
+#: app/pam/routes.py:378
 msgid "Помилка зняття позначки."
 msgstr "Error removing the flag."
 
-#: app/pam/routes.py:409
+#: app/pam/routes.py:410
 msgid "Не вдалося завантажити позначені сегменти."
 msgstr "Could not load the flagged segments."
 
-#: app/pam/routes.py:2248 app/pam/routes.py:2288
+#: app/pam/routes.py:2249 app/pam/routes.py:2289
 msgid "Не вдалося відкрити відповідь для виправлення."
 msgstr "Could not reopen this answer for correction."
 
-#: app/pam/routes.py:6381
+#: app/pam/routes.py:6382
 msgid "Не вдалося підібрати сегменти для прогалин."
 msgstr "Could not prepare a sample for verification gaps."
 
@@ -205,35 +205,48 @@ msgstr "Red Data Book of Ukraine (2021)"
 msgid "Видимість (потрібна роль)"
 msgstr "Visibility (required role)"
 
-#: app/pam/species_admin.py:103
+#: app/pam/species_admin.py:44
+msgid "Обробка аудіо: мінімальна впевненість (0–1)"
+msgstr "Audio processing: minimum confidence (0–1)"
+
+#: app/pam/species_admin.py:45
+msgid "Обробка аудіо: частка на верифікацію, %"
+msgstr "Audio processing: share for verification, %"
+
+#: app/pam/species_admin.py:108
+#, python-format
+msgid "«%(f)s» має бути числом від %(lo)s до %(hi)s."
+msgstr "“%(f)s” must be a number from %(lo)s to %(hi)s."
+
+#: app/pam/species_admin.py:125
 #, python-format
 msgid "Невідома категорія Червоної книги: %(v)s"
 msgstr "Unknown Red Data Book category: %(v)s"
 
-#: app/pam/species_admin.py:106
+#: app/pam/species_admin.py:128
 #, python-format
 msgid "Невідома роль: %(v)s"
 msgstr "Unknown role: %(v)s"
 
-#: app/pam/species_admin.py:109
+#: app/pam/species_admin.py:131
 #, python-format
 msgid "Поле «%(f)s» обов'язкове."
 msgstr "The field “%(f)s” is required."
 
-#: app/pam/species_admin.py:111
+#: app/pam/species_admin.py:133
 #, python-format
 msgid "Поле «%(f)s» довше за %(n)s символів."
 msgstr "The field “%(f)s” is longer than %(n)s characters."
 
-#: app/pam/species_admin.py:123
+#: app/pam/species_admin.py:145
 msgid "Вид з такою латинською назвою вже є."
 msgstr "A species with this scientific name already exists."
 
-#: app/pam/species_admin.py:126
+#: app/pam/species_admin.py:148
 msgid "Вид не знайдено."
 msgstr "Species not found."
 
-#: app/pam/species_admin.py:170
+#: app/pam/species_admin.py:192
 #, python-format
 msgid "Збережено: %(n)s"
 msgstr "Saved: %(n)s"
@@ -520,8 +533,9 @@ msgstr "Habitats"
 #: app/pam/templates/manage_pam_locations.html:157
 #: app/pam/templates/manage_pam_locations.html:810
 #: app/pam/templates/manage_pam_locations.html:1233
+#: app/pam/templates/pam_audio_ingest.html:76
 #: app/pam/templates/pam_import.html:101 app/pam/templates/pam_import.html:528
-#: app/pam/templates/pam_species_admin_edit.html:73
+#: app/pam/templates/pam_species_admin_edit.html:79
 #: app/pam/templates/pam_verifier_weights.html:131
 msgid "Зберегти"
 msgstr "Save"
@@ -529,7 +543,7 @@ msgstr "Save"
 #: app/pam/templates/manage_pam_locations.html:158
 #: app/pam/templates/manage_pam_locations.html:275
 #: app/pam/templates/pam_import.html:105 app/pam/templates/pam_report.html:87
-#: app/pam/templates/pam_species_admin_edit.html:74
+#: app/pam/templates/pam_species_admin_edit.html:80
 #: app/pam/templates/pam_verifier_weights.html:132
 msgid "Скасувати"
 msgstr "Cancel"
@@ -691,6 +705,8 @@ msgstr ""
 "estimated from past deployments where possible."
 
 #: app/pam/templates/manage_pam_locations.html:311
+#: app/pam/templates/pam_audio_ingest.html:40
+#: app/pam/templates/pam_audio_ingest.html:65
 #: app/pam/templates/pam_import.html:40
 #: app/pam/templates/pam_verification_segments.html:271
 msgid "Локація"
@@ -1043,6 +1059,7 @@ msgid "Не всі фото завантажено:"
 msgstr "Not all photos were uploaded:"
 
 #: app/pam/templates/pam_admin.html:3 app/pam/templates/pam_admin.html:10
+#: app/pam/templates/pam_audio_ingest.html:11
 #: app/pam/templates/pam_flagged_list.html:13
 #: app/pam/templates/pam_segment_comments.html:14
 #: app/pam/templates/pam_verifier_weights.html:28
@@ -1069,92 +1086,97 @@ msgstr "Verifier comments"
 msgid "Ваги верифікаторів"
 msgstr "Verifier weights"
 
-#: app/pam/templates/pam_admin.html:25 app/pam/templates/pam_home.html:48
+#: app/pam/templates/pam_admin.html:22
+#: app/pam/templates/pam_audio_ingest.html:3
+msgid "Аудіо на сервері"
+msgstr "Audio on the server"
+
+#: app/pam/templates/pam_admin.html:27 app/pam/templates/pam_home.html:48
 msgid "Аналітика"
 msgstr "Analytics"
 
-#: app/pam/templates/pam_admin.html:26
+#: app/pam/templates/pam_admin.html:28
 msgid "Оновити багаторічні тренди видів та активність за біотопами."
 msgstr "Update long-term species trends and activity by habitat."
 
-#: app/pam/templates/pam_admin.html:31
+#: app/pam/templates/pam_admin.html:33
 msgid "Перерахувати аналітику"
 msgstr "Recalculate analytics"
 
-#: app/pam/templates/pam_admin.html:38
+#: app/pam/templates/pam_admin.html:40
 msgid "Метрики точності BirdNET"
 msgstr "BirdNET accuracy metrics"
 
-#: app/pam/templates/pam_admin.html:39
+#: app/pam/templates/pam_admin.html:41
 msgid "Перерахувати метрики точності за верифікаціями (усі моделі)."
 msgstr "Recalculate accuracy metrics from verifications (all models)."
 
-#: app/pam/templates/pam_admin.html:40
+#: app/pam/templates/pam_admin.html:42
 msgid "Результати оцінки"
 msgstr "Evaluation results"
 
-#: app/pam/templates/pam_admin.html:45
+#: app/pam/templates/pam_admin.html:47
 msgid "Мін. вер."
 msgstr "Min. ver."
 
-#: app/pam/templates/pam_admin.html:51
+#: app/pam/templates/pam_admin.html:53
 #: app/pam/templates/pam_verifier_weights.html:184
 msgid "Усі види"
 msgstr "All species"
 
-#: app/pam/templates/pam_admin.html:53
+#: app/pam/templates/pam_admin.html:55
 msgid "Окремі види"
 msgstr "Separate species"
 
-#: app/pam/templates/pam_admin.html:60
+#: app/pam/templates/pam_admin.html:62
 msgid "Достатньо даних для перерахунку"
 msgstr "Not enough data for recalculation"
 
-#: app/pam/templates/pam_admin.html:60
+#: app/pam/templates/pam_admin.html:62
 msgid "Недостатньо даних: потрібно ≥5 сегментів з верифікаціями"
 msgstr "Not enough data: ≥5 verified segments are needed"
 
-#: app/pam/templates/pam_admin.html:63
+#: app/pam/templates/pam_admin.html:65
 msgid "сегм."
 msgstr "segm."
 
-#: app/pam/templates/pam_admin.html:63
+#: app/pam/templates/pam_admin.html:65
 msgid "вериф."
 msgstr "verif."
 
-#: app/pam/templates/pam_admin.html:70
+#: app/pam/templates/pam_admin.html:72
 msgid "Підтвердіть перерахунок метрик."
 msgstr "Confirm recalculation of metrics."
 
-#: app/pam/templates/pam_admin.html:71
+#: app/pam/templates/pam_admin.html:73
 msgid "Перерахувати"
 msgstr "Recalculate"
 
-#: app/pam/templates/pam_admin.html:76
+#: app/pam/templates/pam_admin.html:78
 msgid "Останній перерахунок:"
 msgstr "Last recalculation:"
 
-#: app/pam/templates/pam_admin.html:78
+#: app/pam/templates/pam_admin.html:80
 msgid "Метрики ще не розраховувались."
 msgstr "Metrics have not been calculated yet."
 
-#: app/pam/templates/pam_admin.html:85
+#: app/pam/templates/pam_admin.html:87
 msgid "Файли верифікації та сонограми"
 msgstr "Verification files and spectrograms"
 
-#: app/pam/templates/pam_admin.html:88
+#: app/pam/templates/pam_admin.html:90
 msgid "УВАГА! Це видалить файли завершених верифікацій. Продовжити?"
 msgstr "WARNING! This will delete completed verification files. Continue?"
 
-#: app/pam/templates/pam_admin.html:90
+#: app/pam/templates/pam_admin.html:92
 msgid "Видалити завершені файли"
 msgstr "Delete completed files"
 
-#: app/pam/templates/pam_admin.html:95
+#: app/pam/templates/pam_admin.html:97
 msgid "Додати сонограми"
 msgstr "Add spectrograms"
 
-#: app/pam/templates/pam_admin.html:98
+#: app/pam/templates/pam_admin.html:100
 msgid ""
 "Це перегенерує ВСІ спектрограми і може зайняти дуже багато часу. Ви "
 "впевнені?"
@@ -1162,11 +1184,11 @@ msgstr ""
 "This will regenerate ALL spectrograms and may take a lot of time. Are you"
 " sure?"
 
-#: app/pam/templates/pam_admin.html:101
+#: app/pam/templates/pam_admin.html:103
 msgid "Замінити сонограми"
 msgstr "Replace spectrograms"
 
-#: app/pam/templates/pam_admin.html:104
+#: app/pam/templates/pam_admin.html:106
 msgid ""
 "УВАГА! Це конвертує всі файли .wav у .flac та видалить оригінали. Ця дія "
 "незворотна. Продовжити?"
@@ -1174,15 +1196,15 @@ msgstr ""
 "WARNING! This will convert all .wav files to .flac and delete the "
 "originals. This action is irreversible. Continue?"
 
-#: app/pam/templates/pam_admin.html:106
+#: app/pam/templates/pam_admin.html:108
 msgid "Конвертувати WAV → FLAC"
 msgstr "Convert WAV → FLAC"
 
-#: app/pam/templates/pam_admin.html:113
+#: app/pam/templates/pam_admin.html:115
 msgid "Біотопи з лендковеру"
 msgstr "Biotopes from landcover"
 
-#: app/pam/templates/pam_admin.html:115
+#: app/pam/templates/pam_admin.html:117
 msgid ""
 "Автоматичне призначення біотопів точкам за даними ESA WorldCover (Google "
 "Earth Engine). Для кожної точки береться гістограма класів покриву в "
@@ -1196,11 +1218,11 @@ msgstr ""
 "biotopes via the mapping table in the database. Existing biotopes are not"
 " removed — only missing ones are added."
 
-#: app/pam/templates/pam_admin.html:120
+#: app/pam/templates/pam_admin.html:122
 msgid "Автопризначення недоступне"
 msgstr "Auto-assignment unavailable"
 
-#: app/pam/templates/pam_admin.html:122
+#: app/pam/templates/pam_admin.html:124
 msgid ""
 "Google Earth Engine не налаштований на цьому сервері (немає пакета "
 "earthengine-api або сервісного ключа GEE_SERVICE_ACCOUNT_KEY). Функція "
@@ -1210,19 +1232,19 @@ msgstr ""
 " package or the GEE_SERVICE_ACCOUNT_KEY service key is missing). The "
 "feature is disabled."
 
-#: app/pam/templates/pam_admin.html:132
+#: app/pam/templates/pam_admin.html:134
 msgid "Радіус (м):"
 msgstr "Radius (m):"
 
-#: app/pam/templates/pam_admin.html:138
+#: app/pam/templates/pam_admin.html:140
 msgid "Топ-N біотопів:"
 msgstr "Top-N biotopes:"
 
-#: app/pam/templates/pam_admin.html:145
+#: app/pam/templates/pam_admin.html:147
 msgid "Лише точки без біотопів"
 msgstr "Only points without biotopes"
 
-#: app/pam/templates/pam_admin.html:148
+#: app/pam/templates/pam_admin.html:150
 msgid ""
 "Запустити автопризначення біотопів для точок? Наявні біотопи збережуться,"
 " додадуться лише відсутні."
@@ -1230,11 +1252,11 @@ msgstr ""
 "Run biotope auto-assignment for points? Existing biotopes are kept; only "
 "missing ones are added."
 
-#: app/pam/templates/pam_admin.html:149 app/pam/templates/pam_admin.html:246
+#: app/pam/templates/pam_admin.html:151 app/pam/templates/pam_admin.html:248
 msgid "Запустити"
 msgstr "Run"
 
-#: app/pam/templates/pam_admin.html:156
+#: app/pam/templates/pam_admin.html:158
 msgid ""
 "Відповідність «клас лендковеру → біотоп» задається в базі даних (таблиця "
 "biotope_landcover_map)."
@@ -1242,45 +1264,216 @@ msgstr ""
 "The \"landcover class → biotope\" mapping is managed in the database (the"
 " biotope_landcover_map table)."
 
-#: app/pam/templates/pam_admin.html:169
+#: app/pam/templates/pam_admin.html:171
 msgid "Перерахунок аналітики виконується у фоні…"
 msgstr "Analytics are being recalculated in the background…"
 
-#: app/pam/templates/pam_admin.html:174 app/pam/templates/pam_admin.html:246
+#: app/pam/templates/pam_admin.html:176 app/pam/templates/pam_admin.html:248
 msgid "Виконується…"
 msgstr "Running…"
 
-#: app/pam/templates/pam_admin.html:187 app/pam/templates/pam_admin.html:251
+#: app/pam/templates/pam_admin.html:189 app/pam/templates/pam_admin.html:253
 msgid "Останній запуск завершився помилкою."
 msgstr "The last run failed."
 
-#: app/pam/templates/pam_admin.html:189 app/pam/templates/pam_admin.html:255
+#: app/pam/templates/pam_admin.html:191 app/pam/templates/pam_admin.html:257
 msgid "Останній успішний запуск:"
 msgstr "Last successful run:"
 
-#: app/pam/templates/pam_admin.html:192 app/pam/templates/pam_admin.html:259
+#: app/pam/templates/pam_admin.html:194 app/pam/templates/pam_admin.html:261
 msgid "Ще не запускалося."
 msgstr "Not run yet."
 
-#: app/pam/templates/pam_admin.html:195
+#: app/pam/templates/pam_admin.html:197
 msgid "Не вдалося отримати статус перерахунку."
 msgstr "Could not retrieve the recalculation status."
 
-#: app/pam/templates/pam_admin.html:210
+#: app/pam/templates/pam_admin.html:212
 msgid "Не вдалося запустити перерахунок аналітики."
 msgstr "Could not start the analytics recalculation."
 
-#: app/pam/templates/pam_admin.html:248
+#: app/pam/templates/pam_admin.html:250
 msgid "Автопризначення виконується у фоні…"
 msgstr "Auto-assignment is running in the background…"
 
-#: app/pam/templates/pam_admin.html:279
+#: app/pam/templates/pam_admin.html:281
 msgid "Запуск…"
 msgstr "Starting…"
 
-#: app/pam/templates/pam_admin.html:301
+#: app/pam/templates/pam_admin.html:303
 msgid "Не вдалося запустити автопризначення."
 msgstr "Failed to start auto-assignment."
+
+#: app/pam/templates/pam_audio_ingest.html:9
+msgid "Аудіо на сервері: прийом файлів"
+msgstr "Audio on the server: receiving files"
+
+#: app/pam/templates/pam_audio_ingest.html:10
+msgid ""
+"Запис конвертується у FLAC у браузері й стає в чергу на обробку BirdNET. "
+"Сторінка лише для адміна, поки обробка обкатується."
+msgstr ""
+"Recordings are converted to FLAC in the browser and queued for BirdNET "
+"processing. Admin only while the processing is being proven."
+
+#: app/pam/templates/pam_audio_ingest.html:16
+msgid "Таблиці черги ще не створено (scripts.init_pam_audio_ingest)."
+msgstr "The queue tables are not created yet (scripts.init_pam_audio_ingest)."
+
+#: app/pam/templates/pam_audio_ingest.html:27
+msgid "Обрано файлів"
+msgstr "Files selected"
+
+#: app/pam/templates/pam_audio_ingest.html:27
+msgid "Файли не обрано"
+msgstr "No files selected"
+
+#: app/pam/templates/pam_audio_ingest.html:27
+msgid "немає дати в назві"
+msgstr "no date in the name"
+
+#: app/pam/templates/pam_audio_ingest.html:28
+msgid "Оброблено"
+msgstr "Handled"
+
+#: app/pam/templates/pam_audio_ingest.html:28
+msgid "надіслано"
+msgstr "sent"
+
+#: app/pam/templates/pam_audio_ingest.html:28
+msgid "пропущено"
+msgstr "skipped"
+
+#: app/pam/templates/pam_audio_ingest.html:28
+msgid "помилок"
+msgstr "failed"
+
+#: app/pam/templates/pam_audio_ingest.html:29
+msgid "Конвертація"
+msgstr "Converting"
+
+#: app/pam/templates/pam_audio_ingest.html:29
+msgid "Надсилання"
+msgstr "Sending"
+
+#: app/pam/templates/pam_audio_ingest.html:29
+msgid "у черзі"
+msgstr "queued"
+
+#: app/pam/templates/pam_audio_ingest.html:30
+msgid "вже є (пропущено)"
+msgstr "already there (skipped)"
+
+#: app/pam/templates/pam_audio_ingest.html:30
+msgid "на сервері бракує місця"
+msgstr "not enough space on the server"
+
+#: app/pam/templates/pam_audio_ingest.html:31
+msgid "Оберіть локацію"
+msgstr "Choose a location"
+
+#: app/pam/templates/pam_audio_ingest.html:31
+msgid "Вільно"
+msgstr "Free"
+
+#: app/pam/templates/pam_audio_ingest.html:31
+msgid "межа"
+msgstr "limit"
+
+#: app/pam/templates/pam_audio_ingest.html:32
+msgid "Повторити"
+msgstr "Retry"
+
+#: app/pam/templates/pam_audio_ingest.html:32
+msgid "Збережено"
+msgstr "Saved"
+
+#: app/pam/templates/pam_audio_ingest.html:33
+msgid "Очікують"
+msgstr "Waiting"
+
+#: app/pam/templates/pam_audio_ingest.html:33
+msgid "Обробляються"
+msgstr "Processing"
+
+#: app/pam/templates/pam_audio_ingest.html:33
+msgid "Готові"
+msgstr "Done"
+
+#: app/pam/templates/pam_audio_ingest.html:33
+msgid "З помилкою"
+msgstr "Failed"
+
+#: app/pam/templates/pam_audio_ingest.html:37
+msgid "1. Файли"
+msgstr "1. Files"
+
+#: app/pam/templates/pam_audio_ingest.html:38
+#, python-format
+msgid ""
+"WAV (16 або 24 біти) або FLAC. Дата й час беруться з назви: "
+"ПРЕФІКС_РРРРММДД_ГГХХСС. Ультразвук (понад %(r)s Гц) сервер відхиляє."
+msgstr ""
+"WAV (16 or 24 bit) or FLAC. Date and time come from the name: "
+"PREFIX_YYYYMMDD_HHMMSS. Ultrasound (above %(r)s Hz) is rejected by the "
+"server."
+
+#: app/pam/templates/pam_audio_ingest.html:46
+msgid "Обрати файли"
+msgstr "Choose files"
+
+#: app/pam/templates/pam_audio_ingest.html:48
+msgid "Обрати папку"
+msgstr "Choose a folder"
+
+#: app/pam/templates/pam_audio_ingest.html:53
+msgid "Конвертувати й надіслати"
+msgstr "Convert and send"
+
+#: app/pam/templates/pam_audio_ingest.html:54
+msgid "Зупинити"
+msgstr "Stop"
+
+#: app/pam/templates/pam_audio_ingest.html:61
+msgid "2. Черга на сервері"
+msgstr "2. Queue on the server"
+
+#: app/pam/templates/pam_audio_ingest.html:65
+#: app/pam/templates/pam_verification_segments.html:268
+msgid "Файл"
+msgstr "File"
+
+#: app/pam/templates/pam_audio_ingest.html:65
+msgid "Стан"
+msgstr "Status"
+
+#: app/pam/templates/pam_audio_ingest.html:65
+msgid "Детекцій / помилка"
+msgstr "Detections / error"
+
+#: app/pam/templates/pam_audio_ingest.html:71
+msgid "3. Налаштування"
+msgstr "3. Settings"
+
+#: app/pam/templates/pam_audio_ingest.html:73
+msgid "Мін. вільне місце, ГБ"
+msgstr "Minimum free space, GB"
+
+#: app/pam/templates/pam_audio_ingest.html:74
+msgid "Детекцій нижче порога зберігати, %"
+msgstr "Keep this share of detections below the threshold, %"
+
+#: app/pam/templates/pam_audio_ingest.html:75
+msgid "Тримати файл і звичайні сегменти, діб"
+msgstr "Keep the file and ordinary segments, days"
+
+#: app/pam/templates/pam_audio_ingest.html:79
+msgid ""
+"Поріг впевненості та частка на верифікацію задаються для кожного виду у "
+"довіднику видів."
+msgstr ""
+"The confidence threshold and the share sent to verification are set per "
+"species in the species directory."
 
 #: app/pam/templates/pam_base.html:13
 msgid "До розділів"
@@ -4359,9 +4552,9 @@ msgid "Знайдено файлів:"
 msgstr "Files found:"
 
 #: app/pam/templates/pam_sample_upload.html:304
-#: app/pam/templates/pam_sample_upload.html:773
+#: app/pam/templates/pam_sample_upload.html:774
 #: app/pam/templates/pam_segment_window.html:109
-#: app/pam/templates/pam_segment_window.html:431
+#: app/pam/templates/pam_segment_window.html:432
 msgid "Завантажено:"
 msgstr "Uploaded:"
 
@@ -4455,56 +4648,56 @@ msgstr "Prepare the sample to find its recordings."
 msgid "Помилка локального індексу:"
 msgstr "Local index error:"
 
-#: app/pam/templates/pam_sample_upload.html:765
+#: app/pam/templates/pam_sample_upload.html:766
 #: app/pam/templates/pam_segment_window.html:399
 msgid "Старт нарізки та завантаження..."
 msgstr "Starting cutting and upload..."
 
-#: app/pam/templates/pam_sample_upload.html:772
-#: app/pam/templates/pam_sample_upload.html:811
-#: app/pam/templates/pam_segment_window.html:430
+#: app/pam/templates/pam_sample_upload.html:773
+#: app/pam/templates/pam_sample_upload.html:812
+#: app/pam/templates/pam_segment_window.html:431
 msgid "Готово."
 msgstr "Done."
 
-#: app/pam/templates/pam_sample_upload.html:774
-#: app/pam/templates/pam_segment_window.html:432
+#: app/pam/templates/pam_sample_upload.html:775
+#: app/pam/templates/pam_segment_window.html:433
 msgid "дублікати:"
 msgstr "duplicates:"
-
-#: app/pam/templates/pam_sample_upload.html:775
-#: app/pam/templates/pam_sample_upload.html:814
-#: app/pam/templates/pam_segment_window.html:433
-msgid "без файлу:"
-msgstr "no file:"
 
 #: app/pam/templates/pam_sample_upload.html:776
 #: app/pam/templates/pam_sample_upload.html:815
 #: app/pam/templates/pam_segment_window.html:434
+msgid "без файлу:"
+msgstr "no file:"
+
+#: app/pam/templates/pam_sample_upload.html:777
+#: app/pam/templates/pam_sample_upload.html:816
+#: app/pam/templates/pam_segment_window.html:435
 msgid "помилки:"
 msgstr "errors:"
 
-#: app/pam/templates/pam_sample_upload.html:791
+#: app/pam/templates/pam_sample_upload.html:792
 msgid "Не вдалося підготувати перехід до верифікації."
 msgstr "Could not open verification for this sample."
 
-#: app/pam/templates/pam_sample_upload.html:799
+#: app/pam/templates/pam_sample_upload.html:800
 #: app/pam/templates/pam_yearly_table.html:188
 msgid "Разом"
 msgstr "Total"
 
-#: app/pam/templates/pam_sample_upload.html:800
+#: app/pam/templates/pam_sample_upload.html:801
 msgid "прибл."
 msgstr "approx."
 
-#: app/pam/templates/pam_sample_upload.html:801
+#: app/pam/templates/pam_sample_upload.html:802
 msgid "Вихідну папку не вибрано."
 msgstr "No output folder chosen."
 
-#: app/pam/templates/pam_sample_upload.html:802
+#: app/pam/templates/pam_sample_upload.html:803
 msgid "Вихідна папка:"
 msgstr "Output folder:"
 
-#: app/pam/templates/pam_sample_upload.html:803
+#: app/pam/templates/pam_sample_upload.html:804
 msgid ""
 "Вихідна папка не може бути в архіві записів: наступний пошук прийняв би "
 "копії за записи. Виберіть іншу."
@@ -4512,63 +4705,63 @@ msgstr ""
 "The output folder cannot be inside the recordings archive: the next "
 "search would take the copies for recordings. Choose another one."
 
-#: app/pam/templates/pam_sample_upload.html:804
+#: app/pam/templates/pam_sample_upload.html:805
 msgid "Рахую обсяг…"
 msgstr "Counting the size…"
 
-#: app/pam/templates/pam_sample_upload.html:805
+#: app/pam/templates/pam_sample_upload.html:806
 msgid "Буде скопійовано цілих файлів:"
 msgstr "Whole files to copy:"
 
-#: app/pam/templates/pam_sample_upload.html:806
+#: app/pam/templates/pam_sample_upload.html:807
 msgid "Буде нарізано сегментів:"
 msgstr "Segments to cut:"
 
-#: app/pam/templates/pam_sample_upload.html:807
+#: app/pam/templates/pam_sample_upload.html:808
 msgid "Обсяг:"
 msgstr "Size:"
 
-#: app/pam/templates/pam_sample_upload.html:808
+#: app/pam/templates/pam_sample_upload.html:809
 msgid "У папку:"
 msgstr "Into folder:"
 
-#: app/pam/templates/pam_sample_upload.html:809
+#: app/pam/templates/pam_sample_upload.html:810
 msgid "Файли, які вже є в папці, буде пропущено. Продовжити?"
 msgstr "Files already in the folder will be skipped. Continue?"
 
-#: app/pam/templates/pam_sample_upload.html:810
+#: app/pam/templates/pam_sample_upload.html:811
 msgid "Старт копіювання в локальну папку..."
 msgstr "Copying to the local folder..."
 
-#: app/pam/templates/pam_sample_upload.html:812
+#: app/pam/templates/pam_sample_upload.html:813
 msgid "записано:"
 msgstr "written:"
 
-#: app/pam/templates/pam_sample_upload.html:813
+#: app/pam/templates/pam_sample_upload.html:814
 msgid "уже були:"
 msgstr "already there:"
 
-#: app/pam/templates/pam_sample_upload.html:816
+#: app/pam/templates/pam_sample_upload.html:817
 msgid "Не вдалося записати manifest.csv:"
 msgstr "Could not write manifest.csv:"
 
-#: app/pam/templates/pam_sample_upload.html:856
+#: app/pam/templates/pam_sample_upload.html:857
 msgid "Параметри змінено: сформуйте вибірку заново."
 msgstr "Settings changed: build the sample again."
 
-#: app/pam/templates/pam_sample_upload.html:1052
+#: app/pam/templates/pam_sample_upload.html:1053
 msgid "Період із детального аналізу:"
 msgstr "Period from the species dashboard:"
 
-#: app/pam/templates/pam_sample_upload.html:1110
+#: app/pam/templates/pam_sample_upload.html:1111
 msgid "Локацій без детекцій або без доступу пропущено:"
 msgstr "Locations skipped (no detections or no access):"
 
-#: app/pam/templates/pam_sample_upload.html:1124
+#: app/pam/templates/pam_sample_upload.html:1125
 msgid "Вид не має детекцій на цій локації в цьому діапазоні:"
 msgstr "This species has no detections at that location in this range:"
 
-#: app/pam/templates/pam_sample_upload.html:1130
+#: app/pam/templates/pam_sample_upload.html:1131
 msgid ""
 "Параметри підставлено з детального аналізу виду. Перевірте їх, натисніть "
 "«Сформувати вибірку» і виберіть папку із записами."
@@ -4576,7 +4769,7 @@ msgstr ""
 "Filters taken from the species dashboard. Check them, press “Build "
 "sample” and choose the folder with the recordings."
 
-#: app/pam/templates/pam_sample_upload.html:1131
+#: app/pam/templates/pam_sample_upload.html:1132
 msgid ""
 "Параметри підставлено з карти одночасних детекцій. Перевірте діапазони й "
 "натисніть «Підготувати вибірку»."
@@ -4670,7 +4863,7 @@ msgid "Детекції вікна"
 msgstr "Detections of the window"
 
 #: app/pam/templates/pam_segment_window.html:37
-#: app/pam/templates/pam_segment_window.html:454
+#: app/pam/templates/pam_segment_window.html:455
 #: app/pam/templates/pam_soundscape.html:147
 msgid "Завантаження…"
 msgstr "Loading…"
@@ -4756,11 +4949,11 @@ msgstr "Files needed:"
 msgid "з потрібних знайдено:"
 msgstr "of the needed ones found:"
 
-#: app/pam/templates/pam_segment_window.html:418
+#: app/pam/templates/pam_segment_window.html:419
 msgid "Немає файлу:"
 msgstr "No file:"
 
-#: app/pam/templates/pam_segment_window.html:440
+#: app/pam/templates/pam_segment_window.html:441
 msgid "Верифікувати ці сегменти"
 msgstr "Verify these segments"
 
@@ -5203,23 +5396,23 @@ msgstr ""
 "Detection import matches species by scientific name: after a rename, new "
 "detections with the old name will create a separate species."
 
-#: app/pam/templates/pam_species_admin_edit.html:41
+#: app/pam/templates/pam_species_admin_edit.html:47
 msgid "— не вказано —"
 msgstr "— not set —"
 
-#: app/pam/templates/pam_species_admin_edit.html:48
+#: app/pam/templates/pam_species_admin_edit.html:54
 msgid "Додати нове…"
 msgstr "Add new…"
 
-#: app/pam/templates/pam_species_admin_edit.html:51
+#: app/pam/templates/pam_species_admin_edit.html:57
 msgid "Нове значення"
 msgstr "New value"
 
-#: app/pam/templates/pam_species_admin_edit.html:55
+#: app/pam/templates/pam_species_admin_edit.html:61
 msgid "— не занесений —"
 msgstr "— not listed —"
 
-#: app/pam/templates/pam_species_admin_edit.html:63
+#: app/pam/templates/pam_species_admin_edit.html:69
 msgid "— видно всім —"
 msgstr "— visible to everyone —"
 
@@ -6164,10 +6357,6 @@ msgstr "Rating loading error"
 msgid "Сегменти не знайдено за вибраними критеріями"
 msgstr "No segments found for the selected criteria"
 
-#: app/pam/templates/pam_verification_segments.html:268
-msgid "Файл"
-msgstr "File"
-
 #: app/pam/templates/pam_verification_segments.html:270
 #: app/pam/templates/pam_verifier_weights.html:147
 #: app/pam/templates/pam_verifier_weights.html:203
@@ -6849,16 +7038,3 @@ msgstr "RAI (detections per hour)"
 #~ msgid "верифікацій"
 #~ msgstr "verifications"
 
-
-#: species_admin.py
-msgid "Обробка аудіо: мінімальна впевненість (0–1)"
-msgstr "Audio processing: minimum confidence (0–1)"
-
-#: species_admin.py
-msgid "Обробка аудіо: частка на верифікацію, %"
-msgstr "Audio processing: share for verification, %"
-
-#: species_admin.py
-#, python-format
-msgid "«%(f)s» має бути числом від %(lo)s до %(hi)s."
-msgstr "“%(f)s” must be a number from %(lo)s to %(hi)s."

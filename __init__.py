@@ -32,3 +32,4 @@ from . import weights_routes  # noqa: E402,F401  (verifier weights admin page)
 from . import soundscape_routes  # noqa: E402,F401  (soundscape indices page, Beta)
 from . import spectro_routes
 from . import segment_comments  # noqa: E402,F401  (custom spectrograms + band presets on the verify page)
+from . import audio_routes  # noqa: E402,F401  (admin audio upload queue, Beta)

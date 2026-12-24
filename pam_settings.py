@@ -25,6 +25,9 @@ CACHE_SECONDS = 30
 THRESHOLD_KEY = 'weighted_consensus_threshold'
 EXPERIENCE_K_KEY = 'verifier_experience_k'
 AUTO_PRIORITY_KEY = 'auto_segment_priority_percent'
+AUDIO_MIN_FREE_KEY = 'audio_min_free_gb'
+AUDIO_BELOW_SAMPLE_KEY = 'audio_below_threshold_percent'
+AUDIO_KEEP_DAYS_KEY = 'audio_keep_days'
 MODE_KEY = 'consensus_mode'          # 'majority' switches the weights off (no UI)
 
 # key -> (code default, min, max); ranges equal the trigger's.
@@ -38,6 +41,13 @@ SETTINGS = {
     # Automatic cutting of uploaded audio: share of the segments picked by
     # benefit, the rest is random (segment_selection.choose_segments).
     AUTO_PRIORITY_KEY: (100.0, 0.0, 100.0),
+    # Server-side audio: uploads stop below this much free space (after the
+    # oldest classified files were replaced by segments early).
+    AUDIO_MIN_FREE_KEY: (10.0, 1.0, 1000.0),
+    # Share of the detections below a species' threshold that is kept, flagged.
+    AUDIO_BELOW_SAMPLE_KEY: (1.0, 0.0, 100.0),
+    # Days a file and its ordinary segments are kept on the server.
+    AUDIO_KEEP_DAYS_KEY: (14.0, 1.0, 90.0),
 }
 
 _cache = {}   # key -> (read_at, value or None)
@@ -139,3 +149,15 @@ def auto_priority_percent(conn):
 def weighted_mode(conn):
     """False when an admin switched the weights off with consensus_mode = 'majority'."""
     return (get(conn, MODE_KEY) or 'weighted').strip() != 'majority'
+
+
+def audio_min_free_gb(conn):
+    return value(conn, AUDIO_MIN_FREE_KEY)
+
+
+def audio_below_sample_percent(conn):
+    return value(conn, AUDIO_BELOW_SAMPLE_KEY)
+
+
+def audio_keep_days(conn):
+    return value(conn, AUDIO_KEEP_DAYS_KEY)

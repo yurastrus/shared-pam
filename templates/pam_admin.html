@@ -18,6 +18,8 @@
                class="btn btn-sm btn-secondary">💬 {{ _('Коментарі верифікаторів') }}: {{ comments_count }}</a>
             <a href="{{ url_for('pam.pam_verifier_weights_page', lang_code=g.lang_code) }}"
                class="btn btn-sm btn-secondary">⚖️ {{ _('Ваги верифікаторів') }}</a>
+            <a href="{{ url_for('pam.pam_audio_page', lang_code=g.lang_code) }}"
+               class="btn btn-sm btn-secondary">🎙️ {{ _('Аудіо на сервері') }}</a>
         </p>
     </div>
 
