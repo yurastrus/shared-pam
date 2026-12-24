@@ -1047,6 +1047,8 @@ Managers can also upload through the API.
    Free space below `audio_min_free_gb` (10, setting) first replaces the oldest classified and cut
    files, then refuses (507). Auth: admin, or HTTP Basic login of a manager for locations of institutions
    they manage (`audio_auth.py`; checked each request; 5 refused logins a minute per address, as on the login page).
+   Each accepted upload calls the optional host hook `PAM_ON_AUDIO_UPLOAD`; biomon uses it to pause
+   DeepFaune (`heartbeat_ai_pause`: 10 min lease, renewed by later files).
 2. **Worker** (`audio_worker.py`, `flask pam-audio-worker`, cron every 10 min): runs BirdNET 2.4
    (`PAM_BIRDNET_PYTHON`, `PAM_BIRDNET_WORKERS`, species list `data/birdnet_species_list.txt`), never at
    the same time as DeepFaune (`/tmp/biomon-ai-batch.lock`). Writes `recordings` (even with 0 detections)

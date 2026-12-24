@@ -34,6 +34,19 @@ _CHUNK = 1 << 20
 AUDIO_UPLOAD_MIN_ROLE = 'admin'
 
 
+def _notify_host_of_upload():
+    """Let the host react to a running upload (biomon pauses photo classification).
+
+    Optional callable in config ``PAM_ON_AUDIO_UPLOAD``; its failure never breaks an upload."""
+    hook = current_app.config.get('PAM_ON_AUDIO_UPLOAD')
+    if hook is None:
+        return
+    try:
+        hook()
+    except Exception as exc:
+        current_app.logger.warning('PAM_ON_AUDIO_UPLOAD failed: %s', exc)
+
+
 def _tables_ready(conn):
     return conn.execute(text("SELECT to_regclass('audio_uploads')")).scalar() is not None
 
@@ -198,6 +211,7 @@ def api_audio_upload(lang_code):
             return jsonify({'error': str(e)}), e.code
         # No open transaction while the body arrives: a slow one would be killed as idle.
         conn.rollback()
+        _notify_host_of_upload()
 
         stored = ai.stored_name_for(location_id, recorded_at)
         inbox = ai.inbox_dir(current_app)
