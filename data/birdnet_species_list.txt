@@ -1,0 +1,493 @@
+Parus major_Great Tit
+Corvus cornix_Hooded Crow
+Pica pica_Eurasian Magpie
+Motacilla alba_White Wagtail
+Anas platyrhynchos_Mallard
+Passer montanus_Eurasian Tree Sparrow
+Turdus merula_Eurasian Blackbird
+Apus apus_Common Swift
+Carduelis carduelis_European Goldfinch
+Hirundo rustica_Barn Swallow
+Fringilla coelebs_Common Chaffinch
+Turdus pilaris_Fieldfare
+Buteo buteo_Common Buzzard
+Cyanistes caeruleus_Eurasian Blue Tit
+Phylloscopus collybita_Common Chiffchaff
+Corvus frugilegus_Rook
+Erithacus rubecula_European Robin
+Dendrocopos major_Great Spotted Woodpecker
+Garrulus glandarius_Eurasian Jay
+Phoenicurus ochruros_Black Redstart
+Emberiza citrinella_Yellowhammer
+Chloris chloris_European Greenfinch
+Turdus philomelos_Song Thrush
+Columba palumbus_Common Wood-Pigeon
+Sitta europaea_Eurasian Nuthatch
+Sylvia atricapilla_Eurasian Blackcap
+Sturnus vulgaris_European Starling
+Corvus corax_Common Raven
+Delichon urbicum_Common House-Martin
+Chroicocephalus ridibundus_Black-headed Gull
+Troglodytes troglodytes_Eurasian Wren
+Passer domesticus_House Sparrow
+Spinus spinus_Eurasian Siskin
+Lanius collurio_Red-backed Shrike
+Streptopelia decaocto_Eurasian Collared-Dove
+Alauda arvensis_Eurasian Skylark
+Oriolus oriolus_Eurasian Golden Oriole
+Cuculus canorus_Common Cuckoo
+Ardea cinerea_Gray Heron
+Curruca communis_Greater Whitethroat
+Corvus monedula_Eurasian Jackdaw
+Linaria cannabina_Eurasian Linnet
+Coccothraustes coccothraustes_Hawfinch
+Falco tinnunculus_Eurasian Kestrel
+Aegithalos caudatus_Long-tailed Tit
+Columba livia_Rock Pigeon
+Ardea alba_Great Egret
+Circus aeruginosus_Eurasian Marsh-Harrier
+Cygnus olor_Mute Swan
+Pyrrhula pyrrhula_Eurasian Bullfinch
+Regulus regulus_Goldcrest
+Fulica atra_Eurasian Coot
+Ciconia ciconia_White Stork
+Acrocephalus arundinaceus_Great Reed Warbler
+Emberiza schoeniclus_Reed Bunting
+Larus cachinnans_Caspian Gull
+Phylloscopus trochilus_Willow Warbler
+Poecile palustris_Marsh Tit
+Turdus viscivorus_Mistle Thrush
+Vanellus vanellus_Northern Lapwing
+Accipiter nisus_Eurasian Sparrowhawk
+Podiceps cristatus_Great Crested Grebe
+Phalacrocorax carbo_Great Cormorant
+Periparus ater_Coal Tit
+Muscicapa striata_Spotted Flycatcher
+Motacilla flava_Western Yellow Wagtail
+Acrocephalus schoenobaenus_Sedge Warbler
+Certhia familiaris_Eurasian Treecreeper
+Alcedo atthis_Common Kingfisher
+Aythya ferina_Common Pochard
+Curruca curruca_Lesser Whitethroat
+Serinus serinus_European Serin
+Poecile montanus_Willow Tit
+Dryocopus martius_Black Woodpecker
+Dendrocopos syriacus_Syrian Woodpecker
+Riparia riparia_Bank Swallow
+Remiz pendulinus_Eurasian Penduline-Tit
+Acrocephalus palustris_Marsh Warbler
+Locustella luscinioides_Savi's Warbler
+Anthus pratensis_Meadow Pipit
+Saxicola rubetra_Whinchat
+Phylloscopus sibilatrix_Wood Warbler
+Anthus trivialis_Tree Pipit
+Dryobates minor_Lesser Spotted Woodpecker
+Tringa glareola_Wood Sandpiper
+Hippolais icterina_Icterine Warbler
+Sterna hirundo_Common Tern
+Saxicola rubicola_European Stonechat
+Picus canus_Gray-headed Woodpecker
+Ficedula albicollis_Collared Flycatcher
+Tringa ochropus_Green Sandpiper
+Picus viridis_Eurasian Green Woodpecker
+Botaurus stellaris_Great Bittern
+Lophophanes cristatus_Crested Tit
+Gallinula chloropus_Eurasian Moorhen
+Acrocephalus scirpaceus_Eurasian Reed Warbler
+Spatula querquedula_Garganey
+Coturnix coturnix_Common Quail
+Dendrocoptes medius_Middle Spotted Woodpecker
+Panurus biarmicus_Bearded Reedling
+Anser anser_Graylag Goose
+Actitis hypoleucos_Common Sandpiper
+Grus grus_Common Crane
+Streptopelia turtur_European Turtle-Dove
+Phasianus colchicus_Ring-necked Pheasant
+Regulus ignicapilla_Common Firecrest
+Circus cyaneus_Hen Harrier
+Merops apiaster_European Bee-eater
+Charadrius dubius_Little Ringed Plover
+Aythya fuligula_Tufted Duck
+Mareca penelope_Eurasian Wigeon
+Lanius excubitor_Great Gray Shrike
+Phoenicurus phoenicurus_Common Redstart
+Asio otus_Long-eared Owl
+Tachybaptus ruficollis_Little Grebe
+Gallinago gallinago_Common Snipe
+Emberiza calandra_Corn Bunting
+Ciconia nigra_Black Stork
+Calidris alpina_Dunlin
+Calidris pugnax_Ruff
+Bucephala clangula_Common Goldeneye
+Tringa totanus_Common Redshank
+Rallus aquaticus_Water Rail
+Fringilla montifringilla_Brambling
+Jynx torquilla_Eurasian Wryneck
+Sylvia borin_Garden Warbler
+Perdix perdix_Gray Partridge
+Anas crecca_Green-winged Teal
+Strix aluco_Tawny Owl
+Luscinia svecica_Bluethroat
+Chlidonias niger_Black Tern
+Anser albifrons_Greater White-fronted Goose
+Anas acuta_Northern Pintail
+Spatula clypeata_Northern Shoveler
+Falco subbuteo_Eurasian Hobby
+Mareca strepera_Gadwall
+Circus pygargus_Montagu's Harrier
+Tetrastes bonasia_Hazel Grouse
+Tringa erythropus_Spotted Redshank
+Galerida cristata_Crested Lark
+Chlidonias hybrida_Whiskered Tern
+Milvus migrans_Black Kite
+Carpodacus erythrinus_Common Rosefinch
+Crex crex_Corn Crake
+Locustella fluviatilis_River Warbler
+Ixobrychus minutus_Little Bittern
+Accipiter gentilis_Northern Goshawk
+Larus canus_Common Gull
+Upupa epops_Eurasian Hoopoe
+Tringa nebularia_Common Greenshank
+Columba oenas_Stock Dove
+Zapornia parva_Little Crake
+Acanthis flammea_Common Redpoll
+Luscinia luscinia_Thrush Nightingale
+Mergus merganser_Common Merganser
+Buteo lagopus_Rough-legged Hawk
+Prunella modularis_Dunnock
+Ficedula hypoleuca_European Pied Flycatcher
+Pernis apivorus_European Honey-buzzard
+Locustella naevia_Common Grasshopper-Warbler
+Nycticorax nycticorax_Black-crowned Night-Heron
+Lullula arborea_Wood Lark
+Curruca nisoria_Barred Warbler
+Limosa limosa_Black-tailed Godwit
+Calidris minuta_Little Stint
+Scolopax rusticola_Eurasian Woodcock
+Cygnus cygnus_Whooper Swan
+Oenanthe oenanthe_Northern Wheatear
+Athene noctua_Little Owl
+Dendrocopos leucotos_White-backed Woodpecker
+Podiceps nigricollis_Eared Grebe
+Pandion haliaetus_Osprey
+Nucifraga caryocatactes_Eurasian Nutcracker
+Haliaeetus albicilla_White-tailed Eagle
+Calidris ferruginea_Curlew Sandpiper
+Loxia curvirostra_Red Crossbill
+Pluvialis squatarola_Black-bellied Plover
+Turdus iliacus_Redwing
+Motacilla cinerea_Gray Wagtail
+Anthus spinoletta_Water Pipit
+Clanga pomarina_Lesser Spotted Eagle
+Caprimulgus europaeus_Eurasian Nightjar
+Porzana porzana_Spotted Crake
+Podiceps grisegena_Red-necked Grebe
+Chlidonias leucopterus_White-winged Tern
+Sternula albifrons_Little Tern
+Calidris temminckii_Temminck's Stint
+Ficedula parva_Red-breasted Flycatcher
+Bombycilla garrulus_Bohemian Waxwing
+Charadrius hiaticula_Common Ringed Plover
+Mergellus albellus_Smew
+Falco vespertinus_Red-footed Falcon
+Numenius arquata_Eurasian Curlew
+Aythya nyroca_Ferruginous Duck
+Gavia arctica_Arctic Loon
+Pluvialis apricaria_European Golden-Plover
+Gavia stellata_Red-throated Loon
+Falco peregrinus_Peregrine Falcon
+Ardea purpurea_Purple Heron
+Eremophila alpestris_Horned Lark
+Aythya marila_Greater Scaup
+Lyrurus tetrix_Black Grouse
+Anthus cervinus_Red-throated Pipit
+Motacilla citreola_Citrine Wagtail
+Falco columbarius_Merlin
+Lymnocryptes minimus_Jack Snipe
+Cygnus columbianus_Tundra Swan
+Asio flammeus_Short-eared Owl
+Strix uralensis_Ural Owl
+Calidris falcinellus_Broad-billed Sandpiper
+Anthus campestris_Tawny Pipit
+Hydrocoloeus minutus_Little Gull
+Certhia brachydactyla_Short-toed Treecreeper
+Gallinago media_Great Snipe
+Himantopus himantopus_Black-winged Stilt
+Emberiza hortulana_Ortolan Bunting
+Larus fuscus_Lesser Black-backed Gull
+Lanius minor_Lesser Gray Shrike
+Luscinia megarhynchos_Common Nightingale
+Tringa stagnatilis_Marsh Sandpiper
+Netta rufina_Red-crested Pochard
+Anser fabalis_Taiga Bean-Goose
+Calidris alba_Sanderling
+Plectrophenax nivalis_Snow Bunting
+Bubo bubo_Eurasian Eagle-Owl
+Platalea leucorodia_Eurasian Spoonbill
+Podiceps auritus_Horned Grebe
+Melanitta fusca_Velvet Scoter
+Hydroprogne caspia_Caspian Tern
+Glaucidium passerinum_Eurasian Pygmy-Owl
+Tadorna tadorna_Common Shelduck
+Tetrao urogallus_Western Capercaillie
+Mergus serrator_Red-breasted Merganser
+Egretta garzetta_Little Egret
+Arenaria interpres_Ruddy Turnstone
+Haematopus ostralegus_Eurasian Oystercatcher
+Anser serrirostris_Tundra Bean-Goose
+Recurvirostra avosetta_Pied Avocet
+Larus argentatus_Herring Gull
+Circaetus gallicus_Short-toed Snake-Eagle
+Cinclus cinclus_White-throated Dipper
+Calidris canutus_Red Knot
+Milvus milvus_Red Kite
+Ichthyaetus melanocephalus_Mediterranean Gull
+Strix nebulosa_Great Gray Owl
+Picoides tridactylus_Eurasian Three-toed Woodpecker
+Turdus torquatus_Ring Ouzel
+Branta leucopsis_Barnacle Goose
+Phalaropus lobatus_Red-necked Phalarope
+Tadorna ferruginea_Ruddy Shelduck
+Ardeola ralloides_Squacco Heron
+Circus macrourus_Pallid Harrier
+Aquila chrysaetos_Golden Eagle
+Melanitta nigra_Common Scoter
+Coracias garrulus_European Roller
+Aegolius funereus_Boreal Owl
+Tyto alba_Barn Owl
+Calandrella brachydactyla_Greater Short-toed Lark
+Numenius phaeopus_Whimbrel
+Alopochen aegyptiaca_Egyptian Goose
+Hieraaetus pennatus_Booted Eagle
+Clanga clanga_Greater Spotted Eagle
+Clangula hyemalis_Long-tailed Duck
+Phylloscopus trochiloides_Greenish Warbler
+Aquila heliaca_Imperial Eagle
+Acanthis cabaret_Lesser Redpoll
+Acrocephalus paludicola_Aquatic Warbler
+Limosa lapponica_Bar-tailed Godwit
+Charadrius alexandrinus_Kentish Plover
+Branta canadensis_Canada Goose
+Lanius senator_Woodchat Shrike
+Phoenicopterus roseus_Greater Flamingo
+Stercorarius parasiticus_Parasitic Jaeger
+Larus michahellis_Yellow-legged Gull
+Branta bernicla_Brant
+Thalasseus sandvicensis_Sandwich Tern
+Aix galericulata_Mandarin Duck
+Plegadis falcinellus_Glossy Ibis
+Xenus cinereus_Terek Sandpiper
+Larus marinus_Great Black-backed Gull
+Linaria flavirostris_Twite
+Ptyonoprogne rupestris_Eurasian Crag-Martin
+Zapornia pusilla_Baillon's Crake
+Glareola pratincola_Collared Pratincole
+Melanocorypha calandra_Calandra Lark
+Otus scops_Eurasian Scops-Owl
+Acrocephalus melanopogon_Moustached Warbler
+Burhinus oedicnemus_Eurasian Thick-knee
+Prunella collaris_Alpine Accentor
+Monticola solitarius_Blue Rock-Thrush
+Gelochelidon nilotica_Gull-billed Tern
+Charadrius morinellus_Eurasian Dotterel
+Stercorarius pomarinus_Pomarine Jaeger
+Apus melba_Alpine Swift
+Emberiza melanocephala_Black-headed Bunting
+Passer hispaniolensis_Spanish Sparrow
+Falco naumanni_Lesser Kestrel
+Somateria mollissima_Common Eider
+Iduna pallida_Eastern Olivaceous Warbler
+Sterna paradisaea_Arctic Tern
+Bubulcus ibis_Cattle Egret
+Emberiza cia_Rock Bunting
+Oenanthe isabellina_Isabelline Wheatear
+Monticola saxatilis_Rufous-tailed Rock-Thrush
+Acrocephalus agricola_Paddyfield Warbler
+Cyanistes cyanus_Azure Tit
+Acrocephalus dumetorum_Blyth's Reed Warbler
+Tetrax tetrax_Little Bustard
+Gavia immer_Common Loon
+Anser erythropus_Lesser White-fronted Goose
+Dendrocygna bicolor_Fulvous Whistling-Duck
+Anser brachyrhynchus_Pink-footed Goose
+Anser indicus_Bar-headed Goose
+Anser cygnoides_Swan Goose
+Cygnus atratus_Black Swan
+Tadorna cana_South African Shelduck
+Chenonetta jubata_Maned Duck
+Mareca falcata_Falcated Duck
+Mareca sibilatrix_Chiloe Wigeon
+Anas poecilorhyncha_Indian Spot-billed Duck
+Somateria spectabilis_King Eider
+Histrionicus histrionicus_Harlequin Duck
+Numida meleagris_Helmeted Guineafowl
+Alectoris rufa_Red-legged Partridge
+Alectoris chukar_Chukar
+Gallus gallus_Red Junglefowl
+Pavo cristatus_Indian Peafowl
+Phoeniconaias minor_Lesser Flamingo
+Columba guinea_Speckled Pigeon
+Streptopelia orientalis_Oriental Turtle-Dove
+Streptopelia roseogrisea_African Collared-Dove
+Syrrhaptes paradoxus_Pallas's Sandgrouse
+Clamator glandarius_Great Spotted Cuckoo
+Apus pallidus_Pallid Swift
+Anthropoides virgo_Demoiselle Crane
+Vanellus leucurus_White-tailed Lapwing
+Vanellus spinosus_Spur-winged Lapwing
+Pluvialis fulva_Pacific Golden-Plover
+Charadrius leschenaultii_Greater Sand-Plover
+Calidris acuminata_Sharp-tailed Sandpiper
+Calidris maritima_Purple Sandpiper
+Calidris tenuirostris_Great Knot
+Phalaropus fulicarius_Red Phalarope
+Glareola maldivarum_Oriental Pratincole
+Stercorarius longicaudus_Long-tailed Jaeger
+Stercorarius skua_Great Skua
+Alca torda_Razorbill
+Uria aalge_Common Murre
+Cepphus grylle_Black Guillemot
+Rissa tridactyla_Black-legged Kittiwake
+Xema sabini_Sabine's Gull
+Chroicocephalus genei_Slender-billed Gull
+Rhodostethia rosea_Ross's Gull
+Ichthyaetus audouinii_Audouin's Gull
+Larus hyperboreus_Glaucous Gull
+Larus glaucoides_Iceland Gull
+Larus schistisagus_Slaty-backed Gull
+Sterna dougallii_Roseate Tern
+Hydrobates pelagicus_European Storm-Petrel
+Hydrobates leucorhous_Leach's Storm-Petrel
+Ardenna grisea_Sooty Shearwater
+Puffinus puffinus_Manx Shearwater
+Gavia adamsii_Yellow-billed Loon
+Morus bassanus_Northern Gannet
+Sula leucogaster_Brown Booby
+Egretta gularis_Western Reef-Heron
+Ardeola bacchus_Chinese Pond-Heron
+Elanus caeruleus_Black-winged Kite
+Aegypius monachus_Cinereous Vulture
+Gyps fulvus_Eurasian Griffon
+Aquila nipalensis_Steppe Eagle
+Haliaeetus pelagicus_Steller's Sea-Eagle
+Bubo scandiacus_Snowy Owl
+Merops persicus_Blue-cheeked Bee-eater
+Falco amurensis_Amur Falcon
+Nymphicus hollandicus_Cockatiel
+Psittacula krameri_Rose-ringed Parakeet
+Psittacula eupatria_Alexandrine Parakeet
+Platycercus eximius_Eastern Rosella
+Platycercus elegans_Crimson Rosella
+Melopsittacus undulatus_Budgerigar
+Lanius phoenicuroides_Red-tailed Shrike
+Lanius isabellinus_Isabelline Shrike
+Lanius borealis_Northern Shrike
+Perisoreus infaustus_Siberian Jay
+Pyrrhocorax graculus_Yellow-billed Chough
+Pyrrhocorax pyrrhocorax_Red-billed Chough
+Corvus corone_Carrion Crow
+Poecile lugubris_Sombre Tit
+Alaudala heinei_Turkestan Short-toed Lark
+Alaudala rufescens_Mediterranean Short-toed Lark
+Cisticola juncidis_Zitting Cisticola
+Iduna caligata_Booted Warbler
+Hippolais polyglotta_Melodious Warbler
+Hippolais olivetorum_Olive-tree Warbler
+Helopsaltes certhiola_Pallas's Grasshopper Warbler
+Cecropis daurica_Red-rumped Swallow
+Phylloscopus inornatus_Yellow-browed Warbler
+Phylloscopus fuscatus_Dusky Warbler
+Phylloscopus humei_Hume's Warbler
+Phylloscopus proregulus_Pallas's Leaf Warbler
+Phylloscopus bonelli_Western Bonelli's Warbler
+Phylloscopus schwarzi_Radde's Warbler
+Phylloscopus ibericus_Iberian Chiffchaff
+Phylloscopus orientalis_Eastern Bonelli's Warbler
+Phylloscopus borealis_Arctic Warbler
+Cettia cetti_Cetti's Warbler
+Curruca melanocephala_Sardinian Warbler
+Curruca crassirostris_Eastern Orphean Warbler
+Tichodroma muraria_Wallcreeper
+Sturnus unicolor_Spotless Starling
+Pastor roseus_Rosy Starling
+Zoothera aurea_White's Thrush
+Geokichla sibirica_Siberian Thrush
+Turdus atrogularis_Black-throated Thrush
+Turdus naumanni_Naumann's Thrush
+Larvivora sibilans_Rufous-tailed Robin
+Tarsiger cyanurus_Red-flanked Bluetail
+Ficedula albicilla_Taiga Flycatcher
+Ficedula semitorquata_Semicollared Flycatcher
+Saxicola maurus_Siberian Stonechat
+Oenanthe hispanica_Western Black-eared Wheatear
+Oenanthe melanoleuca_Eastern Black-eared Wheatear
+Oenanthe pleschanka_Pied Wheatear
+Oenanthe deserti_Desert Wheatear
+Oenanthe leucopyga_White-crowned Wheatear
+Taeniopygia guttata_Zebra Finch
+Euplectes afer_Yellow-crowned Bishop
+Montifringilla nivalis_White-winged Snowfinch
+Prunella montanella_Siberian Accentor
+Motacilla tschutschensis_Eastern Yellow Wagtail
+Anthus richardi_Richard's Pipit
+Anthus godlewskii_Blyth's Pipit
+Anthus hodgsoni_Olive-backed Pipit
+Anthus petrosus_Rock Pipit
+Pinicola enucleator_Pine Grosbeak
+Bucanetes githagineus_Trumpeter Finch
+Carduelis citrinella_Citril Finch
+Acanthis hornemanni_Hoary Redpoll
+Loxia leucoptera_White-winged Crossbill
+Loxia pytyopsittacus_Parrot Crossbill
+Calcarius lapponicus_Lapland Longspur
+Emberiza pusilla_Little Bunting
+Emberiza rustica_Rustic Bunting
+Emberiza cirlus_Cirl Bunting
+Emberiza leucocephalos_Pine Bunting
+Emberiza bruniceps_Red-headed Bunting
+Emberiza aureola_Yellow-breasted Bunting
+Emberiza spodocephala_Black-faced Bunting
+Emberiza chrysophrys_Yellow-browed Bunting
+Anser caerulescens_Snow Goose
+Anser canagicus_Emperor Goose
+Anser rossii_Ross's Goose
+Branta hutchinsii_Cackling Goose
+Cygnus melancoryphus_Black-necked Swan
+Chloephaga picta_Upland Goose
+Cairina moschata_Muscovy Duck
+Aix sponsa_Wood Duck
+Spatula discors_Blue-winged Teal
+Spatula cyanoptera_Cinnamon Teal
+Mareca americana_American Wigeon
+Aythya collaris_Ring-necked Duck
+Aythya affinis_Lesser Scaup
+Melanitta americana_Black Scoter
+Bucephala albeola_Bufflehead
+Lophodytes cucullatus_Hooded Merganser
+Oxyura jamaicensis_Ruddy Duck
+Meleagris gallopavo_Wild Turkey
+Antigone canadensis_Sandhill Crane
+Pluvialis dominica_American Golden-Plover
+Charadrius vociferus_Killdeer
+Bartramia longicauda_Upland Sandpiper
+Limnodromus scolopaceus_Long-billed Dowitcher
+Calidris himantopus_Stilt Sandpiper
+Calidris subruficollis_Buff-breasted Sandpiper
+Calidris bairdii_Baird's Sandpiper
+Calidris fuscicollis_White-rumped Sandpiper
+Calidris melanotos_Pectoral Sandpiper
+Calidris pusilla_Semipalmated Sandpiper
+Calidris minutilla_Least Sandpiper
+Phalaropus tricolor_Wilson's Phalarope
+Actitis macularius_Spotted Sandpiper
+Tringa flavipes_Lesser Yellowlegs
+Leucophaeus pipixcan_Franklin's Gull
+Leucophaeus atricilla_Laughing Gull
+Larus delawarensis_Ring-billed Gull
+Gavia pacifica_Pacific Loon
+Parabuteo unicinctus_Harris's Hawk
+Ara ararauna_Blue-and-yellow Macaw
+Myiopsitta monachus_Monk Parakeet
+Vireo olivaceus_Red-eyed Vireo
+Seiurus aurocapilla_Ovenbird
+Cardinalis cardinalis_Northern Cardinal
