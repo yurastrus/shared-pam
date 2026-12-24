@@ -324,6 +324,14 @@ def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks
             finally:
                 if use_locks:
                     deepfaune.release()
+        # Cutting and retention need no BirdNET and little CPU: every run, even when
+        # DeepFaune held the classification back.
+        from . import audio_cut, audio_retention
+        summary['cut'] = audio_cut.cut_pending(app, conn, log)
+        summary['retention'] = audio_retention.cleanup(app, conn, log)
+        if summary['cut']['cut'] or summary['cut']['failed']:
+            log(f"segments: {summary['cut']['cut']} cut, {summary['cut']['failed']} failed "
+                f"({summary['cut']['files']} file(s) closed)")
     finally:
         if use_locks:
             own.release()

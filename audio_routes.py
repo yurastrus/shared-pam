@@ -6,6 +6,7 @@ them one by one; ``/api/pam/audio/upload`` writes the body straight to the audio
 volume (never to /tmp: the system disk is small), checks it and queues it.
 Admin only while the processing is being proven.
 """
+import hashlib
 import os
 import uuid
 from urllib.parse import unquote
@@ -117,6 +118,7 @@ def api_audio_upload(lang_code):
         inbox = ai.inbox_dir(current_app)
         part = os.path.join(inbox, f'{stored}.{uuid.uuid4().hex[:8]}.part')
         received = 0
+        digest = hashlib.sha256()
         with open(part, 'wb') as out:
             while True:
                 chunk = request.stream.read(_CHUNK)
@@ -125,6 +127,7 @@ def api_audio_upload(lang_code):
                 received += len(chunk)
                 if received > ai.MAX_FILE_BYTES:
                     raise ai.Rejected('file is too large', 413)
+                digest.update(chunk)
                 out.write(chunk)
             out.flush()
             os.fsync(out.fileno())
@@ -135,7 +138,8 @@ def api_audio_upload(lang_code):
         upload_id = ai.enqueue(conn, original_name=original, stored_name=stored,
                                location_id=location_id, recorded_at=recorded_at,
                                duration_s=duration, sample_rate=rate, channels=channels,
-                               size_bytes=received, user_id=current_user.id)
+                               size_bytes=received, user_id=current_user.id,
+                               sha256=digest.hexdigest())
         if upload_id is None:
             conn.rollback()
             return jsonify({'error': 'this location and time are already queued',
