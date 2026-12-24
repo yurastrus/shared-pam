@@ -6,7 +6,8 @@ map with filters) converts recordings to FLAC in the browser and sends them one 
 ``/<lang>/pam/admin/audio`` (admin) shows the queue and holds the storage settings.
 ``/api/pam/audio/upload`` writes the body to the audio volume,
 checks it and queues it (nginx spools the request on the system disk first).
-The upload page is admin only while the processing is being proven (``AUDIO_UPLOAD_MIN_ROLE``).
+The upload page is open to admins and to managers named one by one in ``pam_settings``
+(``audio_upload_user_ids``) while the processing is being proven (``AUDIO_UPLOAD_MIN_ROLE``).
 """
 import hashlib
 import os
@@ -57,7 +58,16 @@ def can_open_audio_upload(user):
         return False
     if pam_access.is_admin(user):
         return True
-    return AUDIO_UPLOAD_MIN_ROLE == 'manager' and pam_access.manages_any(user)
+    # Always a manager of some PAM institution; a name on the list alone gives nothing.
+    if not (user.has_role('manager') and pam_access.manages_any(user)):
+        return False
+    if AUDIO_UPLOAD_MIN_ROLE == 'manager':
+        return True
+    conn = get_pam_db_connection()
+    try:
+        return user.id in pam_settings.audio_upload_user_ids(conn)
+    finally:
+        conn.close()
 
 
 def upload_locations(conn, institution_ids, lang_code='uk'):

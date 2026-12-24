@@ -1033,7 +1033,7 @@ as long as the rules say. Two pages:
 
 - `/<lang>/pam/audio-upload` (`pam_audio_upload.html`, `audio_upload.js`): made like the camera-trap upload
   page. Institution and location lists, map with date and count filters, new location, files or folder.
-  Shows no queue, disk space or settings. Admin only for now; `AUDIO_UPLOAD_MIN_ROLE = 'manager'` in
+  Shows no queue, disk space or settings. Admins, and managers whose user id is in `pam_settings.audio_upload_user_ids` (comma-separated, no UI), for now; `AUDIO_UPLOAD_MIN_ROLE = 'manager'` in
   `audio_routes.py` opens the page and its hub card to managers, who then see only locations they manage.
 - `/<lang>/pam/admin/audio` (`pam_audio_ingest.html`, admin only, linked from PAM administration): queue,
   retry, disk space, storage settings.

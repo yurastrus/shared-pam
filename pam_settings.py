@@ -28,6 +28,9 @@ AUTO_PRIORITY_KEY = 'auto_segment_priority_percent'
 AUDIO_MIN_FREE_KEY = 'audio_min_free_gb'
 AUDIO_BELOW_SAMPLE_KEY = 'audio_below_threshold_percent'
 AUDIO_KEEP_DAYS_KEY = 'audio_keep_days'
+# Managers let in to the audio upload page before it opens to all managers:
+# user ids separated by commas (no UI). See audio_routes.can_open_audio_upload.
+AUDIO_UPLOAD_USERS_KEY = 'audio_upload_user_ids'
 MODE_KEY = 'consensus_mode'          # 'majority' switches the weights off (no UI)
 
 # key -> (code default, min, max); ranges equal the trigger's.
@@ -161,3 +164,9 @@ def audio_below_sample_percent(conn):
 
 def audio_keep_days(conn):
     return value(conn, AUDIO_KEEP_DAYS_KEY)
+
+
+def audio_upload_user_ids(conn):
+    """Ids of the managers named in ``audio_upload_user_ids``; anything unreadable is left out."""
+    parts = str(get(conn, AUDIO_UPLOAD_USERS_KEY) or '').split(',')
+    return {int(p) for p in parts if p.strip().isdigit()}
