@@ -774,7 +774,7 @@ def convert_wav_bytes_to_flac(wav_bytes, flac_path):
 def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
                              segment_filename, confidence, location_name,
                              recorded_date, recorded_time, file_path,
-                             model_id=None):
+                             model_id=None, selection_method=None):
     """Insert one sampled segment, with explicit detection/recording/model links.
 
     Idempotent per ``(detection_id, model_id)``: if a segment for this detection
@@ -782,6 +782,9 @@ def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
     the same model) the insert is skipped and ``None`` is returned. The same
     biological event may still be sampled for a DIFFERENT model. Otherwise the
     new segment id is returned. Runs inside the caller's transaction.
+
+    ``selection_method`` (segment_selection.METHODS) decides whether the
+    accuracy metrics may use the segment; None = unknown, not used.
 
     ``status`` is ``'pending'`` so the segment flows through the standard
     verification interface exactly like a ZIP-uploaded one.
@@ -803,11 +806,11 @@ def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
         INSERT INTO segments
             (species_id, filename, confidence_level, location_name,
              recorded_date, recorded_time, file_path, upload_date, status,
-             recording_id, detection_id, model_id)
+             recording_id, detection_id, model_id, selection_method)
         VALUES
             (:species_id, :filename, :confidence, :location_name,
              :recorded_date, :recorded_time, :file_path, :upload_date, 'pending',
-             :recording_id, :detection_id, :model_id)
+             :recording_id, :detection_id, :model_id, :selection_method)
         RETURNING id
     """), {
         'species_id': species_id,
@@ -821,6 +824,7 @@ def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
         'recording_id': recording_id,
         'detection_id': detection_id,
         'model_id': model_id,
+        'selection_method': selection_method,
     }).fetchone()
     return row[0] if row else None
 
@@ -866,6 +870,7 @@ def save_and_register_segment(wav_bytes, meta, upload_directory, conn, *, isolat
                 recorded_time=meta.get('recorded_time'),
                 file_path=final_path,
                 model_id=meta.get('model_id'),
+                selection_method=meta.get('selection_method'),
             )
         if seg_id is None:
             _quiet_remove(final_path)

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 from flask import current_app
+from .segment_selection import METRICS_ONLY
 from .utils import get_pam_db_connection
 from sqlalchemy import text
 from sklearn.metrics import precision_score, recall_score, f1_score, accuracy_score, cohen_kappa_score
@@ -55,7 +56,7 @@ def get_species_for_dropdown(model_id=None):
             FROM species s
             JOIN segments seg               ON s.species_id = seg.species_id
             JOIN segment_verifications sv   ON seg.id = sv.segment_id
-            WHERE sv.verification_result IS NOT NULL{model_filter}
+            WHERE sv.verification_result IS NOT NULL AND {METRICS_ONLY}{model_filter}
             GROUP BY s.species_id, s.scientific_name, s.common_name_uk, s.common_name_en
             ORDER BY s.scientific_name
         """
@@ -74,30 +75,35 @@ def _get_species_diagnostic(conn, species_id, min_verifications):
 
     Returns a dict:
       species_name           — scientific name
-      total_segments         — all segments for the species (verified or not)
+      total_segments         — randomly selected segments (verified or not); the
+                               metrics ignore the others, so all counts here do too
       verified_segments      — segments that have at least one verification
       segments_meeting_min   — segments with ≥ min_verifications verifications
       total_verifications    — total verification count
       min_verifications      — current threshold
       required_segments      — minimum required segments (5)
     """
-    row = conn.execute(text("""
+    row = conn.execute(text(f"""
         SELECT
             s.scientific_name,
-            (SELECT COUNT(*) FROM segments WHERE species_id = :sid)                                          AS total_segments,
+            (SELECT COUNT(*) FROM segments seg
+              WHERE seg.species_id = :sid AND {METRICS_ONLY})                                          AS total_segments,
             (SELECT COUNT(DISTINCT seg.id)
                FROM segments seg
                JOIN segment_verifications sv ON sv.segment_id = seg.id
-              WHERE seg.species_id = :sid AND sv.verification_result IS NOT NULL)                           AS verified_segments,
+              WHERE seg.species_id = :sid AND sv.verification_result IS NOT NULL
+                AND {METRICS_ONLY})                           AS verified_segments,
             (SELECT COUNT(sv.id)
                FROM segments seg
                JOIN segment_verifications sv ON sv.segment_id = seg.id
-              WHERE seg.species_id = :sid AND sv.verification_result IS NOT NULL)                           AS total_verifications,
+              WHERE seg.species_id = :sid AND sv.verification_result IS NOT NULL
+                AND {METRICS_ONLY})                           AS total_verifications,
             (SELECT COUNT(*) FROM (
                 SELECT seg.id
                   FROM segments seg
                   JOIN segment_verifications sv ON sv.segment_id = seg.id
                  WHERE seg.species_id = :sid AND sv.verification_result IS NOT NULL
+                   AND {METRICS_ONLY}
                  GROUP BY seg.id
                 HAVING COUNT(sv.verification_result) >= :minv
             ) AS x)                                                                                          AS segments_meeting_min
@@ -122,9 +128,9 @@ def _build_insufficient_data_message(diag):
     """Build a human-readable message from species diagnostic data."""
     name = diag['species_name']
     if diag['total_segments'] == 0:
-        return f"{name}: у виду немає жодного сегмента."
+        return f"{name}: у виду немає жодного сегмента, відібраного випадково (метрики рахуються лише за такими)."
     if diag['verified_segments'] == 0:
-        return (f"{name}: є {diag['total_segments']} сегмент(ів), "
+        return (f"{name}: є {diag['total_segments']} сегмент(ів), відібраних випадково, "
                 f"але жоден ще не верифіковано.")
     if diag['segments_meeting_min'] < diag['required_segments']:
         return (f"{name}: {diag['segments_meeting_min']} сегмент(ів) з "
@@ -149,13 +155,14 @@ def calculate_species_metrics(species_id, model_id, min_verifications=2, consens
     try:
         conn = get_pam_db_connection()
 
-        query = """
+        query = f"""
             SELECT seg.id, seg.confidence_level,
                    AVG(CASE WHEN sv.verification_result = 1 THEN 1.0 ELSE 0.0 END) as avg_verification
             FROM segments seg
             JOIN segment_verifications sv ON seg.id = sv.segment_id
             WHERE seg.species_id = :species_id
             AND seg.model_id = :model_id
+            AND {METRICS_ONLY}
             AND sv.verification_result IS NOT NULL
             GROUP BY seg.id, seg.confidence_level
             HAVING COUNT(sv.verification_result) >= :min_verifications
@@ -315,13 +322,14 @@ def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.
         # per model: one biological event verified once can score several models,
         # each with its own confidence, so eligibility is checked per (species,
         # model) pair (≥5 verified segments sampled for that model).
-        base_query = """
+        base_query = f"""
             SELECT seg.species_id, seg.model_id, s.scientific_name
             FROM segments seg
             JOIN species s ON seg.species_id = s.species_id
             JOIN segment_verifications sv ON seg.id = sv.segment_id
             WHERE sv.verification_result IS NOT NULL
             AND seg.model_id IS NOT NULL
+            AND {METRICS_ONLY}
         """
 
         params = {}
@@ -353,7 +361,7 @@ def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.
             return {
                 'success': False,
                 'reason': 'no_eligible_species',
-                'error': ('У базі немає жодного виду з мінімум 5 сегментами, '
+                'error': ('У базі немає жодного виду з мінімум 5 випадково відібраними сегментами, '
                           'які мають хоча б одну верифікацію.'),
             }
 
@@ -634,13 +642,14 @@ def calculate_logistic_regression(species_id, model_id, min_verifications=2, con
         conn = get_pam_db_connection()
 
         # Fetch data (only segments sampled for this model).
-        query = """
+        query = f"""
             SELECT seg.confidence_level,
                    AVG(CASE WHEN sv.verification_result = 1 THEN 1.0 ELSE 0.0 END) as avg_verification
             FROM segments seg
             JOIN segment_verifications sv ON seg.id = sv.segment_id
             WHERE seg.species_id = :species_id
             AND seg.model_id = :model_id
+            AND {METRICS_ONLY}
             AND sv.verification_result IS NOT NULL
             GROUP BY seg.id, seg.confidence_level
             HAVING COUNT(sv.verification_result) >= :min_verifications
@@ -958,7 +967,7 @@ def get_species_logistic_data(species_id, model_id=None):
                 params[key] = float(params[key])
 
         # 2. Fetch data points (scoped to this model's segments).
-        points_query = text("""
+        points_query = text(f"""
             SELECT
                 seg.id as segment_id,
                 seg.confidence_level,
@@ -968,6 +977,7 @@ def get_species_logistic_data(species_id, model_id=None):
             JOIN segment_verifications sv ON seg.id = sv.segment_id
             WHERE seg.species_id = :species_id
             AND seg.model_id IS NOT DISTINCT FROM :model_id
+            AND {METRICS_ONLY}
             AND sv.verification_result IS NOT NULL
             GROUP BY seg.id, seg.confidence_level
         """)

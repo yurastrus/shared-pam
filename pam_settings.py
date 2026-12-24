@@ -24,6 +24,7 @@ CACHE_SECONDS = 30
 
 THRESHOLD_KEY = 'weighted_consensus_threshold'
 EXPERIENCE_K_KEY = 'verifier_experience_k'
+AUTO_PRIORITY_KEY = 'auto_segment_priority_percent'
 MODE_KEY = 'consensus_mode'          # 'majority' switches the weights off (no UI)
 
 # key -> (code default, min, max); ranges equal the trigger's.
@@ -34,6 +35,9 @@ SETTINGS = {
     # weight = confirmed / (n + k): 0 = precision as is, larger = newcomers
     # stay newcomers longer.
     EXPERIENCE_K_KEY: (EXPERIENCE_K_DEFAULT, 0.0, 100.0),
+    # Automatic cutting of uploaded audio: share of the segments picked by
+    # benefit, the rest is random (segment_selection.choose_segments).
+    AUTO_PRIORITY_KEY: (100.0, 0.0, 100.0),
 }
 
 _cache = {}   # key -> (read_at, value or None)
@@ -126,6 +130,10 @@ def weighted_threshold(conn):
 
 def experience_k(conn):
     return value(conn, EXPERIENCE_K_KEY)
+
+
+def auto_priority_percent(conn):
+    return value(conn, AUTO_PRIORITY_KEY)
 
 
 def weighted_mode(conn):

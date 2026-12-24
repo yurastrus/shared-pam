@@ -6849,3 +6849,16 @@ msgstr "RAI (detections per hour)"
 #~ msgid "верифікацій"
 #~ msgstr "verifications"
 
+
+#: species_admin.py
+msgid "Обробка аудіо: мінімальна впевненість (0–1)"
+msgstr "Audio processing: minimum confidence (0–1)"
+
+#: species_admin.py
+msgid "Обробка аудіо: частка на верифікацію, %"
+msgstr "Audio processing: share for verification, %"
+
+#: species_admin.py
+#, python-format
+msgid "«%(f)s» має бути числом від %(lo)s до %(hi)s."
+msgstr "“%(f)s” must be a number from %(lo)s to %(hi)s."

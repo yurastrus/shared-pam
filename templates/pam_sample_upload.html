@@ -311,7 +311,7 @@
 </div>
 
 {# Browser-side WAV cutting + upload pool, shared with pam_segment_window.html. #}
-<script src="{{ url_for('pam.serve_pam_static', filename='js/segment_cutter.js', lang_code=g.lang_code) }}?v=5"></script>
+<script src="{{ url_for('pam.serve_pam_static', filename='js/segment_cutter.js', lang_code=g.lang_code) }}?v=6"></script>
 <script src="{{ url_for('pam.serve_pam_static', filename='js/recording_index.js', lang_code=g.lang_code) }}?v=5"></script>
 <script src="{{ url_for('pam.serve_pam_static', filename='js/local_export.js', lang_code=g.lang_code) }}?v=2"></script>
 <script>
@@ -728,6 +728,7 @@
             fileMap: fileMap,
             fileForSegment: archiveRoot ? seg => fileMap.get(PamRecordingIndex.key(seg)) : null,
             uploadUrl: URL_UPLOAD,
+            selectionMethod: gapPlan ? 'priority' : 'random',
             csrf: CSRF,
             duration: parseFloat($('su-duration').value) || 5,
             shift: parseFloat($('su-shift').value) || 0,

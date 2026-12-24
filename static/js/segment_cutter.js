@@ -254,6 +254,7 @@ async function cutDecoded(file, startSec, durSec) {
             fd.append('location_name', seg.location_name || '');
             const modelId = (seg.model_id != null) ? seg.model_id : opts.modelId;
             if (modelId != null && modelId !== '') fd.append('model_id', modelId);
+            if (opts.selectionMethod) fd.append('selection_method', opts.selectionMethod);
             if (seg.recorded_date) fd.append('recorded_date', seg.recorded_date);
             if (seg.recorded_time) fd.append('recorded_time', seg.recorded_time);
             const r = await fetch(opts.uploadUrl, {

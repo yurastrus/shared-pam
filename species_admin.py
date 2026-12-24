@@ -27,7 +27,7 @@ NEW_OPTION = '__new__'
 # Taxonomic ranks from the top; picking a lower one fills the ones above it.
 TAXON_RANKS = ('kingdom', 'phylum', 'class', 'order_rank', 'family', 'genus')
 
-# (column, label, kind, max length, required). kind: text | choice | redbook | role
+# (column, label, kind, max length, required). kind: text | choice | redbook | role | number
 FIELDS = (
     ('scientific_name', _l('Латинська назва'), 'text', 255, True),
     ('common_name_uk', _l('Українська назва'), 'text', 255, False),
@@ -41,8 +41,12 @@ FIELDS = (
     ('establishment_means', _l('Статус присутності'), 'choice', 100, False),
     ('redbook2021', _l('Червона книга України (2021)'), 'redbook', 30, False),
     ('required_role', _l('Видимість (потрібна роль)'), 'role', 50, False),
+    ('audio_min_confidence', _l('Обробка аудіо: мінімальна впевненість (0–1)'), 'number', None, False),
+    ('audio_verify_percent', _l('Обробка аудіо: частка на верифікацію, %'), 'number', None, False),
 )
 COLUMNS = tuple(f[0] for f in FIELDS)
+# column -> (default, min, max, decimals); same as migration 0019.
+NUMBERS = {'audio_min_confidence': (0.9, 0, 1, 3), 'audio_verify_percent': (1, 0, 100, 2)}
 CHOICE_COLUMNS = tuple(f[0] for f in FIELDS if f[2] == 'choice')
 
 
@@ -91,11 +95,29 @@ def taxonomy_parents(rows):
     return out
 
 
+def _parse_number(col, label, raw, errors):
+    """Number within the column's range; an empty field means the default."""
+    default, lo, hi, decimals = NUMBERS[col]
+    if not raw.strip():
+        return default
+    try:
+        val = round(float(raw.replace(',', '.')), decimals)
+    except ValueError:
+        val = None
+    if val is None or not lo <= val <= hi:
+        errors.append(_('«%(f)s» має бути числом від %(lo)s до %(hi)s.', f=label, lo=lo, hi=hi))
+        return default
+    return val
+
+
 def parse_form(form, roles):
     """Form -> (values, errors). Pure; uniqueness is checked by save_species."""
     values, errors = {}, []
     for col, label, kind, max_len, required in FIELDS:
         raw = form.get(col, '')
+        if kind == 'number':
+            values[col] = _parse_number(col, label, raw, errors)
+            continue
         if kind == 'choice' and raw == NEW_OPTION:
             raw = form.get(f'{col}__new', '')
         val = ' '.join(raw.split()) or None
@@ -141,7 +163,7 @@ def _form_context(conn, species, errors=()):
     return dict(species=species, fields=FIELDS, choices=choice_values(rows),
                 taxonomy=taxonomy_parents(rows), redbook_codes=REDBOOK_CODES,
                 redbook_labels=REDBOOK_LABELS, roles=role_names(),
-                new_option=NEW_OPTION, errors=list(errors))
+                numbers=NUMBERS, new_option=NEW_OPTION, errors=list(errors))
 
 
 @pam_bp.route('/<lang_code>/pam/admin/species')

@@ -36,6 +36,7 @@ from app.models import User, Institution
 from datetime import datetime, timedelta, date, timezone
 from dateutil.relativedelta import relativedelta
 from .pam_evaluation_utils import get_species_logistic_data
+from .segment_selection import clean_method
 from .spectro_view import sample_rate_of
 
 
@@ -6457,6 +6458,9 @@ def api_sample_upload_segment(lang_code):
             # Which model this segment was sampled for; fall back to the
             # reference model if the client omits it (behaviour-preserving).
             'model_id': _resolve_model_choice(_int('model_id'))[0],
+            # How the plan chose it. Missing (a page opened before the deploy)
+            # stays unknown and out of the accuracy metrics.
+            'selection_method': clean_method(request.form.get('selection_method')),
         }
         if not meta['species_id'] or not meta['detection_id'] or not meta['segment_filename']:
             return jsonify({'success': False, 'error': 'Missing required metadata'}), 400

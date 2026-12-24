@@ -35,6 +35,12 @@
                 <small class="text-muted">{{ _('Імпорт детекцій зіставляє види за латинською назвою: після перейменування нові детекції зі старою назвою створять окремий вид.') }}</small>
                 {% endif %}
 
+            {% elif kind == 'number' %}
+                {% set default, lo, hi, decimals = numbers[col] %}
+                <input type="text" inputmode="decimal" id="f-{{ col }}" name="{{ col }}"
+                       class="form-control form-control-sm"
+                       value="{{ '%g' % (default if val is none else val) }}">
+
             {% elif kind == 'choice' %}
                 <select id="f-{{ col }}" name="{{ col }}" class="form-control form-control-sm sp-choice"
                         {% if required %}required{% endif %}>

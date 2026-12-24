@@ -99,9 +99,11 @@ def save_segment_to_db(parsed_data, species_id, file_path, conn):
         conn.execute(text("""
             INSERT INTO segments 
             (species_id, filename, confidence_level, location_name, 
-             recorded_date, recorded_time, file_path, upload_date, status)
+             recorded_date, recorded_time, file_path, upload_date, status,
+             selection_method)
             VALUES (:species_id, :filename, :confidence_level, :location_name, 
-                    :recorded_date, :recorded_time, :file_path, :upload_date, :status)
+                    :recorded_date, :recorded_time, :file_path, :upload_date, :status,
+                    'random')
         """), {
             "species_id": species_id,
             "filename": parsed_data['original_filename'],
@@ -181,9 +183,11 @@ def save_segment_with_verification(parsed_data, species_id, file_path, conn, ver
         conn.execute(text("""
             INSERT INTO segments 
             (species_id, filename, confidence_level, location_name, 
-             recorded_date, recorded_time, file_path, upload_date, status)
+             recorded_date, recorded_time, file_path, upload_date, status,
+             selection_method)
             VALUES (:species_id, :filename, :confidence_level, :location_name, 
-                    :recorded_date, :recorded_time, :file_path, :upload_date, :status)
+                    :recorded_date, :recorded_time, :file_path, :upload_date, :status,
+                    'random')
         """), {
             "species_id": species_id,
             "filename": parsed_data['original_filename'],

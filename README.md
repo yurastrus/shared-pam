@@ -46,7 +46,7 @@ The PAM module uses its own PostgreSQL database (`pam_db`, configured via `PAM_D
 
 | Table | Key columns | Purpose |
 |---|---|---|
-| `segments` | `id`, `species_id`, `filename`, `confidence_level`, `location_name`, `recorded_date`, `recorded_time`, `file_path`, `upload_date`, `status`, `recording_id`, `detection_id`, `model_id` | Audio clips extracted for human review; `status` tracks lifecycle (`pending` → `completed` → `archived`); `model_id` is the classifier the clip was sampled from and `confidence_level` holds that model's own score (legacy rows backfilled to the BirdNET 2.4 reference) |
+| `segments` | `id`, `species_id`, `filename`, `confidence_level`, `location_name`, `recorded_date`, `recorded_time`, `file_path`, `upload_date`, `status`, `recording_id`, `detection_id`, `model_id`, `selection_method` | Audio clips extracted for human review; `status` tracks lifecycle (`pending` → `completed` → `archived`); `model_id` is the classifier the clip was sampled from and `confidence_level` holds that model's own score (legacy rows backfilled to the BirdNET 2.4 reference) |
 | `segment_verifications` | `segment_id`, `user_id`, `verification_result`, `verified_at` | One row per verifier per segment; `verification_result` is 1 (positive) or 0 (negative) |
 | `detection_verification_map` | `detection_id`, `segment_id`, `result` | Links verified segments back to raw detections; `result` stores the consensus outcome |
 | `evaluation` | `species_id`, `model_id`, `precision_score`, `precision_lower_ci`, `precision_upper_ci`, `total_samples`, `logistic_beta0`, `logistic_beta1`, `logistic_r_squared`, `logistic_n_samples`, `logistic_status`, `p0_9_threshold`, `p0_95_threshold`, `p0_99_threshold` (+ CI columns), `calculation_version`, `calculated_by_user_id`, `logistic_calculated_at`, `is_current` | Accuracy metrics **per (species, model)**; the current row is unique per `(species_id, model_id)` (only `is_current = TRUE` is used). Recalculation computes every model that has verified segments; the results page has a model switcher, defaulting to the BirdNET 2.4 reference |
@@ -781,6 +781,25 @@ an old worker a template that links a route it lacks.
   (`--only` skips the role and threshold check, for a test letter).
 - Tests: `tests/test_pam_notifications.py` (counting SQL on a throwaway PostgreSQL
   via `pgserver`).
+
+## Segment selection and accuracy metrics (since 2026-12-24)
+
+`segments.selection_method` (migration `0019_segment_selection.sql`) says how a segment
+was chosen: `random` (stratified sample, ZIP upload), `priority` ("fill the gaps" button,
+later the automatic cutting) or `window` (time-window cutter). NULL = unknown.
+
+- **Only `random` segments enter the accuracy metrics** (`segment_selection.METRICS_ONLY`
+  in every query of `pam_evaluation_utils.py`): priority picks are unusual by design.
+- Backfill: `scripts.init_pam_segment_selection` (dry run / `--apply`). Before
+  2026-11-15 19:37 Kyiv time = random, later = priority (owner's rule).
+- `species.audio_min_confidence` (default 0.9) and `species.audio_verify_percent`
+  (default 1 %) are for the server-side audio processing, editable in the species admin
+  form. The CSV import does not use them.
+- `segment_selection.choose_segments` splits each species' quota (rounded up, at least
+  one segment) into priority and random by `pam_settings`
+  `auto_segment_priority_percent` (default 100 = all priority). The audio pipeline that
+  will call it does not exist yet, so the setting has no page.
+- Deploy: migration script, then code, then the script once more.
 
 ## Verifier comments on the verification page (since 2026-12-17)
 
