@@ -17,6 +17,7 @@ from sqlalchemy import text
 from app.extensions import csrf, limiter
 
 from . import audio_ingest as ai
+from . import pam_settings
 from .audio_auth import caller, limit_failed_logins
 from . import pam_bp
 from .utils import get_pam_db_connection
@@ -27,21 +28,67 @@ def _scope(write=False):
     return caller(write=write, admin_only=True)
 
 
-@pam_bp.route('/<lang_code>/api/pam/audio/sync/list')
+_READY = """u.status = 'done' AND u.cut_at IS NOT NULL AND u.deleted_at IS NULL
+              AND u.synced_at IS NULL AND u.sha256 IS NOT NULL"""
+
+
+@pam_bp.route('/<lang_code>/api/pam/audio/sync/summary')
 @limiter.limit('600/hour')
 @limit_failed_logins
-def api_audio_sync_list(lang_code):
-    """Classified, cut, not yet confirmed files that are still on the server."""
+def api_audio_sync_summary(lang_code):
+    """Per location: what can be downloaded now, what is still processed, what was copied.
+
+    ``lost`` = files the server deleted (age or space) before anybody confirmed a copy.
+    ``expires_at`` = when the oldest waiting file reaches ``audio_keep_days``.
+    """
     _scope()
     conn = get_pam_db_connection()
     try:
-        rows = [dict(r._mapping) for r in conn.execute(text("""
+        days = int(pam_settings.audio_keep_days(conn))
+        rows = [dict(r._mapping) for r in conn.execute(text(f"""
+            SELECT u.location_id, l.location_name,
+                   count(*) FILTER (WHERE {_READY}) AS ready,
+                   COALESCE(sum(u.size_bytes) FILTER (WHERE {_READY}), 0)::bigint AS ready_bytes,
+                   count(*) FILTER (WHERE u.deleted_at IS NULL AND u.synced_at IS NULL
+                                    AND u.status <> 'failed' AND u.cut_at IS NULL) AS processing,
+                   count(*) FILTER (WHERE u.status = 'failed' AND u.deleted_at IS NULL) AS failed,
+                   count(*) FILTER (WHERE u.synced_at IS NOT NULL) AS copied,
+                   COALESCE(sum(u.size_bytes) FILTER (WHERE u.synced_at IS NOT NULL), 0)::bigint AS copied_bytes,
+                   count(*) FILTER (WHERE u.deleted_at IS NOT NULL AND u.synced_at IS NULL) AS lost,
+                   min(u.finished_at) FILTER (WHERE {_READY}) + make_interval(days => :d) AS expires_at
+            FROM audio_uploads u LEFT JOIN locations l USING (location_id)
+            GROUP BY u.location_id, l.location_name
+            ORDER BY l.location_name, u.location_id"""), {'d': days})]
+    finally:
+        conn.close()
+    for r in rows:
+        r['expires_at'] = r['expires_at'].isoformat() if r['expires_at'] else None
+    return jsonify({'locations': rows, 'keep_days': days})
+
+
+@pam_bp.route('/<lang_code>/api/pam/audio/sync/list')
+@limiter.limit('2000/hour')
+@limit_failed_logins
+def api_audio_sync_list(lang_code):
+    """Classified, cut, not yet confirmed files that are still on the server, 500 at a time.
+
+    First the ones the server will delete first (oldest classified, as in ``audio_retention``).
+    Optional ``exclude`` (location ids to leave out, comma-separated) and ``after`` (the last id
+    of the previous page).
+    """
+    _scope()
+    exclude = [int(p) for p in request.args.get('exclude', '').split(',') if p.strip().isdecimal()]
+    conn = get_pam_db_connection()
+    try:
+        rows = [dict(r._mapping) for r in conn.execute(text(f"""
             SELECT u.id, u.original_name, u.stored_name, u.size_bytes, u.sha256, u.location_id,
                    l.location_name, u.recorded_at, u.duration_s
             FROM audio_uploads u LEFT JOIN locations l USING (location_id)
-            WHERE u.status = 'done' AND u.cut_at IS NOT NULL AND u.deleted_at IS NULL
-              AND u.synced_at IS NULL AND u.sha256 IS NOT NULL
-            ORDER BY u.id LIMIT 500"""))]
+            WHERE {_READY} AND NOT (u.location_id = ANY(CAST(:skip AS bigint[])))
+              AND (:after = 0 OR (u.finished_at, u.id) >
+                   (SELECT a.finished_at, a.id FROM audio_uploads a WHERE a.id = :after))
+            ORDER BY u.finished_at, u.id LIMIT 500"""),
+            {'after': request.args.get('after', 0, type=int), 'skip': exclude})]
     finally:
         conn.close()
     for r in rows:
@@ -50,7 +97,7 @@ def api_audio_sync_list(lang_code):
 
 
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/<int:upload_id>/file')
-@limiter.limit('6000/hour')
+@limiter.limit('20000/hour')
 @limit_failed_logins
 def api_audio_sync_file(lang_code, upload_id):
     _scope()
@@ -72,7 +119,7 @@ def api_audio_sync_file(lang_code, upload_id):
 
 @pam_bp.route('/<lang_code>/api/pam/audio/sync/<int:upload_id>/ack', methods=['POST'])
 @csrf.exempt
-@limiter.limit('6000/hour')
+@limiter.limit('20000/hour')
 @limit_failed_logins
 def api_audio_sync_ack(lang_code, upload_id):
     """The client verified its copy: ``{"sha256": ..., "size": ...}`` must match the upload."""

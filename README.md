@@ -1061,8 +1061,9 @@ Managers can also upload through the API.
    nothing was uploaded for 2 h (or 24 h have passed, or space runs short; `--cut-now` skips the wait),
    else every cron run would take its own minimum of one segment per species. Only then `cut_at` is set. A file goes after
    `synced_at` or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
-4. **Sync to the owner's computer** (`audio_sync_routes.py`, admin only): list, download, ack with size and SHA-256.
-   Clients live in the separate repo `pam-audio-sync` (`uploader/` for managers, `owner/` for this machine).
+4. **Sync to the owner's computer** (`audio_sync_routes.py`, admin only): summary per location
+   (ready, processing, copied, lost, expiry), list (soonest deleted first; `exclude` locations, `after` for paging), download (HTTP Range), ack with size and SHA-256.
+   Clients live in the separate repo `pam-audio-sync` (`uploader/` for managers; `owner/` for this machine: a second tab of the same window, and a console tool).
 
 Deploy: `python -m scripts.init_pam_audio_ingest` (dry run, then `--apply`) BEFORE code; then code, HUP;
 BirdNET venv on the data volume; cron line `*/10 * * * * cd /var/www/biomon && venv/bin/flask pam-audio-worker >> /home/yura/logs/pam_audio_worker.log 2>&1`.
