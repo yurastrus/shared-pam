@@ -55,7 +55,7 @@
                 <input type="number" id="aggregation-minutes" class="form-control" value="60" min="1" max="1440">
             </div>
             <div class="filter-group full-width"><label for="institution-code">{{ _('Код інституції:') }}</label><input type="text" id="institution-code" class="form-control" placeholder="{{ _('За замовчуванням: RSNR') }}"></div>
-            <div class="filter-group full-width"><label for="detector-name">{{ _('Назва класифікатора:') }}</label><input type="text" id="detector-name" class="form-control" placeholder="{{ _('За замовчуванням: BirdNET 2.4') }}"></div>
+            <div class="filter-group full-width"><label for="detector-name">{{ _('Назва класифікатора:') }}</label><input type="text" id="detector-name" class="form-control" placeholder="{{ _('За замовчуванням: BirdNET') }}"></div>
             <div class="filter-group full-width" style="flex-direction: row; justify-content: center;">
                 <button type="button" id="prepare-btn" class="btn">{{ _('Підготувати дані') }}</button>
                 <button type="button" id="reset-btn" class="btn btn-secondary">{{ _('Скинути фільтри') }}</button>
@@ -264,7 +264,7 @@
 
             // Other parameters.
             params.append('institution_code', $('#institution-code').val() || 'RSNR');
-            params.append('detector_name', $('#detector-name').val() || 'BirdNET 2.4');
+            params.append('detector_name', $('#detector-name').val() || 'BirdNET');
             
             return params;
         }

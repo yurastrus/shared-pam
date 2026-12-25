@@ -12,6 +12,8 @@ would hide the species from everyone but admins).
 Plain SQL over a whitelisted column list keeps it testable on SQLite. The CT
 module has its own copy (submodules are independent, copies may diverge).
 """
+from datetime import date
+
 from flask import render_template, request, redirect, url_for, flash, g, abort
 from flask_login import login_required
 from sqlalchemy import text
@@ -42,11 +44,14 @@ FIELDS = (
     ('redbook2021', _l('Червона книга України (2021)'), 'redbook', 30, False),
     ('required_role', _l('Видимість (потрібна роль)'), 'role', 50, False),
     ('audio_min_confidence', _l('Обробка аудіо: мінімальна впевненість (0–1)'), 'number', None, False),
+    ('audio_season_from', _l('Обробка аудіо: сезон від (ММ-ДД)'), 'season', None, False),
+    ('audio_season_to', _l('Обробка аудіо: сезон до (ММ-ДД)'), 'season', None, False),
     ('audio_verify_percent', _l('Обробка аудіо: частка на верифікацію, %'), 'number', None, False),
 )
 COLUMNS = tuple(f[0] for f in FIELDS)
 # column -> (default, min, max, decimals); same as migration 0019.
 NUMBERS = {'audio_min_confidence': (0.9, 0, 1, 3), 'audio_verify_percent': (1, 0, 100, 2)}
+SEASON_DEFAULTS = {'audio_season_from': '01-01', 'audio_season_to': '12-31'}      # migration 0022
 CHOICE_COLUMNS = tuple(f[0] for f in FIELDS if f[2] == 'choice')
 
 
@@ -110,6 +115,19 @@ def _parse_number(col, label, raw, errors):
     return val
 
 
+def _parse_season(col, label, raw, errors):
+    """'MM-DD' ('2-5' is accepted too); an empty field means the whole year."""
+    raw = raw.strip()
+    if not raw:
+        return SEASON_DEFAULTS[col]
+    try:
+        month, day = raw.replace('.', '-').split('-')
+        return date(2000, int(month), int(day)).strftime('%m-%d')      # a leap year: 02-29 is a day
+    except ValueError:
+        errors.append(_('«%(f)s» має бути датою у вигляді ММ-ДД, наприклад 02-15.', f=label))
+        return SEASON_DEFAULTS[col]
+
+
 def parse_form(form, roles):
     """Form -> (values, errors). Pure; uniqueness is checked by save_species."""
     values, errors = {}, []
@@ -117,6 +135,9 @@ def parse_form(form, roles):
         raw = form.get(col, '')
         if kind == 'number':
             values[col] = _parse_number(col, label, raw, errors)
+            continue
+        if kind == 'season':
+            values[col] = _parse_season(col, label, raw, errors)
             continue
         if kind == 'choice' and raw == NEW_OPTION:
             raw = form.get(f'{col}__new', '')

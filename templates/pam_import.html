@@ -138,6 +138,18 @@
                     </small>
                 </div>
 
+                <label class="form-label form-label-sm" for="classifier-select" style="margin-top:10px;">{{ _('Версія BirdNET') }}</label>
+                <select id="classifier-select" class="form-select form-select-sm">
+                    {% for c in classifiers %}
+                    <option value="{{ c.id }}"{% if c.id == 1 %} selected{% endif %}>{{ c.name }}, {% if c.analyzer %}{{ _('аналізатор %(v)s', v=c.analyzer) }}{% else %}{{ _('аналізатор до 3.0') }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+                <div style="margin-top:6px;">
+                    <small style="color:#6c757d;">
+                        {{ _('Діє лише для файлів BirdNET, у яких версія не записана. Новіша версія оновлює оцінку наявної детекції (верифікація лишається), додає нові й не чіпає тих, яких не знайшла.') }}
+                    </small>
+                </div>
+
                 <div style="margin-top:10px;">
                     <label class="form-label form-label-sm" for="duration-minutes">{{ _('Тривалість файлу, хв') }}</label>
                     <input type="number" id="duration-minutes" class="form-control form-control-sm"
@@ -237,6 +249,7 @@
                             <tr><td colspan="2" style="height:6px;"></td></tr>
                             <tr><td style="padding:3px 0;">{{ _('Нових детекцій-подій') }}</td><td id="r-det-inserted" style="text-align:right;font-weight:700;color:#198754;">—</td></tr>
                             <tr><td style="padding:3px 0;color:#6c757d;">{{ _('Подій уже існувало') }}</td><td id="r-det-dup" style="text-align:right;font-weight:600;color:#fd7e14;">—</td></tr>
+                            <tr><td style="padding:3px 0;color:#6c757d;">{{ _('з них лишили оцінку новішої версії') }}</td><td id="r-det-kept" style="text-align:right;font-weight:600;color:#fd7e14;">—</td></tr>
                             <tr><td style="padding:3px 0;color:#6c757d;">{{ _('Відсіяно за впевненістю') }}</td><td id="r-det-filtered" style="text-align:right;font-weight:600;color:#fd7e14;">—</td></tr>
                             <tr><td colspan="2" style="height:6px;"></td></tr>
                             <tr><td style="padding:3px 0;">{{ _('Унікальних видів') }}</td><td id="r-species" style="text-align:right;font-weight:700;color:#198754;">—</td></tr>
@@ -645,7 +658,7 @@ $(function() {
         let s = { files_processed:0, files_empty:0, files_failed:0,
                   recordings_new:0, recordings_existing:0,
                   detections_inserted:0, detections_duplicate:0,
-                  detections_filtered:0,
+                  detections_kept_newer:0, detections_filtered:0,
                   rows_skipped_unknown_species:0, species_count:0,
                   skipped_species:{} };
 
@@ -661,6 +674,7 @@ $(function() {
             fd.append('location_id', activeLocId);
             fd.append('format', format);
             fd.append('model_id', modelId);
+            fd.append('classifier_id', $('#classifier-select').val());
             fd.append('duration_minutes', durationMin);
             fd.append('confidence_threshold', confThreshold);
             selectedFiles.slice(b*BATCH_SIZE, (b+1)*BATCH_SIZE).forEach(f => fd.append('files', f));
@@ -676,6 +690,7 @@ $(function() {
                 s.recordings_existing+= r.recordings_existing|| 0;
                 s.detections_inserted+= r.detections_inserted|| 0;
                 s.detections_duplicate+=r.detections_duplicate||0;
+                s.detections_kept_newer += r.detections_kept_newer || 0;
                 s.detections_filtered+= r.detections_filtered|| 0;
                 s.rows_skipped_unknown_species += r.rows_skipped_unknown_species || 0;
                 Object.entries(r.skipped_species || {}).forEach(([k,v]) => {
@@ -701,6 +716,7 @@ $(function() {
         $('#r-rec-exist').text(s.recordings_existing);
         $('#r-det-inserted').text(s.detections_inserted.toLocaleString());
         $('#r-det-dup').text(s.detections_duplicate.toLocaleString());
+        $('#r-det-kept').text(s.detections_kept_newer.toLocaleString());
         $('#r-det-filtered').text((s.detections_filtered||0).toLocaleString());
         $('#r-species').text(s.species_count);
 

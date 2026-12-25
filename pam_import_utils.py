@@ -37,6 +37,8 @@ from datetime import datetime
 
 from sqlalchemy import text
 
+from . import classifier_versions as cv
+
 
 @dataclass
 class DetectionRow:
@@ -46,6 +48,8 @@ class DetectionRow:
     scientific_name: Optional[str] = None
     common_name_en: Optional[str] = None
     confidence: Optional[float] = None
+    model: Optional[str] = None                 # these two are written by the owner's GPU program
+    analyzer_version: Optional[str] = None
 
 
 def _parse_datetime_from_filename(filename: str) -> Optional[datetime]:
@@ -120,6 +124,8 @@ class BirdNETImporter(BaseDetectionImporter):
         'common_name_en':  ['Common name',      'Common.name',     'common_name_en'],
         'confidence':      ['Confidence',       'confidence'],
         'filepath':        ['File',             'filepath',        'filename'],
+        'model':            ['model'],
+        'analyzer_version': ['analyzer_version'],
     }
 
     def _resolve_columns(self, headers: list) -> dict:
@@ -181,6 +187,8 @@ class BirdNETImporter(BaseDetectionImporter):
                     end_s=end_s,
                     confidence=confidence,
                     recording_filename=filename,
+                    **{f: (r.get(cols[f]) or '').strip() or None
+                       for f in ('model', 'analyzer_version') if cols[f]},
                 ))
             except (ValueError, TypeError, KeyError):
                 continue
@@ -314,8 +322,12 @@ class PAMImportProcessor:
     def __init__(self, engine, location_id: int, importer: BaseDetectionImporter,
                  duration_minutes=5, model_id: Optional[int] = None,
                  conf_column: Optional[str] = None,
-                 confidence_threshold: float = 0.0):
+                 confidence_threshold: float = 0.0,
+                 classifier: tuple = cv.LEGACY):
         self.engine = engine
+        # (name, model version, analyzer version) for files that do not name them.
+        self.classifier = classifier
+        self._classifier_ids = {}
         self.location_id = location_id
         self.importer = importer
         # Duration of a single audio file (min) — uniform for the entire import
@@ -340,6 +352,7 @@ class PAMImportProcessor:
             'recordings_existing': 0,
             'detections_inserted': 0,      # new biological events (rows in detections)
             'detections_duplicate': 0,     # events that already existed
+            'detections_kept_newer': 0,    # of those: a newer release's score was kept
             'detections_filtered': 0,      # rows dropped below the confidence threshold
             'species_count': 0,
             'rows_skipped_unknown_species': 0,  # rows whose common name matched no species
@@ -381,6 +394,8 @@ class PAMImportProcessor:
                     self.stats['files_empty'] += 1
                     continue
                 for row in rows:
+                    if row.scientific_name:      # BirdNET 3.0 renamed some species
+                        row.scientific_name = cv.usual_name(row.scientific_name)
                     rows_by_filename.setdefault(row.recording_filename, []).append(row)
                 self.stats['files_processed'] += 1
             except Exception:
@@ -474,21 +489,9 @@ class PAMImportProcessor:
 
     def _process_recording(self, conn, filename: str, rows: list, species_ids: dict):
         dt = self.importer.parse_datetime(filename)
-
-        result = conn.execute(text("""
-            INSERT INTO recordings (filename, location_id, datetime_start, duration_minutes)
-            VALUES (:fn, :loc, :dt, :dur)
-            ON CONFLICT (filename) DO UPDATE
-                SET location_id     = EXCLUDED.location_id,
-                    datetime_start  = COALESCE(EXCLUDED.datetime_start, recordings.datetime_start),
-                    duration_minutes = EXCLUDED.duration_minutes
-            RETURNING recording_id, (xmax = 0) AS was_inserted
-        """), {'fn': filename, 'loc': self.location_id, 'dt': dt,
-               'dur': self.duration_minutes})
-
-        row = result.fetchone()
-        if not row:
-            return
+        classifier_id = self._classifier_id(conn, rows) if self.conf_column == 'confidence' else None
+        row = cv.upsert_recording(conn, filename=filename, location_id=self.location_id, started=dt,
+                                  duration_min=self.duration_minutes, classifier_id=classifier_id)
 
         recording_id, was_inserted = row[0], row[1]
         if was_inserted:
@@ -517,11 +520,22 @@ class PAMImportProcessor:
 
         for i in range(0, len(detections), _DETECTION_BATCH_SIZE):
             batch = detections[i:i + _DETECTION_BATCH_SIZE]
-            new_events, dup_events = self._insert_detections_batch(conn, batch)
+            new_events, dup_events = self._insert_detections_batch(conn, batch, classifier_id)
             self.stats['detections_inserted'] += new_events
             self.stats['detections_duplicate'] += dup_events
 
-    def _insert_detections_batch(self, conn, batch: list):
+    def _classifier_id(self, conn, rows):
+        """Release that made this recording's rows: as the file says, else as the importer was told."""
+        first = rows[0]
+        key = self.classifier
+        if first.analyzer_version:
+            key = (*(cv.parse_model(first.model) if first.model else self.classifier[:2]),
+                   first.analyzer_version)
+        if key not in self._classifier_ids:
+            self._classifier_ids[key] = cv.get_or_create(conn, *key)
+        return self._classifier_ids[key]
+
+    def _insert_detections_batch(self, conn, batch: list, classifier_id=None):
         """
         Single-phase, idempotent upsert for one batch: detections keyed by the
         real unique key (recording_id, species_id, start_s, end_s), with this
@@ -548,6 +562,10 @@ class PAMImportProcessor:
             cur = deduped.get(k)
             if cur is None or (d['conf'] is not None and (cur is None or cur < d['conf'])):
                 deduped[k] = d['conf']
+        if col == 'confidence':          # the current score: labelled, older scores kept in history
+            res = cv.upsert_detections(conn, deduped, classifier_id)
+            self.stats['detections_kept_newer'] += res['kept_newer']
+            return res['new'], res['updated'] + res['kept_newer']
         keys = list(deduped.keys())
 
         placeholders, params = [], {}

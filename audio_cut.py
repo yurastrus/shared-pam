@@ -29,7 +29,7 @@ from .segment_selection import choose_segments
 from .verification_priorities import POSITIVE_CONSENSUS, PRIORITY_CONFIDENCE
 
 KYIV = ZoneInfo('Europe/Kyiv')
-BIRDNET_MODEL_ID = 1          # models.model_id of 'BirdNET 2.4'
+BIRDNET_MODEL_ID = 1          # models.model_id of 'BirdNET', whatever its release
 SEGMENT_SECONDS = 9.0
 BATCH_QUIET_HOURS = 2         # no upload for this long: the batch is complete
 BATCH_MAX_HOURS = 24          # a never-ending upload is cut at least this often

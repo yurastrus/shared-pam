@@ -806,11 +806,12 @@ def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
         INSERT INTO segments
             (species_id, filename, confidence_level, location_name,
              recorded_date, recorded_time, file_path, upload_date, status,
-             recording_id, detection_id, model_id, selection_method)
+             recording_id, detection_id, model_id, selection_method, classifier_id)
         VALUES
             (:species_id, :filename, :confidence, :location_name,
              :recorded_date, :recorded_time, :file_path, :upload_date, 'pending',
-             :recording_id, :detection_id, :model_id, :selection_method)
+             :recording_id, :detection_id, :model_id, :selection_method,
+             (SELECT classifier_id FROM detections WHERE detection_id = :detection_id))
         RETURNING id
     """), {
         'species_id': species_id,

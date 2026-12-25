@@ -17,7 +17,7 @@ The PAM module uses its own PostgreSQL database (`pam_db`, configured via `PAM_D
 | `species` | `species_id`, `scientific_name`, `common_name_en`, `common_name_uk`, `required_role` | Species catalogue; `required_role` gates access per species |
 | `locations` | `location_id`, `name`, `latitude`, `longitude` | Acoustic monitoring stations |
 | `recordings` | `recording_id`, `filename`, `location_id`, `datetime_start`, `duration_minutes` | One row per audio file processed by BirdNET |
-| `detections` | `detection_id`, `recording_id`, `species_id`, `start_s`, `end_s`, `confidence`, `conf_perch_v2`, … | One row per biological event `(recording_id, species_id, start_s, end_s)`, with **one score column per classifier**. `confidence` is BirdNET 2.4's column — a historical name, not a special case. A NULL means that model did not report the event |
+| `detections` | `detection_id`, `recording_id`, `species_id`, `start_s`, `end_s`, `confidence`, `conf_perch_v2`, `classifier_id`, … | One row per biological event `(recording_id, species_id, start_s, end_s)`, with **one score column per classifier**. `confidence` is the current BirdNET (or FrogNET) score and `classifier_id` the release that gave it, see "Classifier versions". A NULL means that model did not report the event |
 | `models` | `model_id`, `name`, `version`, `program`, `conf_column` | Classifier-model catalogue. `conf_column` names the `detections` column holding that model's score and is the **only** source of the model → column mapping. `conf_column IS NULL` disables a model: it is neither offered for import nor shown in the dashboard switcher (this is how Nocmig / Nocmig V2 Beta are turned off) |
 
 > **Why the scores are inline** (migration 0006). They used to live in a
@@ -39,6 +39,27 @@ The PAM module uses its own PostgreSQL database (`pam_db`, configured via `PAM_D
 > value. Prefer adding the column only once that model has data: `detections`
 > has 7 columns, and the 9th widens the NULL bitmap from 1 byte to 2, making
 > every new row 8 bytes larger.
+
+### Classifier versions (migration 0022, 2026-12-25)
+
+BirdNET releases change; the site reads one column. `detections.confidence` is the **current** score,
+`detections.classifier_id` → `classifiers (name, model_version, analyzer_version)` says whose it is, and
+`detection_score_history` keeps the scores it replaced. All writes go through `classifier_versions.py`:
+
+- a **newer** release that finds the same detection (recording, species, seconds) replaces score and label;
+  the row stays, so do its segments and votes. New finds are added. What it did not find is left alone.
+- an **older** release never replaces a newer score. Versions compare as numbers (3.10 > 3.9).
+- recordings are the same when the name without extension is the same (`uq_recordings_stem`), so `.flac`
+  results meet `.wav` recordings.
+- BirdNET 3.0 renamed 20 of our species; `data/birdnet_3_renamed_species.csv` brings them back to our names.
+- the release comes from the CSV columns `model`, `analyzer_version` (written by the owner's GPU program),
+  else from the choice on the import page (`BirdNET 2.4`, analyzer before 3.0, by default).
+- a new release needs no DDL and no code: its row in `classifiers` is added by the first import.
+- `segments.classifier_id`: whose score `confidence_level` is. The accuracy metrics still pool the releases
+  of `model_id` 1; filter by it before comparing thresholds of 2.4 and 3.0.
+
+Existing data: 1 = BirdNET 2.4 / analyzer before 3.0, 2 = the server's first runs (2.4 / 3.0.0),
+4 = FrogNET imported before, release not recorded. Set up with `scripts.init_pam_classifier_versions`.
 
 > Import supports two formats (see `pam_import_utils.py`): **BirdNET CSV** (species resolved by scientific name) and **Raven Selection Table** (`.txt` from BirdNET Analyzer / Chirpity; species resolved by English common name, using the per-recording **File Offset** for `start_s`). Schema migrations live in [`migrations/`](migrations/).
 
@@ -792,6 +813,8 @@ later the automatic cutting) or `window` (time-window cutter). NULL = unknown.
   in every query of `pam_evaluation_utils.py`): priority picks are unusual by design.
 - Backfill: `scripts.init_pam_segment_selection` (dry run / `--apply`). Before
   2026-11-15 19:37 Kyiv time = random, later = priority (owner's rule).
+- `species.audio_season_from` / `audio_season_to` ('MM-DD', both days included, may run over New Year; default the
+  whole year): the server drops detections outside the season of the species. Frogs: 02-15 to 06-30.
 - `species.audio_min_confidence` (default 0.9) and `species.audio_verify_percent`
   (default 1 %) are for the server-side audio processing, editable in the species admin
   form. The CSV import does not use them.
@@ -1051,7 +1074,8 @@ Managers can also upload through the API.
    DeepFaune (`heartbeat_ai_pause`: 10 min lease, renewed by later files).
 - `GET /<lang>/api/pam/audio/locations`: institutions and locations the caller may upload to (HTTP Basic or session);
   used by the desktop uploader (repo `pam-audio-sync`, `uploader/app.py`).
-2. **Worker** (`audio_worker.py`, `flask pam-audio-worker`, cron every 10 min): runs BirdNET 2.4
+2. **Worker** (`audio_worker.py`, `flask pam-audio-worker`, cron every 10 min): runs BirdNET 3.0 and, on files
+   inside the season of any frog species, FrogNET (`PAM_FROGNET_MODEL`, the folder names the version: `FrogNET_3/`)
    (`PAM_BIRDNET_PYTHON`, `PAM_BIRDNET_WORKERS`, species list `data/birdnet_species_list.txt`), never at
    the same time as DeepFaune (`/tmp/biomon-ai-batch.lock`). Writes `recordings` (even with 0 detections)
    and `detections` ≥ `species.audio_min_confidence`; 1 % of lower ones go to `audio_below_threshold_detections`.

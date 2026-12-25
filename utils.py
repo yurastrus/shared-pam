@@ -1908,7 +1908,7 @@ def get_occurrence_data(filters, limit=None):
             user_map = {u.id: u.full_name for u in users}
 
         institution_code = filters.get('institution_code', 'RSNR')
-        detector_name = filters.get('detector_name', 'BirdNET 2.4')
+        detector_name = filters.get('detector_name', 'BirdNET')
         occurrence_data = []
         # Exact coordinates for the institutions the person exports from;
         # a public location of another institution goes out shifted, with the

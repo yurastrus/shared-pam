@@ -41,6 +41,10 @@
                        class="form-control form-control-sm"
                        value="{{ '%g' % (default if val is none else val) }}">
 
+            {% elif kind == 'season' %}
+                <input type="text" id="f-{{ col }}" name="{{ col }}" class="form-control form-control-sm"
+                       value="{{ val or ('01-01' if col.endswith('from') else '12-31') }}" placeholder="02-15" maxlength="5">
+
             {% elif kind == 'choice' %}
                 <select id="f-{{ col }}" name="{{ col }}" class="form-control form-control-sm sp-choice"
                         {% if required %}required{% endif %}>

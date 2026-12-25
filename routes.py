@@ -24,6 +24,7 @@ from .domain import _
 from . import access as pam_access
 from .coord_privacy import CoordView, shown as shown_coords
 from . import service_forecast
+from . import classifier_versions
 from . import deployment_photos
 from .audio_routes import can_open_audio_upload
 from . import segment_comments
@@ -4144,7 +4145,7 @@ def api_data_preview(lang_code):
             'aggregation': request.args.get('aggregation', 'none'),
             'aggregation_minutes': request.args.get('aggregation_minutes', 60),  # Default: 60 min.
             'institution_code': request.args.get('institution_code', 'RSNR'),
-            'detector_name': request.args.get('detector_name', 'BirdNET 2.4')
+            'detector_name': request.args.get('detector_name', 'BirdNET')
         }
         
         result = get_occurrence_data(filters, limit=20)
@@ -4183,7 +4184,7 @@ def api_data_download(lang_code):
             'aggregation': request.args.get('aggregation', 'none'),
             'aggregation_minutes': request.args.get('aggregation_minutes', 60),
             'institution_code': request.args.get('institution_code', 'RSNR'),
-            'detector_name': request.args.get('detector_name', 'BirdNET 2.4')
+            'detector_name': request.args.get('detector_name', 'BirdNET')
         }
         
         result = get_occurrence_data(filters, limit=None)
@@ -5624,6 +5625,7 @@ def pam_import(lang_code):
             locations_data=final_locations,
             importers=importers_list,
             models=models,
+            classifiers=classifier_versions.list_classifiers(conn),
             biotopes=biotopes,
             geoserver_url=current_app.config.get('GEOSERVER_URL', ''),
         )
@@ -5703,6 +5705,17 @@ def api_pam_import(lang_code):
                 }), 400
             conf_column = conf_columns[model_id]
 
+            # Release behind BirdNET files that do not name it themselves.
+            classifier = classifier_versions.LEGACY
+            classifier_id = request.form.get('classifier_id', type=int)
+            if classifier_id is not None:
+                found = conn.execute(text(
+                    'SELECT name, model_version, analyzer_version FROM classifiers WHERE classifier_id = :c'),
+                    {'c': classifier_id}).fetchone()
+                if not found:
+                    return jsonify({'success': False, 'error': 'Unknown classifier_id'}), 400
+                classifier = tuple(found)
+
             if not is_admin:
                 user_inst_ids = pam_access.manage_institution_ids(current_user)
                 row = conn.execute(text("""
@@ -5720,7 +5733,8 @@ def api_pam_import(lang_code):
                                        duration_minutes=duration_minutes,
                                        model_id=model_id,
                                        conf_column=conf_column,
-                                       confidence_threshold=confidence_threshold)
+                                       confidence_threshold=confidence_threshold,
+                                       classifier=classifier)
         stats = processor.process_batch(files)
 
         current_app.logger.info(
