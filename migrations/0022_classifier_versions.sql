@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS classifiers (
 );
 INSERT INTO classifiers (classifier_id, name, model_version, analyzer_version) VALUES
     (1, 'BirdNET', '2.4', ''), (2, 'BirdNET', '2.4', '3.0.0'), (3, 'BirdNET', '3.0', '3.0.0'),
-    (4, 'FrogNET', '', '')                              -- frogs imported before: release not recorded
+    (4, 'FrogNET', '3', '')                             -- frogs imported before: same model, analyzer not recorded
 ON CONFLICT DO NOTHING;
 SELECT setval(pg_get_serial_sequence('classifiers', 'classifier_id'),
               (SELECT max(classifier_id) FROM classifiers));

@@ -59,7 +59,7 @@ BirdNET releases change; the site reads one column. `detections.confidence` is t
   of `model_id` 1; filter by it before comparing thresholds of 2.4 and 3.0.
 
 Existing data: 1 = BirdNET 2.4 / analyzer before 3.0, 2 = the server's first runs (2.4 / 3.0.0),
-4 = FrogNET imported before, release not recorded. Set up with `scripts.init_pam_classifier_versions`.
+4 = FrogNET 3 imported before, analyzer not recorded. Set up with `scripts.init_pam_classifier_versions`.
 
 > Import supports two formats (see `pam_import_utils.py`): **BirdNET CSV** (species resolved by scientific name) and **Raven Selection Table** (`.txt` from BirdNET Analyzer / Chirpity; species resolved by English common name, using the per-recording **File Offset** for `start_s`). Schema migrations live in [`migrations/`](migrations/).
 
