@@ -261,6 +261,7 @@ def pam_admin(lang_code):
     # Counter of segments flagged for re-review — badge (as in camera traps).
     flagged_count = 0
     comments_count = 0
+    segment_counts = None   # None = unknown: the page then shows no numbers
     conn = None
     try:
         conn = get_pam_db_connection()
@@ -268,8 +269,16 @@ def pam_admin(lang_code):
             text("SELECT COUNT(*) FROM segments WHERE flagged")
         ).scalar() or 0
         comments_count = segment_comments.count_comments(conn)
+        # The same conditions as the actions these numbers stand next to.
+        row = conn.execute(text("""
+            SELECT COUNT(*) AS active,
+                   COUNT(*) FILTER (WHERE file_path LIKE '%.wav') AS wav,
+                   COUNT(*) FILTER (WHERE status = 'completed' AND NOT flagged) AS cleanable
+            FROM segments WHERE status != 'archived'
+        """)).mappings().first()
+        segment_counts = {k: int(row[k]) for k in ('active', 'wav', 'cleanable')}
     except Exception as e:
-        current_app.logger.warning(f"PAM admin: cannot load flagged count: {e}")
+        current_app.logger.warning(f"PAM admin: cannot load segment counts: {e}")
     finally:
         if conn:
             conn.close()
@@ -305,6 +314,7 @@ def pam_admin(lang_code):
         biotope_autoassign_top_n=top_n_default,
         flagged_count=flagged_count,
         comments_count=comments_count,
+        segment_counts=segment_counts,
     )
 
 

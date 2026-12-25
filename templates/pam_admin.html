@@ -2,161 +2,209 @@
 
 {% block title %}{{ _('Адміністрування PAM') }}{% endblock %}
 
+{% macro num(n) -%}{{ '{:,}'.format(n).replace(',', ' ') }}{%- endmacro %}
+
 {% block pam_content %}
 <div class="container">
-<div class="module-hub">
+<div class="module-hub padm">
 
     <div class="hub-header">
         <h1>{{ _('Адміністрування PAM') }}</h1>
-        <p>{{ _('Сервісні дії модуля акустичного моніторингу.') }}</p>
-        <p>
-            <a href="{{ url_for('pam.pam_flagged_list', lang_code=g.lang_code) }}"
-               class="btn btn-sm {% if flagged_count %}btn-warning{% else %}btn-secondary{% endif %}">
-                🚩 {{ _('На повторний розгляд') }}: {{ flagged_count }}
-            </a>
-            <a href="{{ url_for('pam.pam_segment_comments_list', lang_code=g.lang_code) }}"
-               class="btn btn-sm btn-secondary">💬 {{ _('Коментарі верифікаторів') }}: {{ comments_count }}</a>
-            <a href="{{ url_for('pam.pam_verifier_weights_page', lang_code=g.lang_code) }}"
-               class="btn btn-sm btn-secondary">⚖️ {{ _('Ваги верифікаторів') }}</a>
-            <a href="{{ url_for('pam.pam_audio_page', lang_code=g.lang_code) }}"
-               class="btn btn-sm btn-secondary">🎙️ {{ _('Аудіо на сервері') }}</a>
-        </p>
+        <p>{{ _('Перерахунки й прибирання система робить сама за розкладом. Кнопки тут потрібні, коли результат треба побачити одразу.') }}</p>
     </div>
 
+    {# ── Pages of the admin area ── #}
     <section class="hub-section">
-        <h2 class="hub-section-title">{{ _('Аналітика') }}</h2>
-        <p>{{ _('Оновити багаторічні тренди видів та активність за біотопами.') }}</p>
-        <form id="pam-analytics-form" method="post"
-              action="{{ url_for('pam.pam_run_analytics', lang_code=g.lang_code) }}"
-              data-status-url="{{ url_for('pam.pam_analytics_status', lang_code=g.lang_code) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-primary">{{ _('Перерахувати аналітику') }}</button>
-            <p id="pam-analytics-status" role="status"></p>
-        </form>
+        <h2 class="hub-section-title">{{ _('Перегляд і налаштування') }}</h2>
+        <div class="hub-grid">
+            <a class="hub-card{% if flagged_count %} padm-card--attention{% endif %}"
+               href="{{ url_for('pam.pam_flagged_list', lang_code=g.lang_code) }}">
+                <span class="padm-card__top"><span class="hub-card__icon">🚩</span>
+                    <span class="padm-count" id="padm-flagged-count">{{ num(flagged_count) }}</span></span>
+                <span class="hub-card__title">{{ _('На повторний розгляд') }}</span>
+                <span class="hub-card__desc">{{ _('Сегменти, які верифікатори позначили як сумнівні. Їхні файли не видаляються, доки ви не знімете позначку.') }}</span>
+            </a>
+            <a class="hub-card" href="{{ url_for('pam.pam_segment_comments_list', lang_code=g.lang_code) }}">
+                <span class="padm-card__top"><span class="hub-card__icon">💬</span>
+                    <span class="padm-count">{{ num(comments_count) }}</span></span>
+                <span class="hub-card__title">{{ _('Коментарі верифікаторів') }}</span>
+                <span class="hub-card__desc">{{ _('Що люди написали до сегментів під час прослуховування.') }}</span>
+            </a>
+            <a class="hub-card" href="{{ url_for('pam.pam_verifier_weights_page', lang_code=g.lang_code) }}">
+                <span class="hub-card__icon">⚖️</span>
+                <span class="hub-card__title">{{ _('Ваги верифікаторів') }}</span>
+                <span class="hub-card__desc">{{ _('Скільки важить голос кожної людини і коли сегмент вважається вирішеним.') }}</span>
+            </a>
+            <a class="hub-card" href="{{ url_for('pam.pam_audio_page', lang_code=g.lang_code) }}">
+                <span class="hub-card__icon">🎙️</span>
+                <span class="hub-card__title">{{ _('Аудіо на сервері') }}</span>
+                <span class="hub-card__desc">{{ _('Черга обробки завантажених записів, місце на диску, строки зберігання.') }}</span>
+            </a>
+        </div>
     </section>
 
-    {# ── BirdNET evaluation metrics (moved from /pam/evaluation/results, 2026-12-14) ── #}
+    {# ── Recalculations ── #}
     <section class="hub-section">
-        <h2 class="hub-section-title">{{ _('Метрики точності BirdNET') }}</h2>
-        <p>{{ _('Перерахувати метрики точності за верифікаціями (усі моделі).') }}
-           <a href="{{ url_for('pam.evaluation_results', lang_code=g.lang_code) }}">{{ _('Результати оцінки') }}</a></p>
-        <form method="post" action="{{ url_for('pam.admin_recalculate_metrics', lang_code=g.lang_code) }}"
-              style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <label>
-                {{ _('Мін. вер.') }}
-                <input type="number" id="min_verifications" name="min_verifications"
-                       value="1" min="1" max="5" class="form-control form-control-sm" style="width:70px;">
-            </label>
-            <select name="species_choice" id="species_choice" class="form-control form-control-sm"
-                    style="width:auto; min-width:150px; max-width:320px;">
-                <option value="all">-- {{ _('Усі види') }} --</option>
-                {% if species_list %}
-                <optgroup label="{{ _('Окремі види') }}">
-                {% for sp in species_list %}
-                {% set local_name = sp.common_name_uk if g.lang_code == 'uk' else sp.common_name_en %}
-                {% set seg_n = sp.verified_segments or 0 %}
-                {% set ver_n = sp.total_verifications or 0 %}
-                {% set eligible = seg_n >= 5 %}
-                <option value="{{ sp.species_id }}"
-                        title="{% if eligible %}{{ _('Достатньо даних для перерахунку') }}{% else %}{{ _('Недостатньо даних: потрібно ≥5 сегментів з верифікаціями') }}{% endif %}">
-                    {{ '✓' if eligible else '⚠' }}
-                    {{ sp.scientific_name }}{{ " (" ~ local_name ~ ")" if local_name else "" }},
-                    {{ seg_n }} {{ _('сегм.') }}, {{ ver_n }} {{ _('вериф.') }}
-                </option>
-                {% endfor %}
-                </optgroup>
-                {% endif %}
-            </select>
-            <button type="submit" class="btn btn-warning btn-sm"
-                    onclick="return confirm('{{ _('Підтвердіть перерахунок метрик.') }}')">
-                {{ _('Перерахувати') }}
-            </button>
-        </form>
-        <p style="font-size:.9rem; margin-top:.5rem;">
-            {% if last_calculation %}
-            {{ _('Останній перерахунок:') }} {{ last_calculation.strftime('%d.%m.%Y %H:%M') }}
-            {% else %}
-            {{ _('Метрики ще не розраховувались.') }}
-            {% endif %}
-        </p>
-    </section>
+        <h2 class="hub-section-title">{{ _('Перерахунки') }}</h2>
+        <div class="padm-list">
 
-    {# ── Verification files and spectrograms ── #}
-    <section class="hub-section">
-        <h2 class="hub-section-title">{{ _('Файли верифікації та сонограми') }}</h2>
-        <div style="display:flex; flex-wrap:wrap; gap:10px;">
-            <form method="post" action="{{ url_for('pam.admin_cleanup_verifications', lang_code=g.lang_code) }}"
-                  onsubmit="return confirm('{{ _('УВАГА! Це видалить файли завершених верифікацій. Продовжити?') }}');">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <button type="submit" class="btn btn-danger">{{ _('Видалити завершені файли') }}</button>
+            <div class="padm-row">
+                <div class="padm-row__info">
+                    <h3>{{ _('Точність BirdNET') }}
+                        <span class="padm-tag">{{ _('автоматично щовівторка') }}</span></h3>
+                    <p>{{ _('Порівнює відповіді BirdNET з голосами людей і визначає для кожного виду поріг, вище якого детекціям можна вірити.') }}
+                       <a href="{{ url_for('pam.evaluation_results', lang_code=g.lang_code) }}">{{ _('Переглянути результати') }}</a></p>
+                    <p class="padm-status">
+                        {% if last_calculation %}{{ _('Останній перерахунок:') }} {{ last_calculation.strftime('%d.%m.%Y %H:%M') }}
+                        {% else %}{{ _('Метрики ще не розраховувались.') }}{% endif %}
+                    </p>
+                    <form id="padm-metrics-form" class="padm-fields" method="post"
+                          action="{{ url_for('pam.admin_recalculate_metrics', lang_code=g.lang_code) }}"
+                          onsubmit="return confirm({{ _('Перерахувати точність? Сторінка відповість, коли розрахунок завершиться.') | tojson | forceescape }});">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <label class="padm-field padm-field--wide" for="species_choice">
+                            <span>{{ _('Вид') }}</span>
+                            <select name="species_choice" id="species_choice">
+                                <option value="all">{{ _('Усі види') }}</option>
+                                {% for enough, title in [(true, _('Достатньо даних')), (false, _('Замало даних (менше 5 перевірених сегментів)'))] %}
+                                {% set group = [] %}
+                                {% for sp in species_list if ((sp.verified_segments or 0) >= 5) == enough %}{% set _x = group.append(sp) %}{% endfor %}
+                                {% if group %}
+                                <optgroup label="{{ title }}">
+                                {% for sp in group %}
+                                {% set local_name = sp.common_name_uk if g.lang_code == 'uk' else sp.common_name_en %}
+                                <option value="{{ sp.species_id }}">{{ local_name ~ ' (' ~ sp.scientific_name ~ ')' if local_name else sp.scientific_name }}, {{ _('сегментів:') }} {{ sp.verified_segments or 0 }}</option>
+                                {% endfor %}
+                                </optgroup>
+                                {% endif %}
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label class="padm-field" for="min_verifications">
+                            <span>{{ _('Мінімум голосів на сегмент') }}</span>
+                            <input type="number" id="min_verifications" name="min_verifications" value="1" min="1" max="5">
+                        </label>
+                    </form>
+                </div>
+                <div class="padm-row__action">
+                    <button type="submit" form="padm-metrics-form" class="btn">{{ _('Перерахувати') }}</button>
+                </div>
+            </div>
+
+            <form id="pam-analytics-form" class="padm-row" method="post"
+                  action="{{ url_for('pam.pam_run_analytics', lang_code=g.lang_code) }}"
+                  data-status-url="{{ url_for('pam.pam_analytics_status', lang_code=g.lang_code) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="padm-row__info">
+                    <h3>{{ _('Тренди й активність за біотопами') }}
+                        <span class="padm-tag">{{ _('автоматично щовівторка') }}</span></h3>
+                    <p>{{ _('Оновлює графіки багаторічних трендів і таблиці активності видів. Використовує пороги точності, тож запускайте після перерахунку точності.') }}</p>
+                    <p class="padm-status" id="pam-analytics-status" role="status"></p>
+                </div>
+                <div class="padm-row__action">
+                    <button type="submit" class="btn">{{ _('Перерахувати аналітику') }}</button>
+                </div>
             </form>
-            <form method="post" action="{{ url_for('pam.admin_build_spectrograms', lang_code=g.lang_code) }}">
+        </div>
+    </section>
+
+    {# ── Biotopes from landcover ── #}
+    <section class="hub-section">
+        <h2 class="hub-section-title">{{ _('Біотопи точок') }}</h2>
+        <div class="padm-list">
+            <div class="padm-row{% if not gee_available %} padm-row--off{% endif %}">
+                <div class="padm-row__info">
+                    <h3>{{ _('Визначити біотопи за супутниковою картою') }}</h3>
+                    <p>{{ _('Дивиться на карту покриву ESA WorldCover навколо кожної точки й додає біотопи, які займають найбільше площі. Уже вказані біотопи лишаються.') }}</p>
+                    {% if gee_available %}
+                    <form id="pam-biotope-form" class="padm-fields" method="post"
+                          action="{{ url_for('pam.pam_biotope_auto_assign', lang_code=g.lang_code) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <label class="padm-field" for="pam-biotope-radius">
+                            <span>{{ _('Радіус навколо точки, м') }}</span>
+                            <input type="number" id="pam-biotope-radius" name="radius_m"
+                                   value="{{ biotope_autoassign_radius }}" min="10" max="5000" step="10">
+                        </label>
+                        <label class="padm-field" for="pam-biotope-top-n">
+                            <span>{{ _('Скільки біотопів додати, не більше') }}</span>
+                            <input type="number" id="pam-biotope-top-n" name="top_n"
+                                   value="{{ biotope_autoassign_top_n }}" min="1" max="10" step="1">
+                        </label>
+                        <label class="padm-check">
+                            <input type="checkbox" id="pam-biotope-only-missing" name="only_missing_locations" value="true">
+                            {{ _('Лише точки без біотопів') }}
+                        </label>
+                    </form>
+                    <p class="padm-status" id="pam-biotope-status-line" role="status"></p>
+                    {% else %}
+                    <p class="padm-status">{{ _('Недоступно: на цьому сервері не налаштовано Google Earth Engine (пакет earthengine-api або ключ GEE_SERVICE_ACCOUNT_KEY).') }}</p>
+                    {% endif %}
+                </div>
+                {% if gee_available %}
+                <div class="padm-row__action">
+                    <button type="submit" form="pam-biotope-form" id="pam-biotope-btn" class="btn">{{ _('Запустити') }}</button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {# ── Segment files ── #}
+    <section class="hub-section">
+        <h2 class="hub-section-title">{{ _('Файли сегментів') }}</h2>
+        <div class="padm-list">
+
+            <form class="padm-row" method="post" action="{{ url_for('pam.admin_build_spectrograms', lang_code=g.lang_code) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="mode" value="missing">
-                <button type="submit" class="btn btn-warning">{{ _('Додати сонограми') }}</button>
+                <div class="padm-row__info">
+                    <h3>{{ _('Створити відсутні сонограми') }}</h3>
+                    <p>{{ _('Для сегментів, які ще не мають зображення. Наявні сонограми не змінюються. Працює у фоні.') }}</p>
+                </div>
+                <div class="padm-row__action"><button type="submit" class="btn">{{ _('Створити') }}</button></div>
             </form>
-            <form method="post" action="{{ url_for('pam.admin_build_spectrograms', lang_code=g.lang_code) }}"
-                  onsubmit="return confirm('{{ _('Це перегенерує ВСІ спектрограми і може зайняти дуже багато часу. Ви впевнені?') }}');">
+
+            <form class="padm-row" method="post" action="{{ url_for('pam.admin_convert_to_flac', lang_code=g.lang_code) }}"
+                  onsubmit="return confirm({{ _('Перетворити всі сегменти WAV на FLAC? Оригінали WAV буде видалено, звук не втрачає якості.') | tojson | forceescape }});">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="padm-row__info">
+                    <h3>{{ _('Стиснути WAV у FLAC') }}</h3>
+                    <p>{{ _('Звільняє місце без втрати якості. Після перетворення оригінали WAV видаляються.') }}</p>
+                    {% if segment_counts %}<p class="padm-status">
+                        {% if segment_counts.wav %}{{ _('Сегментів у WAV:') }} {{ num(segment_counts.wav) }}
+                        {% else %}{{ _('Усі сегменти вже у FLAC, робити нічого не треба.') }}{% endif %}</p>{% endif %}
+                </div>
+                <div class="padm-row__action">
+                    <button type="submit" class="btn"{% if segment_counts and not segment_counts.wav %} disabled{% endif %}>{{ _('Стиснути') }}</button>
+                </div>
+            </form>
+
+            <form class="padm-row padm-row--danger" method="post" action="{{ url_for('pam.admin_build_spectrograms', lang_code=g.lang_code) }}"
+                  onsubmit="return confirm({{ _('Це перегенерує ВСІ спектрограми і може зайняти дуже багато часу. Ви впевнені?') | tojson | forceescape }});">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="mode" value="all">
-                <button type="submit" class="btn btn-danger">{{ _('Замінити сонограми') }}</button>
+                <div class="padm-row__info">
+                    <h3>{{ _('Перемалювати всі сонограми') }}</h3>
+                    <p>{{ _('Потрібно лише після зміни вигляду сонограм. Триває довго й навантажує сервер.') }}</p>
+                    {% if segment_counts %}<p class="padm-status">{{ _('Сегментів із файлами:') }} {{ num(segment_counts.active) }}</p>{% endif %}
+                </div>
+                <div class="padm-row__action"><button type="submit" class="btn">{{ _('Перемалювати') }}</button></div>
             </form>
-            <form method="post" action="{{ url_for('pam.admin_convert_to_flac', lang_code=g.lang_code) }}"
-                  onsubmit="return confirm('{{ _('УВАГА! Це конвертує всі файли .wav у .flac та видалить оригінали. Ця дія незворотна. Продовжити?') }}');">
+
+            <form class="padm-row padm-row--danger" method="post" action="{{ url_for('pam.admin_cleanup_verifications', lang_code=g.lang_code) }}"
+                  onsubmit="return confirm({{ _('Видалити аудіо й сонограми всіх завершених сегментів? Повернути файли не можна. Голоси й детекції залишаться.') | tojson | forceescape }});">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <button type="submit" class="btn btn-info">{{ _('Конвертувати WAV → FLAC') }}</button>
+                <div class="padm-row__info">
+                    <h3>{{ _('Видалити файли завершених сегментів') }}
+                        <span class="padm-tag">{{ _('автоматично щоночі') }}</span></h3>
+                    <p>{{ _('Видаляє аудіо й сонограми сегментів, де верифікацію завершено, не чекаючи ночі. Голоси й детекції лишаються, сегменти з позначкою 🚩 не чіпаються.') }}</p>
+                    {% if segment_counts %}<p class="padm-status">{{ _('Чекають видалення:') }} {{ num(segment_counts.cleanable) }}</p>{% endif %}
+                </div>
+                <div class="padm-row__action">
+                    <button type="submit" class="btn"{% if segment_counts and not segment_counts.cleanable %} disabled{% endif %}>{{ _('Видалити файли') }}</button>
+                </div>
             </form>
         </div>
-    </section>
-
-    {# ── Auto-assign biotopes from landcover ── #}
-    <section class="hub-section">
-        <h2 class="hub-section-title">🗺️ {{ _('Біотопи з лендковеру') }}</h2>
-        <p style="color: var(--text-secondary); font-size: .9rem; line-height: 1.5;">
-            {{ _('Автоматичне призначення біотопів точкам за даними ESA WorldCover (Google Earth Engine). Для кожної точки береться гістограма класів покриву в заданому радіусі, і топ-N класів переводяться в біотопи через таблицю відповідностей у базі даних. Наявні біотопи не стираються — додаються лише відсутні.') }}
-        </p>
-
-        {% if not gee_available %}
-        <div style="padding: 1rem; border: 1px solid var(--border-color, #ccc); border-radius: 8px; opacity: .7;">
-            <strong>{{ _('Автопризначення недоступне') }}</strong><br>
-            <span style="font-size: .9rem;">
-                {{ _('Google Earth Engine не налаштований на цьому сервері (немає пакета earthengine-api або сервісного ключа GEE_SERVICE_ACCOUNT_KEY). Функція вимкнена.') }}
-            </span>
-        </div>
-        {% else %}
-        <form id="pam-biotope-form"
-              action="{{ url_for('pam.pam_biotope_auto_assign', lang_code=g.lang_code) }}"
-              method="post"
-              style="padding: 1rem; border: 1px solid var(--border-color, #ccc); border-radius: 8px; max-width: 480px;">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <label style="display:block; margin-bottom:.5rem;">
-                {{ _('Радіус (м):') }}
-                <input type="number" id="pam-biotope-radius" name="radius_m"
-                       value="{{ biotope_autoassign_radius }}" min="10" max="5000" step="10"
-                       style="width:7rem;">
-            </label>
-            <label style="display:block; margin-bottom:.5rem;">
-                {{ _('Топ-N біотопів:') }}
-                <input type="number" id="pam-biotope-top-n" name="top_n"
-                       value="{{ biotope_autoassign_top_n }}" min="1" max="10" step="1"
-                       style="width:7rem;">
-            </label>
-            <label style="display:block; margin-bottom:.75rem; cursor:pointer;">
-                <input type="checkbox" id="pam-biotope-only-missing" name="only_missing_locations" value="true">
-                {{ _('Лише точки без біотопів') }}
-            </label>
-            <button type="submit" id="pam-biotope-btn" class="btn btn-primary"
-                    onclick="return confirm('{{ _('Запустити автопризначення біотопів для точок? Наявні біотопи збережуться, додадуться лише відсутні.') }}')">
-                {{ _('Запустити') }}
-            </button>
-            <p id="pam-biotope-status-line" style="margin-top:.6rem; font-size:.9rem;"></p>
-        </form>
-        {% endif %}
-
-        <p style="color: var(--text-secondary); font-size: .8rem; margin-top:.75rem;">
-            {{ _('Відповідність «клас лендковеру → біотоп» задається в базі даних (таблиця biotope_landcover_map).') }}
-        </p>
     </section>
 
 </div>
@@ -168,6 +216,7 @@
     const button = form.querySelector('button');
     const line = document.getElementById('pam-analytics-status');
     const label = button.textContent;
+    const locale = {{ ('uk-UA' if g.lang_code == 'uk' else 'en-GB') | tojson }};
     const running = {{ _('Перерахунок аналітики виконується у фоні…') | tojson }};
     let timer;
 
@@ -189,7 +238,7 @@
                 line.textContent = {{ _('Останній запуск завершився помилкою.') | tojson }};
             } else if (data.last_calculated_at) {
                 line.textContent = {{ _('Останній успішний запуск:') | tojson }}
-                    + ' ' + new Date(data.last_calculated_at).toLocaleString();
+                    + ' ' + new Date(data.last_calculated_at).toLocaleString(locale, {dateStyle: 'short', timeStyle: 'short'});
             } else {
                 line.textContent = {{ _('Ще не запускалося.') | tojson }};
             }
@@ -237,7 +286,7 @@
     function fmtTime(iso) {
         if (!iso) return null;
         const d = new Date(iso.endsWith('Z') || iso.includes('+') ? iso : iso + 'Z');
-        return isNaN(d.getTime()) ? null : d.toLocaleString();
+        return isNaN(d.getTime()) ? null : d.toLocaleString(LANG === 'uk' ? 'uk-UA' : 'en-GB', {dateStyle: 'short', timeStyle: 'short'});
     }
 
     function render(data) {
@@ -248,18 +297,18 @@
         btn.textContent = running ? '{{ _("Виконується…") }}' : '{{ _("Запустити") }}';
         if (running) {
             line.textContent = '⏳ {{ _("Автопризначення виконується у фоні…") }}';
-            line.style.color = '#0c5460';
+            line.className = 'padm-status';
         } else if (st === 'failed') {
             line.textContent = '⚠️ {{ _("Останній запуск завершився помилкою.") }}'
                 + (data.error_message ? ' (' + data.error_message + ')' : '');
-            line.style.color = '#dc3545';
+            line.className = 'padm-status padm-status--error';
         } else if (last) {
             line.textContent = '✓ {{ _("Останній успішний запуск:") }} ' + last
-                + (data.error_message ? ' — ' + data.error_message : '');
-            line.style.color = '#6c757d';
+                + (data.error_message ? '. ' + data.error_message : '');
+            line.className = 'padm-status';
         } else {
             line.textContent = '{{ _("Ще не запускалося.") }}';
-            line.style.color = '#6c757d';
+            line.className = 'padm-status';
         }
     }
 
@@ -277,9 +326,10 @@
 
     form.addEventListener('submit', async function(ev) {
         ev.preventDefault();
+        if (!confirm({{ _('Запустити автопризначення біотопів для точок? Наявні біотопи збережуться, додадуться лише відсутні.') | tojson }})) return;
         btn.disabled = true;
         line.textContent = '{{ _("Запуск…") }}';
-        line.style.color = '#0c5460';
+        line.className = 'padm-status';
         try {
             await fetch(runUrl, {
                 method: 'POST',
@@ -301,7 +351,7 @@
             fetchStatus();
         } catch (e) {
             line.textContent = '⚠️ {{ _("Не вдалося запустити автопризначення.") }}';
-            line.style.color = '#dc3545';
+            line.className = 'padm-status padm-status--error';
             btn.disabled = false;
         }
     });

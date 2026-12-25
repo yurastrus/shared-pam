@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 16:07+0200\n"
+"POT-Creation-Date: 2026-12-25 19:55+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -82,35 +82,35 @@ msgid ""
 "тож звіт з галочкою «Лише верифіковані дані» був би порожнім."
 msgstr ""
 
-#: app/pam/routes.py:337 app/pam/routes.py:376
+#: app/pam/routes.py:347 app/pam/routes.py:386
 msgid "Сегмент не знайдено."
 msgstr ""
 
-#: app/pam/routes.py:346 app/pam/templates/pam_verification_interface.html:589
+#: app/pam/routes.py:356 app/pam/templates/pam_verification_interface.html:589
 msgid "Сегмент позначено на повторний розгляд."
 msgstr ""
 
-#: app/pam/routes.py:351 app/pam/templates/pam_verification_interface.html:592
+#: app/pam/routes.py:361 app/pam/templates/pam_verification_interface.html:592
 msgid "Помилка позначення сегмента."
 msgstr ""
 
-#: app/pam/routes.py:374
+#: app/pam/routes.py:384
 msgid "Позначку знято."
 msgstr ""
 
-#: app/pam/routes.py:381
+#: app/pam/routes.py:391
 msgid "Помилка зняття позначки."
 msgstr ""
 
-#: app/pam/routes.py:413
+#: app/pam/routes.py:423
 msgid "Не вдалося завантажити позначені сегменти."
 msgstr ""
 
-#: app/pam/routes.py:2252 app/pam/routes.py:2292
+#: app/pam/routes.py:2262 app/pam/routes.py:2302
 msgid "Не вдалося відкрити відповідь для виправлення."
 msgstr ""
 
-#: app/pam/routes.py:6398
+#: app/pam/routes.py:6418
 msgid "Не вдалося підібрати сегменти для прогалин."
 msgstr ""
 
@@ -963,6 +963,7 @@ msgid "Редагування:"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:844
+#: app/pam/templates/pam_admin.html:164
 msgid "Створити"
 msgstr ""
 
@@ -1058,7 +1059,7 @@ msgstr ""
 msgid "Не всі фото завантажено:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:3 app/pam/templates/pam_admin.html:10
+#: app/pam/templates/pam_admin.html:3 app/pam/templates/pam_admin.html:12
 #: app/pam/templates/pam_audio_ingest.html:12
 #: app/pam/templates/pam_flagged_list.html:13
 #: app/pam/templates/pam_segment_comments.html:14
@@ -1066,226 +1067,317 @@ msgstr ""
 msgid "Адміністрування PAM"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:11
-msgid "Сервісні дії модуля акустичного моніторингу."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:15
-msgid "На повторний розгляд"
+#: app/pam/templates/pam_admin.html:13
+msgid ""
+"Перерахунки й прибирання система робить сама за розкладом. Кнопки тут "
+"потрібні, коли результат треба побачити одразу."
 msgstr ""
 
 #: app/pam/templates/pam_admin.html:18
+msgid "Перегляд і налаштування"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:24
+msgid "На повторний розгляд"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:25
+msgid ""
+"Сегменти, які верифікатори позначили як сумнівні. Їхні файли не "
+"видаляються, доки ви не знімете позначку."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:30
 #: app/pam/templates/pam_segment_comments.html:3
 #: app/pam/templates/pam_segment_comments.html:11
 msgid "Коментарі верифікаторів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:20
+#: app/pam/templates/pam_admin.html:31
+msgid "Що люди написали до сегментів під час прослуховування."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:35
 #: app/pam/templates/pam_verifier_weights.html:3
 #: app/pam/templates/pam_verifier_weights.html:24
 msgid "Ваги верифікаторів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:22
+#: app/pam/templates/pam_admin.html:36
+msgid "Скільки важить голос кожної людини і коли сегмент вважається вирішеним."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:40
 #: app/pam/templates/pam_audio_ingest.html:3
 #: app/pam/templates/pam_audio_ingest.html:9
 msgid "Аудіо на сервері"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:27 app/pam/templates/pam_home.html:48
-msgid "Аналітика"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:28
-msgid "Оновити багаторічні тренди видів та активність за біотопами."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:33
-msgid "Перерахувати аналітику"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:40
-msgid "Метрики точності BirdNET"
-msgstr ""
-
 #: app/pam/templates/pam_admin.html:41
-msgid "Перерахувати метрики точності за верифікаціями (усі моделі)."
+msgid "Черга обробки завантажених записів, місце на диску, строки зберігання."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:42
-msgid "Результати оцінки"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:47
-msgid "Мін. вер."
+#: app/pam/templates/pam_admin.html:48
+msgid "Перерахунки"
 msgstr ""
 
 #: app/pam/templates/pam_admin.html:53
+msgid "Точність BirdNET"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:54 app/pam/templates/pam_admin.html:100
+msgid "автоматично щовівторка"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:55
+msgid ""
+"Порівнює відповіді BirdNET з голосами людей і визначає для кожного виду "
+"поріг, вище якого детекціям можна вірити."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:56
+msgid "Переглянути результати"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:58
+msgid "Останній перерахунок:"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:59
+msgid "Метрики ще не розраховувались."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:63
+msgid "Перерахувати точність? Сторінка відповість, коли розрахунок завершиться."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:66
+#: app/pam/templates/pam_evaluation_results.html:121
+#: app/pam/templates/pam_overview.html:451
+#: app/pam/templates/pam_sample_upload.html:81
+#: app/pam/templates/pam_segment_comments.html:29
+#: app/pam/templates/pam_verification_interface.html:54
+#: app/pam/templates/pam_verification_priorities.html:35
+#: app/pam/templates/pam_verification_priorities.html:51
+#: app/pam/templates/pam_verification_segments.html:269
+#: app/pam/templates/pam_verifier_weights.html:183
+#: app/pam/templates/pam_verifier_weights.html:200
+#: app/pam/templates/pam_yearly_table.html:186
+msgid "Вид"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:68
 #: app/pam/templates/pam_verifier_weights.html:184
 msgid "Усі види"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:55
-msgid "Окремі види"
+#: app/pam/templates/pam_admin.html:69
+msgid "Достатньо даних"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:62
-msgid "Достатньо даних для перерахунку"
+#: app/pam/templates/pam_admin.html:69
+msgid "Замало даних (менше 5 перевірених сегментів)"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:62
-msgid "Недостатньо даних: потрібно ≥5 сегментів з верифікаціями"
+#: app/pam/templates/pam_admin.html:76
+msgid "сегментів:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:65
-msgid "сегм."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:65
-msgid "вериф."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:72
-msgid "Підтвердіть перерахунок метрик."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:73
-msgid "Перерахувати"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:78
-msgid "Останній перерахунок:"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:80
-msgid "Метрики ще не розраховувались."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:87
-msgid "Файли верифікації та сонограми"
+#: app/pam/templates/pam_admin.html:84
+msgid "Мінімум голосів на сегмент"
 msgstr ""
 
 #: app/pam/templates/pam_admin.html:90
-msgid "УВАГА! Це видалить файли завершених верифікацій. Продовжити?"
+msgid "Перерахувати"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:92
-msgid "Видалити завершені файли"
+#: app/pam/templates/pam_admin.html:99
+msgid "Тренди й активність за біотопами"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:97
-msgid "Додати сонограми"
+#: app/pam/templates/pam_admin.html:101
+msgid ""
+"Оновлює графіки багаторічних трендів і таблиці активності видів. "
+"Використовує пороги точності, тож запускайте після перерахунку точності."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:100
+#: app/pam/templates/pam_admin.html:105
+msgid "Перерахувати аналітику"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:113
+msgid "Біотопи точок"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:117
+msgid "Визначити біотопи за супутниковою картою"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:118
+msgid ""
+"Дивиться на карту покриву ESA WorldCover навколо кожної точки й додає "
+"біотопи, які займають найбільше площі. Уже вказані біотопи лишаються."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:124
+msgid "Радіус навколо точки, м"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:129
+msgid "Скільки біотопів додати, не більше"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:135
+msgid "Лише точки без біотопів"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:140
+msgid ""
+"Недоступно: на цьому сервері не налаштовано Google Earth Engine (пакет "
+"earthengine-api або ключ GEE_SERVICE_ACCOUNT_KEY)."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:145 app/pam/templates/pam_admin.html:297
+msgid "Запустити"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:154
+msgid "Файли сегментів"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:161
+msgid "Створити відсутні сонограми"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:162
+msgid ""
+"Для сегментів, які ще не мають зображення. Наявні сонограми не "
+"змінюються. Працює у фоні."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:168
+msgid ""
+"Перетворити всі сегменти WAV на FLAC? Оригінали WAV буде видалено, звук "
+"не втрачає якості."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:171
+msgid "Стиснути WAV у FLAC"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:172
+msgid ""
+"Звільняє місце без втрати якості. Після перетворення оригінали WAV "
+"видаляються."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:174
+msgid "Сегментів у WAV:"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:175
+msgid "Усі сегменти вже у FLAC, робити нічого не треба."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:178
+msgid "Стиснути"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:183
 msgid ""
 "Це перегенерує ВСІ спектрограми і може зайняти дуже багато часу. Ви "
 "впевнені?"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:103
-msgid "Замінити сонограми"
+#: app/pam/templates/pam_admin.html:187
+msgid "Перемалювати всі сонограми"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:106
+#: app/pam/templates/pam_admin.html:188
 msgid ""
-"УВАГА! Це конвертує всі файли .wav у .flac та видалить оригінали. Ця дія "
-"незворотна. Продовжити?"
+"Потрібно лише після зміни вигляду сонограм. Триває довго й навантажує "
+"сервер."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:108
-msgid "Конвертувати WAV → FLAC"
+#: app/pam/templates/pam_admin.html:189
+msgid "Сегментів із файлами:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:115
-msgid "Біотопи з лендковеру"
+#: app/pam/templates/pam_admin.html:191
+msgid "Перемалювати"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:117
+#: app/pam/templates/pam_admin.html:195
 msgid ""
-"Автоматичне призначення біотопів точкам за даними ESA WorldCover (Google "
-"Earth Engine). Для кожної точки береться гістограма класів покриву в "
-"заданому радіусі, і топ-N класів переводяться в біотопи через таблицю "
-"відповідностей у базі даних. Наявні біотопи не стираються — додаються "
-"лише відсутні."
+"Видалити аудіо й сонограми всіх завершених сегментів? Повернути файли не "
+"можна. Голоси й детекції залишаться."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:122
-msgid "Автопризначення недоступне"
+#: app/pam/templates/pam_admin.html:198
+msgid "Видалити файли завершених сегментів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:124
+#: app/pam/templates/pam_admin.html:199
+msgid "автоматично щоночі"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:200
 msgid ""
-"Google Earth Engine не налаштований на цьому сервері (немає пакета "
-"earthengine-api або сервісного ключа GEE_SERVICE_ACCOUNT_KEY). Функція "
-"вимкнена."
+"Видаляє аудіо й сонограми сегментів, де верифікацію завершено, не чекаючи"
+" ночі. Голоси й детекції лишаються, сегменти з позначкою 🚩 не чіпаються."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:134
-msgid "Радіус (м):"
+#: app/pam/templates/pam_admin.html:201
+msgid "Чекають видалення:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:140
-msgid "Топ-N біотопів:"
+#: app/pam/templates/pam_admin.html:204
+msgid "Видалити файли"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:147
-msgid "Лише точки без біотопів"
+#: app/pam/templates/pam_admin.html:220
+msgid "Перерахунок аналітики виконується у фоні…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:150
+#: app/pam/templates/pam_admin.html:225 app/pam/templates/pam_admin.html:297
+msgid "Виконується…"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:238 app/pam/templates/pam_admin.html:302
+msgid "Останній запуск завершився помилкою."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:240 app/pam/templates/pam_admin.html:306
+msgid "Останній успішний запуск:"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:243 app/pam/templates/pam_admin.html:310
+msgid "Ще не запускалося."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:246
+msgid "Не вдалося отримати статус перерахунку."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:261
+msgid "Не вдалося запустити перерахунок аналітики."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:299
+msgid "Автопризначення виконується у фоні…"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:329
 msgid ""
 "Запустити автопризначення біотопів для точок? Наявні біотопи збережуться,"
 " додадуться лише відсутні."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:151 app/pam/templates/pam_admin.html:248
-msgid "Запустити"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:158
-msgid ""
-"Відповідність «клас лендковеру → біотоп» задається в базі даних (таблиця "
-"biotope_landcover_map)."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:171
-msgid "Перерахунок аналітики виконується у фоні…"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:176 app/pam/templates/pam_admin.html:248
-msgid "Виконується…"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:189 app/pam/templates/pam_admin.html:253
-msgid "Останній запуск завершився помилкою."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:191 app/pam/templates/pam_admin.html:257
-msgid "Останній успішний запуск:"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:194 app/pam/templates/pam_admin.html:261
-msgid "Ще не запускалося."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:197
-msgid "Не вдалося отримати статус перерахунку."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:212
-msgid "Не вдалося запустити перерахунок аналітики."
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:250
-msgid "Автопризначення виконується у фоні…"
-msgstr ""
-
-#: app/pam/templates/pam_admin.html:281
+#: app/pam/templates/pam_admin.html:331
 msgid "Запуск…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:303
+#: app/pam/templates/pam_admin.html:353
 msgid "Не вдалося запустити автопризначення."
 msgstr ""
 
@@ -2330,7 +2422,7 @@ msgid "Назва класифікатора:"
 msgstr ""
 
 #: app/pam/templates/pam_data_export.html:58
-msgid "За замовчуванням: BirdNET 2.4"
+msgid "За замовчуванням: BirdNET"
 msgstr ""
 
 #: app/pam/templates/pam_data_export.html:60
@@ -2509,20 +2601,6 @@ msgstr ""
 
 #: app/pam/templates/pam_evaluation_results.html:76
 msgid "Оновити"
-msgstr ""
-
-#: app/pam/templates/pam_evaluation_results.html:121
-#: app/pam/templates/pam_overview.html:451
-#: app/pam/templates/pam_sample_upload.html:81
-#: app/pam/templates/pam_segment_comments.html:29
-#: app/pam/templates/pam_verification_interface.html:54
-#: app/pam/templates/pam_verification_priorities.html:35
-#: app/pam/templates/pam_verification_priorities.html:51
-#: app/pam/templates/pam_verification_segments.html:269
-#: app/pam/templates/pam_verifier_weights.html:183
-#: app/pam/templates/pam_verifier_weights.html:200
-#: app/pam/templates/pam_yearly_table.html:186
-msgid "Вид"
 msgstr ""
 
 #: app/pam/templates/pam_evaluation_results.html:122
@@ -3327,6 +3405,10 @@ msgstr ""
 msgid ""
 "Метрики precision, recall, F1 для різних видів на основі верифікованих "
 "даних."
+msgstr ""
+
+#: app/pam/templates/pam_home.html:48
+msgid "Аналітика"
 msgstr ""
 
 #: app/pam/templates/pam_home.html:53
@@ -7004,5 +7086,110 @@ msgstr ""
 #~ "Завантаження записів на сервер, черга "
 #~ "розпізнавання BirdNET і налаштування "
 #~ "зберігання."
+#~ msgstr ""
+
+#~ msgid "Сервісні дії модуля акустичного моніторингу."
+#~ msgstr ""
+
+#~ msgid "Оновити багаторічні тренди видів та активність за біотопами."
+#~ msgstr ""
+
+#~ msgid "Метрики точності BirdNET"
+#~ msgstr ""
+
+#~ msgid "Перерахувати метрики точності за верифікаціями (усі моделі)."
+#~ msgstr ""
+
+#~ msgid "Результати оцінки"
+#~ msgstr ""
+
+#~ msgid "Мін. вер."
+#~ msgstr ""
+
+#~ msgid "Окремі види"
+#~ msgstr ""
+
+#~ msgid "Достатньо даних для перерахунку"
+#~ msgstr ""
+
+#~ msgid "Недостатньо даних: потрібно ≥5 сегментів з верифікаціями"
+#~ msgstr ""
+
+#~ msgid "сегм."
+#~ msgstr ""
+
+#~ msgid "вериф."
+#~ msgstr ""
+
+#~ msgid "Підтвердіть перерахунок метрик."
+#~ msgstr ""
+
+#~ msgid "Файли верифікації та сонограми"
+#~ msgstr ""
+
+#~ msgid "УВАГА! Це видалить файли завершених верифікацій. Продовжити?"
+#~ msgstr ""
+
+#~ msgid "Видалити завершені файли"
+#~ msgstr ""
+
+#~ msgid "Додати сонограми"
+#~ msgstr ""
+
+#~ msgid "Замінити сонограми"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "УВАГА! Це конвертує всі файли .wav "
+#~ "у .flac та видалить оригінали. Ця "
+#~ "дія незворотна. Продовжити?"
+#~ msgstr ""
+
+#~ msgid "Конвертувати WAV → FLAC"
+#~ msgstr ""
+
+#~ msgid "Біотопи з лендковеру"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Автоматичне призначення біотопів точкам за "
+#~ "даними ESA WorldCover (Google Earth "
+#~ "Engine). Для кожної точки береться "
+#~ "гістограма класів покриву в заданому "
+#~ "радіусі, і топ-N класів переводяться в"
+#~ " біотопи через таблицю відповідностей у "
+#~ "базі даних. Наявні біотопи не стираються"
+#~ " — додаються лише відсутні."
+#~ msgstr ""
+
+#~ msgid "Автопризначення недоступне"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Google Earth Engine не налаштований на"
+#~ " цьому сервері (немає пакета "
+#~ "earthengine-api або сервісного ключа "
+#~ "GEE_SERVICE_ACCOUNT_KEY). Функція вимкнена."
+#~ msgstr ""
+
+#~ msgid "Радіус (м):"
+#~ msgstr ""
+
+#~ msgid "Топ-N біотопів:"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Відповідність «клас лендковеру → біотоп» "
+#~ "задається в базі даних (таблиця "
+#~ "biotope_landcover_map)."
+#~ msgstr ""
+
+#~ msgid "За замовчуванням: BirdNET 2.4"
+#~ msgstr ""
+
+#~ msgid "сама щовівторка"
+#~ msgstr ""
+
+#~ msgid "сама щоночі"
 #~ msgstr ""
 
