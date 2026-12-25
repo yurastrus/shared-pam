@@ -162,10 +162,10 @@
                 <div style="margin-top:10px;">
                     <label class="form-label form-label-sm" for="confidence-threshold">
                         {{ _('Мінімальний рівень впевненості') }}:
-                        <span id="confidence-value" style="font-weight:600;color:#0d6efd;">0.25</span>
+                        <span id="confidence-value" style="font-weight:600;color:#0d6efd;">{{ '%.2f' % default_confidence }}</span>
                     </label>
                     <input type="range" id="confidence-threshold" class="form-range"
-                           min="0" max="1" step="0.05" value="0.25" style="width:100%;">
+                           min="{{ min_confidence }}" max="1" step="0.05" value="{{ default_confidence }}" style="width:100%;">
                     <small style="color:#6c757d;display:block;margin-top:2px;">
                         {{ _('Детекції з впевненістю нижче порогу не імпортуються. Щоб додати раніше відсіяні — повторіть імпорт із нижчим порогом.') }}
                     </small>
@@ -653,7 +653,7 @@ $(function() {
         const format       = $('#format-select').val();
         const modelId      = $('#model-select').val();
         const durationMin  = parseFloat($('#duration-minutes').val()) || 5;
-        const confThreshold= parseFloat($('#confidence-threshold').val()) || 0;
+        const confThreshold= parseFloat($('#confidence-threshold').val()) || {{ default_confidence }};
         const totalBatches = Math.ceil(selectedFiles.length / BATCH_SIZE);
         let s = { files_processed:0, files_empty:0, files_failed:0,
                   recordings_new:0, recordings_existing:0,
