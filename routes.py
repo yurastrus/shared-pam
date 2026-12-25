@@ -5651,7 +5651,7 @@ def api_pam_import(lang_code):
                        Selection Table). Falls back to legacy 'classifier'.
         model_id     – integer, references the models table (which classifier
                        model produced these detections)
-        confidence_threshold – float in [0, 1] (default 0.1); detections below
+        confidence_threshold – float in [0, 1] (default 0.25); detections below
                        it are dropped before insertion (NULL confidence kept)
         files        – one or more file uploads
     """
@@ -5678,11 +5678,11 @@ def api_pam_import(lang_code):
         if not duration_minutes or duration_minutes <= 0:
             duration_minutes = 5
 
-        # Minimum confidence to import (default 0.1); detections below it are
+        # Minimum confidence to import (default 0.25: lower ones were removed 2026-12-25); detections below it are
         # dropped server-side before insertion. Clamp to the valid [0, 1] range.
-        confidence_threshold = request.form.get('confidence_threshold', 0.1, type=float)
+        confidence_threshold = request.form.get('confidence_threshold', 0.25, type=float)
         if confidence_threshold is None:
-            confidence_threshold = 0.1
+            confidence_threshold = 0.25
         confidence_threshold = min(max(confidence_threshold, 0.0), 1.0)
 
         is_admin = current_user.has_role('admin')
