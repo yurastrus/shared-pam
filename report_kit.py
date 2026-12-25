@@ -663,9 +663,10 @@ ORDER_SEQUENCE = (
     'Erinaceomorpha', 'Soricomorpha', 'Eulipotyphla', 'Chiroptera', 'Primates', 'Lagomorpha',
     'Rodentia', 'Carnivora', 'Perissodactyla', 'Artiodactyla',
     # Aves (Voous-style sequence, as in the species tables)
-    'Gaviiformes', 'Podicipediformes', 'Procellariiformes', 'Pelecaniformes', 'Ciconiiformes',
+    'Gaviiformes', 'Podicipediformes', 'Procellariiformes', 'Pelecaniformes', 'Suliformes', 'Ciconiiformes',
     'Phoenicopteriformes', 'Anseriformes', 'Accipitriformes', 'Falconiformes', 'Galliformes',
-    'Gruiformes', 'Charadriiformes', 'Columbiformes', 'Cuculiformes', 'Strigiformes',
+    'Gruiformes', 'Otidiformes', 'Charadriiformes', 'Columbiformes', 'Psittaciformes',
+    'Cuculiformes', 'Strigiformes',
     'Caprimulgiformes', 'Apodiformes', 'Coraciiformes', 'Upupiformes', 'Upupiiformes',
     'Bucerotiformes', 'Piciformes', 'Passeriformes',
     # Reptilia, Amphibia
