@@ -308,11 +308,16 @@ def convert_numpy_types(obj):
     else:
         return obj
 
-def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.0/3.0, target_species_id=None):
+def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.0/3.0, target_species_id=None,
+                            only_new_votes=False):
     """
     Recalculate evaluation metrics.
     When target_species_id is provided, recalculates for that species only;
     otherwise recalculates for all species.
+
+    only_new_votes (the weekly job): only the (species, model) pairs voted on
+    since their last calculation, or never calculated. A pair that yields no
+    metrics then keeps its current row. Nothing to do is a success.
     """
     conn = None
     try:
@@ -343,8 +348,25 @@ def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.
             GROUP BY seg.species_id, seg.model_id, s.scientific_name
             HAVING COUNT(DISTINCT seg.id) >= 5
         """
+        if only_new_votes:
+            # Changing a vote also moves verified_at. calculated_at is the start
+            # of the calculating transaction, so a vote cast meanwhile counts as new.
+            base_query += """
+            AND MAX(sv.verified_at) > COALESCE(
+                (SELECT MAX(e.calculated_at) FROM evaluation e
+                  WHERE e.species_id = seg.species_id AND e.model_id = seg.model_id),
+                '-infinity'::timestamp)
+        """
 
         species_list = conn.execute(text(base_query), params).fetchall()
+
+        if not species_list and only_new_votes:
+            return {
+                'success': True, 'calculated_count': 0, 'failed_count': 0,
+                'calculated_species': [], 'failed_species': [],
+                'failed_species_detail': [], 'total_species_checked': 0,
+                'logistic_regression_stats': {}, 'mode': 'new_votes',
+            }
 
         if not species_list:
             # Diagnose WHY there are no eligible species.
@@ -369,11 +391,12 @@ def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.
         # the (species, model) pairs about to be recomputed — so untouched pairs
         # keep their current row. IMPORTANT: reset per pair, not per species,
         # else recomputing one model would blank another model's current metrics.
-        for species_id, model_id, _name in species_list:
-            conn.execute(text(
-                "UPDATE evaluation SET is_current = FALSE "
-                "WHERE species_id = :sid AND model_id = :mid"),
-                {'sid': species_id, 'mid': model_id})
+        # The weekly job resets a pair only once its new metrics exist.
+        reset_sql = text("UPDATE evaluation SET is_current = FALSE "
+                         "WHERE species_id = :sid AND model_id = :mid")
+        if not only_new_votes:
+            for species_id, model_id, _name in species_list:
+                conn.execute(reset_sql, {'sid': species_id, 'mid': model_id})
 
         calculated_species = []
         failed_species = []          # legacy: list of names
@@ -386,6 +409,8 @@ def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.
 
             if metrics:
                 metrics = convert_numpy_types(metrics)
+                if only_new_votes:
+                    conn.execute(reset_sql, {'sid': species_id, 'mid': model_id})
                 conn.execute(text("""
                     INSERT INTO evaluation (
                         species_id, model_id, precision_score,
@@ -458,7 +483,7 @@ def recalculate_all_metrics(user_id, min_verifications=1, consensus_threshold=2.
             'failed_species_detail': failed_species_detail,
             'total_species_checked': len(species_list),
             'logistic_regression_stats': logistic_stats,
-            'mode': 'single' if target_species_id else 'all'
+            'mode': 'new_votes' if only_new_votes else 'single' if target_species_id else 'all'
         }
         
         current_app.logger.info(f"Metrics recalculation completed by user {user_id}: {result}")
@@ -556,13 +581,20 @@ def get_evaluation_summary(model_id=None):
         if conn:
             conn.close()
 
-def cleanup_completed_verifications():
+def cleanup_completed_verifications(min_age_days=None, dry_run=False):
     """
-    Delete audio files for completed verification segments (admin use).
-    Also removes the corresponding spectrogram (.png) files.
+    Delete the audio and spectrogram files of completed verification segments
+    and mark the segments 'archived'. Detections and votes stay.
+
+    min_age_days: only segments whose LAST vote is older than this many days
+        (the nightly ``flask pam-cleanup-segments``); a segment without votes is
+        left alone. None = every completed segment at once (the admin button).
+    dry_run: count what would be deleted, change nothing.
 
     Segments flagged for re-review are skipped: they keep their files until an
-    admin removes the flag (same rule as the camera-trap nightly cleanup).
+    admin removes the flag (same rule as the camera-trap nightly cleanup). A
+    segment whose audio file is missing stays 'completed' (missing_files): an
+    unmounted volume must not archive everything.
 
     Returns:
         dict: Deletion statistics.
@@ -570,60 +602,82 @@ def cleanup_completed_verifications():
     conn = None
     try:
         conn = get_pam_db_connection()
-        
-        completed_segments = conn.execute(text("""
-            SELECT id, file_path, filename 
+
+        age_sql, params = '', {}
+        if min_age_days is not None:
+            # verified_at is written by the database clock, so compare with it too.
+            age_sql = """
+              AND (SELECT MAX(sv.verified_at) FROM segment_verifications sv
+                    WHERE sv.segment_id = segments.id)
+                  < LOCALTIMESTAMP - make_interval(days => :days)"""
+            params = {'days': int(min_age_days)}
+        completed_segments = conn.execute(text(f"""
+            SELECT id, file_path, filename
             FROM segments
             WHERE status = 'completed'
-              AND NOT flagged
-        """)).fetchall()
-        
+              AND NOT flagged{age_sql}
+            ORDER BY id
+        """), params).fetchall()
+        conn.rollback()   # do not hold a read transaction during the file work
+
         deleted_files = 0
         deleted_spectrograms = 0
         deleted_size = 0
+        missing_files = 0
         errors = []
-        
+
         for segment_id, file_path, filename in completed_segments:
             try:
-                # Delete the audio file.
-                if os.path.exists(file_path):
-                    file_size = os.path.getsize(file_path)
-                    os.remove(file_path)
+                if not os.path.exists(file_path):
+                    missing_files += 1
+                    continue
+                file_size = os.path.getsize(file_path)
+                spectrogram_path = f"{os.path.splitext(file_path)[0]}.png"
+                has_spectrogram = os.path.exists(spectrogram_path)
+                if dry_run:
                     deleted_files += 1
+                    deleted_spectrograms += has_spectrogram
                     deleted_size += file_size
-                    
-                    # Try to delete the corresponding spectrogram.
+                    continue
+
+                # Claim the row first: a flag set or a vote changed since the
+                # SELECT wins, and one set right now waits for our commit.
+                claimed = conn.execute(text("""
+                    UPDATE segments SET status = 'archived'
+                    WHERE id = :segment_id AND status = 'completed' AND NOT flagged
+                """), {'segment_id': segment_id}).rowcount
+                if not claimed:
+                    conn.rollback()
+                    continue
+                os.remove(file_path)      # on failure the claim is rolled back
+                conn.commit()
+                deleted_files += 1
+                deleted_size += file_size
+
+                if has_spectrogram:
                     try:
-                        base_path, _ = os.path.splitext(file_path)
-                        spectrogram_path = f"{base_path}.png"
-                        if os.path.exists(spectrogram_path):
-                            os.remove(spectrogram_path)
-                            deleted_spectrograms += 1
-                    except Exception as spec_e:
+                        os.remove(spectrogram_path)
+                        deleted_spectrograms += 1
+                    except OSError as spec_e:
                         error_msg = f"Помилка видалення спектрограми для {filename}: {str(spec_e)}"
                         errors.append(error_msg)
                         current_app.logger.error(error_msg)
 
-                    # Update the segment status.
-                    conn.execute(text(
-                        "UPDATE segments SET status = 'archived' WHERE id = :segment_id"
-                    ), {'segment_id': segment_id})
-                    
             except Exception as e:
+                conn.rollback()
                 errors.append(f"Помилка видалення аудіофайлу {filename}: {str(e)}")
                 current_app.logger.error(f"Error deleting file {file_path}: {e}")
-        
-        conn.commit()
-        
+
         # Build the result dict.
         return {
             'success': True,
             'deleted_files': deleted_files,
             'deleted_spectrograms': deleted_spectrograms,
             'deleted_size_mb': round(deleted_size / (1024 * 1024), 2),
+            'missing_files': missing_files,
             'errors': errors
         }
-        
+
     except Exception as e:
         if conn:
             conn.rollback()

@@ -97,6 +97,13 @@ changes rebuild those species. Shared changes to recordings or location
 assignments rebuild all affected species. The admin button and the CLI flag
 `--force` request a full recalculation and save a new baseline on success.
 
+The CLI job (not the admin button) first refreshes the BirdNET accuracy metrics
+(`evaluation`) of every (species, model) pair voted on since its last calculation
+(`recalculate_all_metrics(only_new_votes=True)`, one verification per segment is
+enough, as on the admin page). The analytics then uses the new p0.95 thresholds.
+Rows written by the job have `calculated_by_user_id` NULL. If the metrics fail, the
+analytics still runs with the old thresholds and the job exits with code 1.
+
 ---
 
 ## Flask routes
@@ -136,7 +143,7 @@ All page routes are prefixed with `/<lang_code>` (e.g. `/en` or `/uk`). API rout
 | GET | `/<lang>/pam/evaluation/results` | viewer | BirdNET accuracy results page (precision, logistic curves) |
 | GET | `/<lang>/api/evaluation/detailed-results` | viewer | Paginated detailed results with sorting |
 | POST | `/<lang>/admin/evaluation/recalculate` | admin | Triggers full or single-species metrics recalculation |
-| POST | `/<lang>/admin/verification/cleanup` | admin | Deletes audio/spectrogram files for `archived` segments |
+| POST | `/<lang>/admin/verification/cleanup` | admin | Deletes audio/spectrogram files of all `completed` unflagged segments at once and marks them `archived` |
 
 ### Data APIs (charts & tables)
 
@@ -1086,6 +1093,10 @@ Managers can also upload through the API.
    else every cron run would take its own minimum of one segment per species. Only then `cut_at` is set. A file goes after
    `synced_at`, or at once when marked `no_copy` (the owner has it already: header `X-No-Copy: 1` at upload, or
    `sync/no-copy` later, admin only), or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
+   **Verified segments** are deleted by a separate nightly command of the host, `flask pam-cleanup-segments`
+   (`cleanup_completed_verifications(min_age_days=...)`): completed segments whose last vote is older than
+   `PAM_SEGMENT_CLEANUP_DAYS` (1) become `archived`, audio and PNG go, votes and detections stay. Flagged segments
+   and segments whose file is missing are left alone. `--dry-run` only counts.
 4. **Sync to the owner's computer** (`audio_sync_routes.py`, admin only): summary per location
    (ready, processing, copied, lost, expiry), list (soonest deleted first; `exclude` locations, `after` for paging), download (HTTP Range), ack with size and SHA-256,
    `space` (room on the audio disk).

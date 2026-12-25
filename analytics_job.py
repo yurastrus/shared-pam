@@ -137,6 +137,23 @@ def _run(started=None, *, force=True):
                 raise
 
 
+def refresh_metrics():
+    """Recalculate BirdNET accuracy metrics of species with new votes.
+
+    Runs before the weekly analytics, which reads the p0.95 thresholds from them.
+    Returns False on failure; the analytics then goes on with the old thresholds.
+    """
+    from .pam_evaluation_utils import recalculate_all_metrics
+
+    result = recalculate_all_metrics(None, only_new_votes=True)
+    if not result["success"]:
+        logger.error("PAM accuracy metrics failed: %s", result.get("error"))
+        return False
+    logger.info("PAM accuracy metrics: %s recalculated, %s skipped",
+                result["calculated_count"], result["failed_count"])
+    return True
+
+
 def _run_in_thread(app, started):
     with app.app_context():
         try:
@@ -163,9 +180,12 @@ if __name__ == "__main__":
 
     from app import create_app
 
-    parser = ArgumentParser(description="Refresh PAM analytics when inputs change.")
+    parser = ArgumentParser(description="Refresh PAM accuracy metrics and analytics when inputs change.")
     parser.add_argument("--force", action="store_true", help="Recalculate all species.")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     with create_app().app_context():
+        metrics_ok = refresh_metrics()
         _run(force=args.force)
+    if not metrics_ok:
+        raise SystemExit(1)
