@@ -2048,7 +2048,7 @@ body.dark-theme .verification-container .verification-buttons #verify-flag:hover
     min-height: 38px;
     padding: 2px 24px 5px 6px;
     background-color: var(--input-bg, #fff);
-    border: 1px solid var(--input-border, #ced4da);
+    border: 1px solid #ccc;   /* as the host's style.css forces on the single selects, both themes */
     border-radius: 4px;
 }
 .verification-container .select2-container--default .select2-selection--multiple .select2-selection__choice {
@@ -2071,6 +2071,7 @@ body.dark-theme .verification-container .verification-buttons #verify-flag:hover
     color: var(--text-primary, #212529);
     resize: none;
 }
+.verification-container .select2-selection--multiple .select2-search__field::placeholder { color: #999; opacity: 1; }
 
 /* pam_verification_upload: dropzone — компактний drop-target всередині step-card */
 .upload-area {
