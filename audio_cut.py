@@ -4,7 +4,7 @@
 A stream: after every BirdNET run the files it classified (``audio_uploads.status = 'done'``)
 are cut and closed, whatever else is still queued or arriving. ``segment_rates`` decides by a
 random number which detections become segments. Each is cut from the FLAC at the file's own
-sample rate (no resampling), SEGMENT_SECONDS long, written next to the manually uploaded
+sample rate (no resampling) with 3 s of context on each side, written next to the manually uploaded
 segments and registered like them (status 'pending', selection_method 'random',
 selection_probability = its threshold), so it flows through the ordinary verification queue.
 Only then is ``cut_at`` set, which is what allows the retention rules (audio_retention) to
@@ -26,8 +26,8 @@ from .segment_selection import RANDOM
 
 KYIV = ZoneInfo('Europe/Kyiv')
 BIRDNET_MODEL_ID = 1          # models.model_id of 'BirdNET', whatever its release
-SEGMENT_SECONDS = 9.0
-SEGMENT_SHIFT_S = 0.0         # the manual cutter's default: the clip starts at the detection
+DETECTION_SECONDS = 3.0
+CONTEXT_SECONDS = 3.0         # kept before and after the detection, as far as the recording reaches
 CHUNK_FILES = 200             # thresholds are recomputed at least this often (a backlog after a pause)
 
 _CANDIDATES = text("""
@@ -51,6 +51,13 @@ def segment_root(app):
     if not path:
         path = os.path.join(ai.audio_root(app), 'segments')
     return path
+
+
+def clip_window(start_s):
+    """(clip start in the recording, clip length, second of the clip where the detection begins)."""
+    start_s = start_s or 0.0
+    begin = max(0.0, start_s - CONTEXT_SECONDS)
+    return begin, start_s + DETECTION_SECONDS + CONTEXT_SECONDS - begin, start_s - begin
 
 
 def cut_flac(src, start_s, duration_s, dest):
@@ -103,14 +110,16 @@ def _cut_one(conn, src, root, row, probability):
     if os.path.exists(dest):                              # another segment's file: never touch it
         return 'segment file name is taken'
     try:
-        cut_flac(src, (row['start_s'] or 0) + SEGMENT_SHIFT_S, SEGMENT_SECONDS, dest)
+        begin, seconds, window_start = clip_window(row['start_s'])
+        cut_flac(src, begin, seconds, dest)
         with conn.begin_nested():
             segment_id = register_sampled_segment(
                 conn, species_id=row['species_id'], detection_id=row['detection_id'],
                 recording_id=row['recording_id'], segment_filename=row['segment_filename'],
                 confidence=row['confidence'], location_name=row['location_name'],
                 recorded_date=row['recorded_date'], recorded_time=row['recorded_time'],
-                file_path=dest, model_id=BIRDNET_MODEL_ID, selection_method=RANDOM)
+                file_path=dest, model_id=BIRDNET_MODEL_ID, selection_method=RANDOM,
+                window_start_s=window_start)
             if segment_id is not None:
                 conn.execute(text('UPDATE segments SET selection_probability = :p WHERE id = :i'),
                              {'p': probability, 'i': segment_id})

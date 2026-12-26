@@ -180,7 +180,8 @@ parameter: the fixed scope of a link from a map, matched through the detection, 
 
 ### The 3 s window of a longer clip (2026-12-26)
 
-The verifier answers for the 3 s the classifier judged, but clips cut on the server are 9 s. By default the page
+The verifier answers for the 3 s the classifier judged, but clips cut on the server are 9 s:
+3 s before the detection, the detection, 3 s after (`audio_cut.clip_window`; until 2026-12-26 the clip began with it). By default the page
 plays only that window (yellow lines); the ↔ tick plays the whole clip and is cleared with every segment. Clips no
 longer than the window have no tick. The position is `segments.window_start_s` (migration 0024, second of the clip,
 NULL = 0: the clip starts with the detection). The manual cutter sends it, because its shift moves the window.
@@ -1119,7 +1120,7 @@ Managers can also upload through the API.
    the same time as DeepFaune (`/tmp/biomon-ai-batch.lock`). Writes `recordings` (even with 0 detections)
    and `detections` ≥ `species.audio_min_confidence`; 1 % of lower ones go to `audio_below_threshold_detections`.
 3. **Cutting and retention** (`audio_cut.py`, `audio_retention.py`, same command): a stream. After every BirdNET
-   portion (24 files) the classified files are drawn from, cut (9 s FLAC segments, pending) and closed, however long
+   portion (24 files) the classified files are drawn from, cut (9 s FLAC segments, 3 s + detection + 3 s, pending) and closed, however long
    the queue still is. Which detections: next section. Only then `cut_at` is set. A file goes after
    `synced_at`, or at once when marked `no_copy` (the owner has it already: header `X-No-Copy: 1` at upload, or
    `sync/no-copy` later, admin only), or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
