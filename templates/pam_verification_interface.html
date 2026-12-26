@@ -64,7 +64,16 @@
                                 <select id="institution-filter" class="form-control" style="width: 100%;">
                                     <option value="">{{ _('-- Усі установи --') }}</option>
                                     {% for inst in institutions %}
-                                        <option value="{{ inst.id }}">{{ inst.name }}</option>
+                                        <option value="{{ inst.id }}">{{ inst.text }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="species-select-group">
+                                <label for="location-filter">{{ _('Локація:') }}</label>
+                                <select id="location-filter" class="form-control" style="width: 100%;" multiple
+                                        data-placeholder="{{ _('-- Всі локації --') }}">
+                                    {% for loc in locations %}
+                                        <option value="{{ loc.id }}">{{ loc.text }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
@@ -369,7 +378,8 @@ $(document).ready(function() {
         ['order_name', 'orders', $('#order-filter')],
         ['family_name', 'families', $('#family-filter')],
         ['species_id', 'species', $('#species-filter')],
-        ['institution_ids', 'institutions', $('#institution-filter')]
+        ['institution_ids', 'institutions', $('#institution-filter')],
+        ['filter_location_ids', 'locations', $('#location-filter')]
     ];
     const verificationSort = $('#verification-sort');
     const resetSkips = $('#verify-reset-skips');
@@ -437,7 +447,7 @@ $(document).ready(function() {
             if (DEEP.has(key)) params.push(key + '=' + encodeURIComponent(DEEP.get(key)));
         }
         for (const [key, , select] of filters) {
-            const value = select.val();
+            const value = select.val()?.toString();   // several locations → "1,2"
             if (value) params.push(key + '=' + encodeURIComponent(value));
         }
         return params.length ? ('?' + params.join('&')) : '';
@@ -446,6 +456,15 @@ $(document).ready(function() {
     let cascadeRequest;
     function repopulateSelect($sel, items, placeholder) {
         const current = $sel.val();
+        if ($sel.prop('multiple')) {
+            // Unchanged list: leave it alone, the dropdown may be open for the next pick.
+            const ids = Array.from($sel[0].options, option => option.value);
+            if (ids.join() === items.map(it => String(it.id)).join()) return;
+            $sel.empty();
+            items.forEach(it => $sel.append(new Option(it.text, it.id)));
+            $sel.val(current).trigger('change.select2');   // ids no longer offered drop out
+            return;
+        }
         $sel.empty();
         $sel.append(new Option(placeholder, '', false, false));
         items.forEach(it => $sel.append(new Option(it.text, it.id)));
@@ -468,7 +487,7 @@ $(document).ready(function() {
                     const keepChoice = key === source || (ATLAS_SCOPE && key === 'species_id');
                     if (keepChoice && select.val() &&
                         !items.some(item => String(item.id) === select.val())) continue;
-                    repopulateSelect(select, items, select[0].options[0].text);
+                    repopulateSelect(select, items, select[0].options[0]?.text);
                 }
                 if (filterParams() !== query) refreshCascade();
             }
@@ -477,17 +496,27 @@ $(document).ready(function() {
     for (const [key, , select] of filters) {
         const value = DEEP.get(key);
         const selected = key === 'institution_ids' ? value?.split(',')[0] : value;
-        if (selected && Array.from(select[0].options).some(option => option.value === selected)) {
+        if (select.prop('multiple')) {
+            select.val((value || '').split(','));
+        } else if (selected && Array.from(select[0].options).some(option => option.value === selected)) {
             select.val(selected);
         }
         if (ATLAS_SCOPE && key === 'species_id') select.prop('disabled', true);
         select.select2({
             language: "{{ g.lang_code }}",
-            placeholder: select[0].options[0].text,
+            placeholder: select.data('placeholder') || select[0].options[0].text,
             allowClear: true,
+            closeOnSelect: !select.prop('multiple'),
             width: '100%'
         });
-        select.on('change', () => refreshCascade(key));
+        select.on('change', () => {
+            // Another institution: drop the old locations first, otherwise the
+            // impossible pair would empty the species lists and lose their choice.
+            if (key === 'institution_ids' && select.val()) {
+                $('#location-filter').val([]).trigger('change.select2');
+            }
+            refreshCascade(key);
+        });
     }
 
     // The location/window narrowing has no control of its own, so the only way

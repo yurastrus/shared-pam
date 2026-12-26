@@ -1087,20 +1087,7 @@ def verification_interface(lang_code):
         # offer own institutions only, so volunteers got an empty list).
         access_cond, inst_params = _segment_access_sql('seg')
         inst_cond = ["seg.status = 'pending'", access_cond]
-        inst_rows = conn.execute(text(f"""
-            SELECT DISTINCT i.id, i.name_uk, i.name_en
-            FROM segments seg
-            JOIN recordings r ON seg.recording_id = r.recording_id
-            JOIN location_institutions li ON r.location_id = li.location_id
-            JOIN institutions i ON li.institution_id = i.id
-            WHERE {' AND '.join(inst_cond)}
-            ORDER BY i.name_uk
-        """), inst_params).mappings().fetchall()
-        institutions = [
-            {'id': row['id'],
-             'name': (row['name_uk'] if lang_code == 'uk' else (row['name_en'] or row['name_uk']))}
-            for row in inst_rows
-        ]
+        institutions, locations = _verification_places(conn, lang_code, inst_cond, inst_params)
 
         # The verifier's saved spectrogram view (pam_db), so the first image
         # already uses it; None = nothing saved, the browser's copy or defaults apply.
@@ -1115,6 +1102,7 @@ def verification_interface(lang_code):
         return render_template('pam_verification_interface.html',
                              available_species=species_list,
                              institutions=institutions,
+                             locations=locations,
                              max_queue_skips=pam_priorities.MAX_QUEUE_SKIPS,
                              spectro_settings=spectro_settings,
                              comments_enabled=comments_enabled,
@@ -2022,6 +2010,51 @@ def _verification_taxonomy_filters(alias='', exclude=None):
     return conditions, params
 
 
+def _verification_location_filter():
+    """Predicate for the page's location filter (``filter_location_ids``, any of them).
+
+    Goes through the segment's recording, like the institution filter. The map
+    links' ``location_ids`` is another thing: it goes through the detection and
+    stays fixed for the visit.
+    """
+    location_ids = _parse_id_list(request.args.get('filter_location_ids', ''))
+    if not location_ids:
+        return [], {}
+    return ["EXISTS (SELECT 1 FROM recordings r_loc "
+            "WHERE r_loc.recording_id = seg.recording_id "
+            "AND r_loc.location_id = ANY(:filter_location_ids))"], {'filter_location_ids': location_ids}
+
+
+def _verification_places(conn, lang_code, conditions, params, institution_ids=()):
+    """``(institutions, locations)`` with segments matching ``conditions`` (alias ``seg``).
+
+    One query for both lists: with the access baseline of a non-admin each such
+    query takes about a second. ``institution_ids`` narrows the locations only.
+    """
+    rows = conn.execute(text(f"""
+        SELECT DISTINCT i.id, i.name_uk, i.name_en,
+               l.location_id, l.location_name, l.location_name_en
+        FROM segments seg
+        JOIN recordings r ON seg.recording_id = r.recording_id
+        JOIN locations l ON l.location_id = r.location_id
+        LEFT JOIN location_institutions li ON li.location_id = l.location_id
+        LEFT JOIN institutions i ON i.id = li.institution_id
+        WHERE {' AND '.join(conditions)}
+        ORDER BY i.name_uk
+    """), params).mappings().fetchall()
+    institutions, locations = {}, {}
+    for row in rows:
+        if row['id'] is not None:
+            institutions[row['id']] = (row['name_uk'] if lang_code == 'uk'
+                                       else (row['name_en'] or row['name_uk']))
+        if not institution_ids or row['id'] in institution_ids:
+            locations[row['location_id']] = ((row['location_name_en'] if lang_code == 'en' else None)
+                                             or row['location_name'] or str(row['location_id']))
+    return ([{'id': key, 'text': name} for key, name in institutions.items()],
+            [{'id': key, 'text': name}
+             for key, name in sorted(locations.items(), key=lambda item: item[1].casefold())])
+
+
 @pam_bp.route('/<lang_code>/api/verification/next-segment', methods=['GET', 'POST'])
 @login_required
 @role_required('pam_verifier')
@@ -2082,6 +2115,10 @@ def api_next_verification_segment(lang_code):
                 )
             """)
             params["institution_ids"] = institution_ids
+
+        loc_conditions, loc_params = _verification_location_filter()
+        conditions.extend(loc_conditions)
+        params.update(loc_params)
 
         # ACCESS baseline: non-admins only ever get segments from their own
         # institutions, even with no UI filter selected.
@@ -2449,6 +2486,11 @@ def api_verification_stats(lang_code):
             user_stats_conditions.append(institution_scope)
             remaining_conditions.append(institution_scope)
 
+        loc_conditions, loc_params = _verification_location_filter()
+        user_stats_conditions.extend(loc_conditions)
+        remaining_conditions.extend(loc_conditions)
+        params.update(loc_params)
+
         # ACCESS baseline for the "remaining" count (non-admins: own institutions).
         acc_sql, acc_params = _segment_access_sql('seg')
         remaining_conditions.append(acc_sql)
@@ -2559,6 +2601,9 @@ def api_verification_filter_options(lang_code):
                          "JOIN location_institutions li ON r.location_id = li.location_id")
             option_conditions.append("li.institution_id = ANY(:inst_ids)")
             option_params['inst_ids'] = institution_ids
+        loc_conditions, loc_params = _verification_location_filter()
+        option_conditions.extend(loc_conditions)
+        option_params.update(loc_params)
 
         options = {}
         for key, column, options_key in VERIFICATION_TAXONOMY:
@@ -2596,8 +2641,10 @@ def api_verification_filter_options(lang_code):
                 display = f"{row['common_name_en']} ({row['scientific_name']})"
             species.append({'id': row['species_id'], 'text': display})
 
-        # --- institutions that have pending segments for the selected taxa/species ---
-        # (ignores institution_ids itself)
+        # --- institutions and locations with pending segments for the selected taxa/species ---
+        # Institutions ignore institution_ids itself and the locations: these are
+        # picked inside an institution, so they must not hide the other institutions.
+        # Locations are narrowed by the institution and ignore their own selection.
         inst_params = sample_params.copy()
         inst_cond = pending_conditions.copy()
         if species_id:
@@ -2611,22 +2658,11 @@ def api_verification_filter_options(lang_code):
         # Same access rule as the queue: public locations plus own institutions.
         inst_cond.append(acc_sql)
         inst_params.update(acc_params)
-        inst_rows = conn.execute(text(f"""
-            SELECT DISTINCT i.id, i.name_uk, i.name_en
-            FROM segments seg
-            JOIN recordings r ON seg.recording_id = r.recording_id
-            JOIN location_institutions li ON r.location_id = li.location_id
-            JOIN institutions i ON li.institution_id = i.id
-            WHERE {' AND '.join(inst_cond)}
-            ORDER BY i.name_uk
-        """), inst_params).mappings().fetchall()
-        institutions = [
-            {'id': row['id'],
-             'text': (row['name_uk'] if lang_code == 'uk' else (row['name_en'] or row['name_uk']))}
-            for row in inst_rows
-        ]
+        institutions, locations = _verification_places(
+            conn, lang_code, inst_cond, inst_params, institution_ids)
 
-        return jsonify({**options, 'species': species, 'institutions': institutions})
+        return jsonify({**options, 'species': species, 'institutions': institutions,
+                        'locations': locations})
     except Exception as e:
         current_app.logger.error(f"api_verification_filter_options error: {e}", exc_info=True)
         return jsonify({'error': 'Failed to load filter options'}), 500

@@ -165,11 +165,18 @@ All page routes are prefixed with `/<lang_code>` (e.g. `/en` or `/uk`). API rout
 |---|---|---|---|
 | GET | `/<lang>/api/verification/segments` | authenticated | Paginated segment list with per-segment stats |
 | GET | `/<lang>/api/verification/next-segment` | pam_verifier | Returns the next unverified segment for the current user |
+| GET | `/<lang>/api/verification/filter-options` | pam_verifier | Options of every filter on the verification page under the other selections |
 | POST | `/<lang>/api/verification/submit` | pam_verifier | Saves a verification result |
 | GET | `/<lang>/api/verification/stats` | authenticated | User's verification totals and per-species breakdown |
 | GET | `/<lang>/api/verification/consensus-status` | authenticated | Consensus statistics and top-verifier leaderboard |
 
 ---
+
+The verification page's filters travel as `class_name`, `order_name`, `family_name`, `species_id`,
+`institution_ids` and `filter_location_ids` (since 2026-12-26, comma-separated, any of the locations).
+The location list follows the institution and the taxa; picked locations narrow the taxa and species but
+never the institution list, and choosing another institution clears them. `location_ids` is a different
+parameter: the fixed scope of a link from a map, matched through the detection, with no control on the page.
 
 ## Translations / i18n
 

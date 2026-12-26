@@ -2040,6 +2040,36 @@ body.dark-theme .verification-container .verification-buttons #verify-flag:hover
    13. Verification UI
    ────────────────────────────────────────────────────────── */
 
+/* Location filter: several picked locations as chips, in both themes. The search
+   field sits inside this box, so it must not look like a field of its own. */
+.verification-container .select2-container--default .select2-selection--multiple {
+    min-height: 38px;
+    padding: 2px 24px 5px 6px;
+    background-color: var(--input-bg, #fff);
+    border: 1px solid var(--input-border, #ced4da);
+    border-radius: 4px;
+}
+.verification-container .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    max-width: 100%;
+    background-color: var(--bg-secondary, #e9ecef);
+    border-color: var(--input-border, #ced4da);
+    color: var(--text-primary, #212529);
+}
+.verification-container .select2-container--default .select2-selection--multiple .select2-selection__choice__display { white-space: normal; }
+.verification-container .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    border-color: var(--input-border, #ced4da);
+    color: var(--text-secondary, #6c757d);
+}
+.verification-container .select2-container--default .select2-selection--multiple .select2-selection__clear { color: var(--text-secondary, #6c757d); }
+.verification-container .select2-selection--multiple .select2-search__field {
+    height: 24px;
+    padding: 0;
+    border: 0 !important;   /* the general rule above is !important too */
+    background: transparent;
+    color: var(--text-primary, #212529);
+    resize: none;
+}
+
 /* pam_verification_upload: dropzone — компактний drop-target всередині step-card */
 .upload-area {
     border: 2px dashed var(--color-primary);
