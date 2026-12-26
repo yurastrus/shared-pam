@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 19:55+0200\n"
+"POT-Creation-Date: 2026-12-26 07:32+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -136,6 +136,142 @@ msgstr ""
 msgid "не знаю"
 msgstr ""
 
+#: app/pam/segment_rates_routes.py:27
+msgid "Коефіцієнт для видів Червоної книги"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:28
+msgid ""
+"У скільки разів більше фрагментів отримує вид із Червоної книги, ніж "
+"звичайний."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:29
+msgid "Скільки фрагментів виду досить"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:30
+msgid ""
+"Коли в околиці вже стільки фрагментів виду (перевірених або нарізаних), "
+"його частка стає найменшою."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:31
+msgid "Найменша частка відомого виду"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:32
+msgid ""
+"Скільки від повної частки отримує вид, якого вже досить. 0,2 означає "
+"п’яту частину."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:33
+msgid "Радіус околиці, км"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:34
+msgid ""
+"За точками в цьому радіусі рахується, як часто вид тут трапляється і "
+"скільки його вже перевірено."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:35
+msgid "Вага загальної бази, годин"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:36
+msgid ""
+"Скільки годин запису «важить» середнє по всій базі. Мало записів поруч "
+"означає, що діє переважно воно."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:37
+msgid "Нових фрагментів на один голос"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:38
+msgid ""
+"Бюджет = голоси за період × це число. Фрагмент закривають щонайменше "
+"двоє, тому 0,5."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:39
+msgid "Найменший бюджет за період"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:40
+msgid "Стільки фрагментів ріжеться, навіть коли ніхто не верифікує."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:41
+msgid "Найбільший бюджет за період"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:41
+msgid "Верхня межа бюджету."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:42
+msgid "Період, діб"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:43
+msgid ""
+"За скільки останніх діб рахуються голоси, завантажене аудіо й нарізані "
+"фрагменти."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:44
+msgid "Найменший обсяг аудіо за період, годин"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:45
+msgid ""
+"Якщо завантажено менше, пороги рахуються, ніби стільки: кілька годин "
+"запису не заберуть увесь бюджет."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:46
+msgid "Стеля на вид і локацію, часток"
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:47
+msgid ""
+"Не більше стількох розрахункових часток виду з однієї локації за місяць "
+"запису."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:66 app/pam/weights_routes.py:218
+#, python-format
+msgid "%(name)s має бути числом від %(lo)s до %(hi)s."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:69
+msgid "Найменший бюджет не може бути більшим за найбільший."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:110 app/pam/weights_routes.py:225
+msgid ""
+"Таблиці налаштувань ще немає: запустіть "
+"scripts.init_pam_weighted_consensus --apply."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:130
+#, python-format
+msgid ""
+"Збережено: %(changes)s. Діє для наступних оброблених файлів; уже нарізані"
+" фрагменти не змінюються."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:133 app/pam/weights_routes.py:243
+msgid "Нічого не змінилось."
+msgstr ""
+
+#: app/pam/segment_rates_routes.py:145
+msgid "Оберіть локацію й місяць."
+msgstr ""
+
 #: app/pam/soundscape_routes.py:175
 msgid "Потужність над фоном (PMN)"
 msgstr ""
@@ -215,7 +351,7 @@ msgid "Обробка аудіо: сезон до (ММ-ДД)"
 msgstr ""
 
 #: app/pam/species_admin.py:49
-msgid "Обробка аудіо: частка на верифікацію, %"
+msgid "Обробка аудіо: частка на верифікацію, % (порожньо = автоматично)"
 msgstr ""
 
 #: app/pam/species_admin.py:113
@@ -293,17 +429,6 @@ msgstr ""
 msgid "Поправка на досвід k"
 msgstr ""
 
-#: app/pam/weights_routes.py:218
-#, python-format
-msgid "%(name)s має бути числом від %(lo)s до %(hi)s."
-msgstr ""
-
-#: app/pam/weights_routes.py:225
-msgid ""
-"Таблиці налаштувань ще немає: запустіть "
-"scripts.init_pam_weighted_consensus --apply."
-msgstr ""
-
 #: app/pam/weights_routes.py:239
 #, python-format
 msgid ""
@@ -311,14 +436,11 @@ msgid ""
 "сегментів, що вже чекають, натисніть «Перевірити сегменти, що чекають»."
 msgstr ""
 
-#: app/pam/weights_routes.py:243
-msgid "Нічого не змінилось."
-msgstr ""
-
 #: app/pam/weights_routes.py:246
 msgid "Не вдалося зберегти налаштування."
 msgstr ""
 
+#: app/pam/templates/pam_segment_selection.html:103
 #: app/pam/templates/pam_verifier_weights.html:269
 #: app/pam/weights_routes.py:262
 msgid "Значення поза допустимими межами."
@@ -539,6 +661,7 @@ msgstr ""
 #: app/pam/templates/manage_pam_locations.html:1233
 #: app/pam/templates/pam_audio_ingest.html:47
 #: app/pam/templates/pam_import.html:101 app/pam/templates/pam_import.html:541
+#: app/pam/templates/pam_segment_selection.html:84
 #: app/pam/templates/pam_species_admin_edit.html:83
 #: app/pam/templates/pam_verifier_weights.html:131
 msgid "Зберегти"
@@ -548,6 +671,7 @@ msgstr ""
 #: app/pam/templates/manage_pam_locations.html:275
 #: app/pam/templates/pam_audio_upload.html:55
 #: app/pam/templates/pam_import.html:105 app/pam/templates/pam_report.html:87
+#: app/pam/templates/pam_segment_selection.html:85
 #: app/pam/templates/pam_species_admin_edit.html:84
 #: app/pam/templates/pam_verifier_weights.html:132
 msgid "Скасувати"
@@ -710,6 +834,7 @@ msgstr ""
 #: app/pam/templates/pam_audio_upload.html:25
 #: app/pam/templates/pam_audio_upload.html:34
 #: app/pam/templates/pam_import.html:40
+#: app/pam/templates/pam_segment_selection.html:77
 #: app/pam/templates/pam_verification_segments.html:271
 msgid "Локація"
 msgstr ""
@@ -828,6 +953,7 @@ msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:447
 #: app/pam/templates/pam_location_coverage.html:30
+#: app/pam/templates/pam_segment_selection.html:40
 #: app/pam/templates/pam_soundscape.html:145
 msgid "год"
 msgstr ""
@@ -963,7 +1089,7 @@ msgid "Редагування:"
 msgstr ""
 
 #: app/pam/templates/manage_pam_locations.html:844
-#: app/pam/templates/pam_admin.html:164
+#: app/pam/templates/pam_admin.html:169
 msgid "Створити"
 msgstr ""
 
@@ -1063,6 +1189,7 @@ msgstr ""
 #: app/pam/templates/pam_audio_ingest.html:12
 #: app/pam/templates/pam_flagged_list.html:13
 #: app/pam/templates/pam_segment_comments.html:14
+#: app/pam/templates/pam_segment_selection.html:14
 #: app/pam/templates/pam_verifier_weights.html:28
 msgid "Адміністрування PAM"
 msgstr ""
@@ -1108,54 +1235,67 @@ msgid "Скільки важить голос кожної людини і ко�
 msgstr ""
 
 #: app/pam/templates/pam_admin.html:40
+#: app/pam/templates/pam_segment_selection.html:3
+#: app/pam/templates/pam_segment_selection.html:10
+msgid "Відбір фрагментів"
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:41
+msgid ""
+"Скільки і яких детекцій з нового аудіо йде на верифікацію: усі "
+"коефіцієнти."
+msgstr ""
+
+#: app/pam/templates/pam_admin.html:45
 #: app/pam/templates/pam_audio_ingest.html:3
 #: app/pam/templates/pam_audio_ingest.html:9
 msgid "Аудіо на сервері"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:41
+#: app/pam/templates/pam_admin.html:46
 msgid "Черга обробки завантажених записів, місце на диску, строки зберігання."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:48
+#: app/pam/templates/pam_admin.html:53
 msgid "Перерахунки"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:53
+#: app/pam/templates/pam_admin.html:58
 msgid "Точність BirdNET"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:54 app/pam/templates/pam_admin.html:100
+#: app/pam/templates/pam_admin.html:59 app/pam/templates/pam_admin.html:105
 msgid "автоматично щовівторка"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:55
+#: app/pam/templates/pam_admin.html:60
 msgid ""
 "Порівнює відповіді BirdNET з голосами людей і визначає для кожного виду "
 "поріг, вище якого детекціям можна вірити."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:56
+#: app/pam/templates/pam_admin.html:61
 msgid "Переглянути результати"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:58
+#: app/pam/templates/pam_admin.html:63
 msgid "Останній перерахунок:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:59
+#: app/pam/templates/pam_admin.html:64
 msgid "Метрики ще не розраховувались."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:63
+#: app/pam/templates/pam_admin.html:68
 msgid "Перерахувати точність? Сторінка відповість, коли розрахунок завершиться."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:66
+#: app/pam/templates/pam_admin.html:71
 #: app/pam/templates/pam_evaluation_results.html:121
 #: app/pam/templates/pam_overview.html:451
 #: app/pam/templates/pam_sample_upload.html:81
 #: app/pam/templates/pam_segment_comments.html:29
+#: app/pam/templates/pam_segment_selection.html:109
 #: app/pam/templates/pam_verification_interface.html:54
 #: app/pam/templates/pam_verification_priorities.html:35
 #: app/pam/templates/pam_verification_priorities.html:51
@@ -1166,218 +1306,218 @@ msgstr ""
 msgid "Вид"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:68
+#: app/pam/templates/pam_admin.html:73
 #: app/pam/templates/pam_verifier_weights.html:184
 msgid "Усі види"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:69
+#: app/pam/templates/pam_admin.html:74
 msgid "Достатньо даних"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:69
+#: app/pam/templates/pam_admin.html:74
 msgid "Замало даних (менше 5 перевірених сегментів)"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:76
+#: app/pam/templates/pam_admin.html:81
 msgid "сегментів:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:84
+#: app/pam/templates/pam_admin.html:89
 msgid "Мінімум голосів на сегмент"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:90
+#: app/pam/templates/pam_admin.html:95
 msgid "Перерахувати"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:99
+#: app/pam/templates/pam_admin.html:104
 msgid "Тренди й активність за біотопами"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:101
+#: app/pam/templates/pam_admin.html:106
 msgid ""
 "Оновлює графіки багаторічних трендів і таблиці активності видів. "
 "Використовує пороги точності, тож запускайте після перерахунку точності."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:105
+#: app/pam/templates/pam_admin.html:110
 msgid "Перерахувати аналітику"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:113
+#: app/pam/templates/pam_admin.html:118
 msgid "Біотопи точок"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:117
+#: app/pam/templates/pam_admin.html:122
 msgid "Визначити біотопи за супутниковою картою"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:118
+#: app/pam/templates/pam_admin.html:123
 msgid ""
 "Дивиться на карту покриву ESA WorldCover навколо кожної точки й додає "
 "біотопи, які займають найбільше площі. Уже вказані біотопи лишаються."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:124
+#: app/pam/templates/pam_admin.html:129
 msgid "Радіус навколо точки, м"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:129
+#: app/pam/templates/pam_admin.html:134
 msgid "Скільки біотопів додати, не більше"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:135
+#: app/pam/templates/pam_admin.html:140
 msgid "Лише точки без біотопів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:140
+#: app/pam/templates/pam_admin.html:145
 msgid ""
 "Недоступно: на цьому сервері не налаштовано Google Earth Engine (пакет "
 "earthengine-api або ключ GEE_SERVICE_ACCOUNT_KEY)."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:145 app/pam/templates/pam_admin.html:297
+#: app/pam/templates/pam_admin.html:150 app/pam/templates/pam_admin.html:302
 msgid "Запустити"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:154
+#: app/pam/templates/pam_admin.html:159
 msgid "Файли сегментів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:161
+#: app/pam/templates/pam_admin.html:166
 msgid "Створити відсутні сонограми"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:162
+#: app/pam/templates/pam_admin.html:167
 msgid ""
 "Для сегментів, які ще не мають зображення. Наявні сонограми не "
 "змінюються. Працює у фоні."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:168
+#: app/pam/templates/pam_admin.html:173
 msgid ""
 "Перетворити всі сегменти WAV на FLAC? Оригінали WAV буде видалено, звук "
 "не втрачає якості."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:171
+#: app/pam/templates/pam_admin.html:176
 msgid "Стиснути WAV у FLAC"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:172
+#: app/pam/templates/pam_admin.html:177
 msgid ""
 "Звільняє місце без втрати якості. Після перетворення оригінали WAV "
 "видаляються."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:174
+#: app/pam/templates/pam_admin.html:179
 msgid "Сегментів у WAV:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:175
+#: app/pam/templates/pam_admin.html:180
 msgid "Усі сегменти вже у FLAC, робити нічого не треба."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:178
+#: app/pam/templates/pam_admin.html:183
 msgid "Стиснути"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:183
+#: app/pam/templates/pam_admin.html:188
 msgid ""
 "Це перегенерує ВСІ спектрограми і може зайняти дуже багато часу. Ви "
 "впевнені?"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:187
+#: app/pam/templates/pam_admin.html:192
 msgid "Перемалювати всі сонограми"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:188
+#: app/pam/templates/pam_admin.html:193
 msgid ""
 "Потрібно лише після зміни вигляду сонограм. Триває довго й навантажує "
 "сервер."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:189
+#: app/pam/templates/pam_admin.html:194
 msgid "Сегментів із файлами:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:191
+#: app/pam/templates/pam_admin.html:196
 msgid "Перемалювати"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:195
+#: app/pam/templates/pam_admin.html:200
 msgid ""
 "Видалити аудіо й сонограми всіх завершених сегментів? Повернути файли не "
 "можна. Голоси й детекції залишаться."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:198
+#: app/pam/templates/pam_admin.html:203
 msgid "Видалити файли завершених сегментів"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:199
+#: app/pam/templates/pam_admin.html:204
 msgid "автоматично щоночі"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:200
+#: app/pam/templates/pam_admin.html:205
 msgid ""
 "Видаляє аудіо й сонограми сегментів, де верифікацію завершено, не чекаючи"
 " ночі. Голоси й детекції лишаються, сегменти з позначкою 🚩 не чіпаються."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:201
+#: app/pam/templates/pam_admin.html:206
 msgid "Чекають видалення:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:204
+#: app/pam/templates/pam_admin.html:209
 msgid "Видалити файли"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:220
+#: app/pam/templates/pam_admin.html:225
 msgid "Перерахунок аналітики виконується у фоні…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:225 app/pam/templates/pam_admin.html:297
+#: app/pam/templates/pam_admin.html:230 app/pam/templates/pam_admin.html:302
 msgid "Виконується…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:238 app/pam/templates/pam_admin.html:302
+#: app/pam/templates/pam_admin.html:243 app/pam/templates/pam_admin.html:307
 msgid "Останній запуск завершився помилкою."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:240 app/pam/templates/pam_admin.html:306
+#: app/pam/templates/pam_admin.html:245 app/pam/templates/pam_admin.html:311
 msgid "Останній успішний запуск:"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:243 app/pam/templates/pam_admin.html:310
+#: app/pam/templates/pam_admin.html:248 app/pam/templates/pam_admin.html:315
 msgid "Ще не запускалося."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:246
+#: app/pam/templates/pam_admin.html:251
 msgid "Не вдалося отримати статус перерахунку."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:261
+#: app/pam/templates/pam_admin.html:266
 msgid "Не вдалося запустити перерахунок аналітики."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:299
+#: app/pam/templates/pam_admin.html:304
 msgid "Автопризначення виконується у фоні…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:329
+#: app/pam/templates/pam_admin.html:334
 msgid ""
 "Запустити автопризначення біотопів для точок? Наявні біотопи збережуться,"
 " додадуться лише відсутні."
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:331
+#: app/pam/templates/pam_admin.html:336
 msgid "Запуск…"
 msgstr ""
 
-#: app/pam/templates/pam_admin.html:353
+#: app/pam/templates/pam_admin.html:358
 msgid "Не вдалося запустити автопризначення."
 msgstr ""
 
@@ -1853,6 +1993,7 @@ msgid "Від"
 msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:128
+#: app/pam/templates/pam_segment_selection.html:68
 #: app/pam/templates/pam_verifier_weights.html:114
 msgid "до"
 msgstr ""
@@ -4791,6 +4932,158 @@ msgstr ""
 msgid "Старіші"
 msgstr ""
 
+#: app/pam/templates/pam_segment_selection.html:11
+msgid ""
+"Які детекції з обробленого на сервері аудіо йдуть на верифікацію. Кожна "
+"детекція проходить випадково, з порогом свого виду, місця й місяця."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:19
+msgid "База ще не готова: запустіть scripts.init_pam_segment_rates --apply."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:24
+#: app/pam/templates/pam_segment_selection.html:106
+msgid "Бюджет за період"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:26
+msgid "голосів за період"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:29
+msgid "Уже нарізано"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:31
+msgid "за останні"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:31
+msgid "діб, цим правилом"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:34
+#: app/pam/templates/pam_segment_selection.html:108
+msgid "Гальмо"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:36
+msgid ""
+"1 = пороги повні; понад бюджет вони зменшуються, на подвійному бюджеті "
+"відбір зупиняється"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:39
+msgid "Аудіо за період"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:45
+msgid "Як рахується поріг"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:46
+msgid ""
+"Поріг = гальмо × частка виду / очікувана кількість його детекцій за "
+"період, але не більше 1."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:47
+msgid ""
+"Частки видів у сумі дають бюджет. Частка більша, якщо вид із Червоної "
+"книги або його в околиці ще мало перевірено."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:48
+msgid ""
+"Очікувана кількість береться з записів того самого місяця в околиці, а де"
+" їх мало, з усієї бази."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:49
+msgid "Для окремого виду поріг можна задати вручну в довіднику видів."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:53
+msgid "Коефіцієнти"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:68
+#: app/pam/templates/pam_verifier_weights.html:114
+msgid "від"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:71
+msgid "Стандартне значення"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:72
+#: app/pam/templates/pam_verifier_weights.html:120
+msgid "змінив"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:80
+msgid "Місяць запису"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:81
+msgid "місяць"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:83
+#: app/pam/templates/pam_verifier_weights.html:130
+msgid "Оцінити"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:101
+msgid "Зберегти зміни? Вони діятимуть для наступних оброблених файлів."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:102
+#: app/pam/templates/pam_verifier_weights.html:268
+msgid "Ці значення вже діють."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:104
+msgid "Рахую… Перший раз до пів хвилини."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:105
+#: app/pam/templates/pam_verifier_weights.html:271
+msgid "Не вдалося оцінити."
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:107
+msgid "Точок в околиці"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:110
+msgid "Очікувано детекцій"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:111
+msgid "Уже є фрагментів"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:112
+#: app/pam/templates/pam_species_detailed.html:420
+msgid "Поріг"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:113
+msgid "Фрагментів за період"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:114
+msgid "задано вручну"
+msgstr ""
+
+#: app/pam/templates/pam_segment_selection.html:115
+msgid ""
+"Для всього аудіо періоду, якби воно було з цієї локації. Локація отримує "
+"свою частку за обсягом запису."
+msgstr ""
+
 #: app/pam/templates/pam_segment_window.html:3
 #: app/pam/templates/pam_segment_window.html:22
 msgid "Нарізка сегментів у клітинці атласу"
@@ -5621,10 +5914,6 @@ msgstr ""
 
 #: app/pam/templates/pam_species_detailed.html:187
 msgid "Не вдалося завантажити список видів."
-msgstr ""
-
-#: app/pam/templates/pam_species_detailed.html:420
-msgid "Поріг"
 msgstr ""
 
 #: app/pam/templates/pam_species_detailed.html:529
@@ -6530,16 +6819,8 @@ msgstr ""
 msgid "Змінити правило закриття"
 msgstr ""
 
-#: app/pam/templates/pam_verifier_weights.html:114
-msgid "від"
-msgstr ""
-
 #: app/pam/templates/pam_verifier_weights.html:119
 msgid "Зараз діє значення з бази"
-msgstr ""
-
-#: app/pam/templates/pam_verifier_weights.html:120
-msgid "змінив"
 msgstr ""
 
 #: app/pam/templates/pam_verifier_weights.html:121
@@ -6548,10 +6829,6 @@ msgstr ""
 
 #: app/pam/templates/pam_verifier_weights.html:123
 msgid "У базі значення ще немає, діє запасне з коду"
-msgstr ""
-
-#: app/pam/templates/pam_verifier_weights.html:130
-msgid "Оцінити"
 msgstr ""
 
 #: app/pam/templates/pam_verifier_weights.html:140
@@ -6614,14 +6891,6 @@ msgstr ""
 
 #: app/pam/templates/pam_verifier_weights.html:267
 msgid "Зберегти зміни? Вони діятимуть для всіх нових голосів."
-msgstr ""
-
-#: app/pam/templates/pam_verifier_weights.html:268
-msgid "Ці значення вже діють."
-msgstr ""
-
-#: app/pam/templates/pam_verifier_weights.html:271
-msgid "Не вдалося оцінити."
 msgstr ""
 
 #: app/pam/templates/pam_verifier_weights.html:272
@@ -7191,5 +7460,14 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "сама щоночі"
+#~ msgstr ""
+
+#~ msgid "Обробка аудіо: частка на верифікацію, %"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Поріг = гальмо × частка виду / "
+#~ "очікувана кількість його детекцій за "
+#~ "період, не більше 100%."
 #~ msgstr ""
 

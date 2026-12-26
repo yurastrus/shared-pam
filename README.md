@@ -822,14 +822,28 @@ later the automatic cutting) or `window` (time-window cutter). NULL = unknown.
   2026-11-15 19:37 Kyiv time = random, later = priority (owner's rule).
 - `species.audio_season_from` / `audio_season_to` ('MM-DD', both days included, may run over New Year; default the
   whole year): the server drops detections outside the season of the species. Frogs: 02-15 to 06-30.
-- `species.audio_min_confidence` (default 0.9) and `species.audio_verify_percent`
-  (default 1 %) are for the server-side audio processing, editable in the species admin
-  form. The CSV import does not use them.
-- `segment_selection.choose_segments` splits each species' quota (rounded up, at least
-  one segment) into priority and random by `pam_settings`
-  `auto_segment_priority_percent` (default 100 = all priority). The audio pipeline that
-  will call it does not exist yet, so the setting has no page.
+- `species.audio_min_confidence` (default 0.9): the server-side classifier stores nothing below it. The CSV import
+  keeps its own threshold. `species.audio_verify_percent`: see the next section. Both in the species admin form.
 - Deploy: migration script, then code, then the script once more.
+
+## Which detections of server audio go to verification (since 2026-12-26)
+
+`segment_rates.py` (rule and formula in its docstring), page `/<lang>/pam/admin/segment-selection` (admin).
+
+- Each detection is kept when a random number is below the threshold of its species, place (points within 25 km) and
+  calendar month of recording. Nothing waits for the end of an upload. All such segments are `random`, so the metrics
+  may use them; `segments.selection_probability` stores the threshold (NULL = not cut by this rule).
+- The budget follows the verifiers: votes of the last 30 days / 2, shared between species so that rare ones get large
+  thresholds. Red Book species get 10 times more; a species already verified nearby gets less, down to a fifth.
+  Above the budget all thresholds shrink, at twice the budget cutting stops until older segments leave the window.
+- The old waiting queue is not counted and not changed.
+- **Every coefficient is a setting** (`pam_settings.SEGMENT_RATES`, stored as `auto_segment_<name>`). The page shows
+  what new values would change for one location before saving. A new coefficient = a row there, one in `_fields()`
+  of `segment_rates_routes.py`, and its use in `segment_rates.py`.
+- `species.audio_verify_percent`: empty = automatic, a number = fixed percentage (no limit applies), 0 = never.
+- Metrics over segments drawn with different thresholds are unweighted for now; the stored probability allows weighting.
+- Deploy: stop the audio worker, `scripts.init_pam_segment_rates` (dry run / `--apply`), code, HUP.
+- Tests `tests/test_pam_segment_rates.py`; UI harness `scripts/pam_segment_selection_ui_harness.py` (port 5090).
 
 ## Verifier comments on the verification page (since 2026-12-17)
 
@@ -1086,11 +1100,9 @@ Managers can also upload through the API.
    (`PAM_BIRDNET_PYTHON`, `PAM_BIRDNET_WORKERS`, species list `data/birdnet_species_list.txt`), never at
    the same time as DeepFaune (`/tmp/biomon-ai-batch.lock`). Writes `recordings` (even with 0 detections)
    and `detections` ≥ `species.audio_min_confidence`; 1 % of lower ones go to `audio_below_threshold_detections`.
-3. **Cutting and retention** (`audio_cut.py`, `audio_retention.py`, same command): per species
-   `audio_verify_percent` (≥ 1 per batch) of detections → 9 s FLAC segments through `segment_selection`
-   (random / priority), registered as pending segments. A batch is a finished upload: cutting waits until
-   nothing was uploaded for 2 h (or 24 h have passed, or space runs short; `--cut-now` skips the wait),
-   else every cron run would take its own minimum of one segment per species. Only then `cut_at` is set. A file goes after
+3. **Cutting and retention** (`audio_cut.py`, `audio_retention.py`, same command): a stream. After every BirdNET
+   portion (24 files) the classified files are drawn from, cut (9 s FLAC segments, pending) and closed, however long
+   the queue still is. Which detections: next section. Only then `cut_at` is set. A file goes after
    `synced_at`, or at once when marked `no_copy` (the owner has it already: header `X-No-Copy: 1` at upload, or
    `sync/no-copy` later, admin only), or `audio_keep_days` (14), or early when space is short. Segments stay until verified.
    **Verified segments** are deleted by a separate nightly command of the host, `flask pam-cleanup-segments`

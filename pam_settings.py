@@ -24,7 +24,6 @@ CACHE_SECONDS = 30
 
 THRESHOLD_KEY = 'weighted_consensus_threshold'
 EXPERIENCE_K_KEY = 'verifier_experience_k'
-AUTO_PRIORITY_KEY = 'auto_segment_priority_percent'
 AUDIO_MIN_FREE_KEY = 'audio_min_free_gb'
 AUDIO_BELOW_SAMPLE_KEY = 'audio_below_threshold_percent'
 AUDIO_KEEP_DAYS_KEY = 'audio_keep_days'
@@ -41,9 +40,6 @@ SETTINGS = {
     # weight = confirmed / (n + k): 0 = precision as is, larger = newcomers
     # stay newcomers longer.
     EXPERIENCE_K_KEY: (EXPERIENCE_K_DEFAULT, 0.0, 100.0),
-    # Automatic cutting of uploaded audio: share of the segments picked by
-    # benefit, the rest is random (segment_selection.choose_segments).
-    AUTO_PRIORITY_KEY: (100.0, 0.0, 100.0),
     # Server-side audio: uploads stop below this much free space (after the
     # oldest classified files were replaced by segments early).
     AUDIO_MIN_FREE_KEY: (10.0, 1.0, 1000.0),
@@ -52,6 +48,24 @@ SETTINGS = {
     # Days a file and its ordinary segments are kept on the server.
     AUDIO_KEEP_DAYS_KEY: (14.0, 1.0, 90.0),
 }
+
+# Automatic choice of verification segments: every coefficient of segment_rates.py, by its
+# name there. Stored as 'auto_segment_<name>', edited on /<lang>/pam/admin/segment-selection.
+SEGMENT_RATE_PREFIX = 'auto_segment_'
+SEGMENT_RATES = {
+    'rare_factor': (10.0, 1.0, 100.0),        # how much more a Red Book species gets
+    'enough': (30.0, 1.0, 1000.0),            # segments of a species nearby after which it is known
+    'min_need': (0.2, 0.01, 1.0),             # what a known species still gets, as a share
+    'radius_km': (25.0, 1.0, 500.0),          # neighbourhood of a location
+    'prior_hours': (300.0, 1.0, 100000.0),    # weight of the whole database against the neighbourhood
+    'budget_per_vote': (0.5, 0.05, 5.0),      # segments per vote given in the window
+    'budget_min': (200.0, 1.0, 100000.0),
+    'budget_max': (3000.0, 1.0, 100000.0),
+    'window_days': (30.0, 7.0, 365.0),        # over which votes, audio and segments are counted
+    'min_hours': (720.0, 1.0, 100000.0),      # less audio per window than this counts as this much
+    'cap_shares': (3.0, 1.0, 100.0),          # a species and location get at most so many shares
+}
+SETTINGS.update({SEGMENT_RATE_PREFIX + name: spec for name, spec in SEGMENT_RATES.items()})
 
 _cache = {}   # key -> (read_at, value or None)
 
@@ -145,8 +159,9 @@ def experience_k(conn):
     return value(conn, EXPERIENCE_K_KEY)
 
 
-def auto_priority_percent(conn):
-    return value(conn, AUTO_PRIORITY_KEY)
+def segment_rates(conn):
+    """{name: value in force} of every coefficient in SEGMENT_RATES."""
+    return {name: value(conn, SEGMENT_RATE_PREFIX + name) for name in SEGMENT_RATES}
 
 
 def weighted_mode(conn):

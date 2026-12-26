@@ -1,0 +1,175 @@
+{% extends "pam_base.html" %}
+
+{% block title %}{{ _('Відбір фрагментів') }}{% endblock %}
+
+{% block pam_content %}
+<div class="container vw-page">
+<div class="module-hub">
+
+    <div class="hub-header">
+        <h1>🎲 {{ _('Відбір фрагментів') }}</h1>
+        <p>{{ _('Які детекції з обробленого на сервері аудіо йдуть на верифікацію. Кожна детекція проходить випадково, з порогом свого виду, місця й місяця.') }}</p>
+        <div class="hub-actions">
+            <a href="{{ url_for('pam.pam_admin', lang_code=g.lang_code) }}"
+               class="btn btn-sm btn-outline-secondary">← {{ _('Адміністрування PAM') }}</a>
+        </div>
+    </div>
+
+    {% if missing %}
+        <p class="text-muted">{{ _('База ще не готова: запустіть scripts.init_pam_segment_rates --apply.') }}</p>
+    {% else %}
+
+    <div class="vw-legend">
+        <div class="vw-legend__item">
+            <span class="vw-legend__label">{{ _('Бюджет за період') }}</span>
+            <span class="vw-legend__value">{{ '%.0f'|format(now.budget) }}</span>
+            <span class="vw-legend__hint">{{ _('голосів за період') }}: {{ now.votes }}</span>
+        </div>
+        <div class="vw-legend__item">
+            <span class="vw-legend__label">{{ _('Уже нарізано') }}</span>
+            <span class="vw-legend__value">{{ now.cut_recently }}</span>
+            <span class="vw-legend__hint">{{ _('за останні') }} {{ '%g'|format(rules.window_days) }} {{ _('діб, цим правилом') }}</span>
+        </div>
+        <div class="vw-legend__item">
+            <span class="vw-legend__label">{{ _('Гальмо') }}</span>
+            <span class="vw-legend__value">{{ '%.2f'|format(now.brake) }}</span>
+            <span class="vw-legend__hint">{{ _('1 = пороги повні; понад бюджет вони зменшуються, на подвійному бюджеті відбір зупиняється') }}</span>
+        </div>
+        <div class="vw-legend__item">
+            <span class="vw-legend__label">{{ _('Аудіо за період') }}</span>
+            <span class="vw-legend__value">{{ '%.0f'|format(now.uploaded_hours) }} {{ _('год') }}</span>
+        </div>
+    </div>
+
+    <details class="vw-recheck">
+        <summary>{{ _('Як рахується поріг') }}</summary>
+        <p>{{ _('Поріг = гальмо × частка виду / очікувана кількість його детекцій за період, але не більше 1.') }}
+           {{ _('Частки видів у сумі дають бюджет. Частка більша, якщо вид із Червоної книги або його в околиці ще мало перевірено.') }}
+           {{ _('Очікувана кількість береться з записів того самого місяця в околиці, а де їх мало, з усієї бази.') }}
+           {{ _('Для окремого виду поріг можна задати вручну в довіднику видів.') }}</p>
+    </details>
+
+    <section class="vw-editor">
+        <h2 class="vw-editor__title">{{ _('Коефіцієнти') }}</h2>
+        <form method="post" id="ss-form"
+              action="{{ url_for('pam.pam_segment_selection_save', lang_code=g.lang_code) }}"
+              data-estimate-url="{{ url_for('pam.pam_segment_selection_estimate', lang_code=g.lang_code) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="vw-fields">
+            {% for f in fields %}
+            <div class="vw-field">
+                <label class="vw-field__label" for="ss-{{ f.name }}">{{ f.label }}</label>
+                <div class="vw-stepper">
+                    <button type="button" class="btn btn-sm btn-secondary" data-step="-{{ f.step }}" data-for="ss-{{ f.name }}" aria-label="−{{ f.step }}">−</button>
+                    <input type="number" name="{{ f.name }}" id="ss-{{ f.name }}" value="{{ '%.10g'|format(f.value) }}"
+                           data-current="{{ '%.10g'|format(f.value) }}" data-label="{{ f.label }}"
+                           min="{{ '%.10g'|format(f.min) }}" max="{{ '%.10g'|format(f.max) }}" step="any" inputmode="decimal">
+                    <button type="button" class="btn btn-sm btn-secondary" data-step="{{ f.step }}" data-for="ss-{{ f.name }}" aria-label="+{{ f.step }}">+</button>
+                    <span class="vw-stepper__hint">{{ _('від') }} {{ '%.10g'|format(f.min) }} {{ _('до') }} {{ '%.10g'|format(f.max) }}</span>
+                </div>
+                <p class="vw-field__hint">{{ f.hint }}</p>
+                <p class="vw-editor__source">{{ _('Стандартне значення') }}: {{ '%.10g'|format(f.fallback) }}{% if f.stored %};
+                    {{ _('змінив') }} {{ f.stored[2] or '—' }}{% if f.stored[1] %}, {{ f.stored[1].strftime('%d.%m.%Y %H:%M') }}{% endif %}{% endif %}</p>
+            </div>
+            {% endfor %}
+            </div>
+            <div class="vw-editor__actions">
+                <select id="ss-location" class="form-control form-control-sm w-auto" aria-label="{{ _('Локація') }}">
+                    {% for id, name in locations %}<option value="{{ id }}" {% if id == last_location %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                </select>
+                <select id="ss-month" class="form-control form-control-sm w-auto" aria-label="{{ _('Місяць запису') }}">
+                    {% for m in range(1, 13) %}<option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ _('місяць') }} {{ m }}</option>{% endfor %}
+                </select>
+                <button type="button" class="btn btn-sm btn-info" id="ss-estimate">🔍 {{ _('Оцінити') }}</button>
+                <button type="submit" class="btn btn-sm btn-primary">💾 {{ _('Зберегти') }}</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="ss-reset">{{ _('Скасувати') }}</button>
+            </div>
+        </form>
+        <div class="vw-estimate" id="ss-result" aria-live="polite"></div>
+    </section>
+    {% endif %}
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+{% if not missing %}
+<script>
+(function () {
+    var I18N = {{ {
+        'confirm': _('Зберегти зміни? Вони діятимуть для наступних оброблених файлів.'),
+        'same': _('Ці значення вже діють.'),
+        'bad': _('Значення поза допустимими межами.'),
+        'loading': _('Рахую… Перший раз до пів хвилини.'),
+        'failed': _('Не вдалося оцінити.'),
+        'budget': _('Бюджет за період'),
+        'neighbours': _('Точок в околиці'),
+        'brake': _('Гальмо'),
+        'species': _('Вид'),
+        'expected': _('Очікувано детекцій'),
+        'have': _('Уже є фрагментів'),
+        'p': _('Поріг'),
+        'n': _('Фрагментів за період'),
+        'fixed': _('задано вручну'),
+        'note': _('Для всього аудіо періоду, якби воно було з цієї локації. Локація отримує свою частку за обсягом запису.')
+    } | tojson }};
+    var form = document.getElementById('ss-form'), result = document.getElementById('ss-result');
+    var inputs = Array.prototype.slice.call(form.querySelectorAll('input[type="number"]'));
+    function num(i) { return Math.round(parseFloat(String(i.value).replace(',', '.')) * 100) / 100; }
+    function ok(i) { var v = num(i); return !isNaN(v) && v >= parseFloat(i.min) && v <= parseFloat(i.max); }
+    function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    function pct(p) { var v = 100 * p; return (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '%'; }
+    function pair(a, b) { return a === b ? b : a + ' → <strong>' + b + '</strong>'; }
+    form.querySelectorAll('[data-step]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var i = document.getElementById(b.dataset.for);
+            var v = Math.min(parseFloat(i.max), Math.max(parseFloat(i.min), num(i) + parseFloat(b.dataset.step)));
+            i.value = Math.round(v * 100) / 100;
+        });
+    });
+    document.getElementById('ss-reset').addEventListener('click', function () {
+        inputs.forEach(function (i) { i.value = i.dataset.current; });
+        result.innerHTML = '';
+    });
+    form.addEventListener('submit', function (e) {
+        if (!inputs.every(ok)) { e.preventDefault(); alert(I18N.bad); return; }
+        var diff = inputs.filter(function (i) { return num(i) !== parseFloat(i.dataset.current); });
+        if (!diff.length) { e.preventDefault(); alert(I18N.same); return; }
+        var lines = diff.map(function (i) { return i.dataset.label + ': ' + i.dataset.current + ' → ' + num(i); });
+        if (!confirm(lines.join('\n') + '\n\n' + I18N.confirm)) { e.preventDefault(); }
+    });
+    document.getElementById('ss-estimate').addEventListener('click', function () {
+        if (!inputs.every(ok)) { result.textContent = I18N.bad; return; }
+        var q = new URLSearchParams({location: document.getElementById('ss-location').value,
+                                     month: document.getElementById('ss-month').value});
+        inputs.forEach(function (i) { q.set(i.name, num(i)); });
+        result.innerHTML = '<p class="vw-muted">' + I18N.loading + '</p>';
+        fetch(form.dataset.estimateUrl + '?' + q, {headers: {'Accept': 'application/json'}})
+            .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, d: d}; }); })
+            .then(function (x) {
+                if (!x.ok) { result.textContent = x.d.error || I18N.failed; return; }
+                var o = x.d.old, n = x.d.new;
+                function card(label, a, b) {
+                    return '<div><span class="vw-legend__label">' + label + '</span><span class="vw-legend__value">' + pair(a, b) + '</span></div>';
+                }
+                result.innerHTML = '<div class="vw-estimate__grid">' +
+                    card(I18N.budget, o.budget.toFixed(0), n.budget.toFixed(0)) +
+                    card(I18N.brake, o.brake.toFixed(2), n.brake.toFixed(2)) +
+                    card(I18N.neighbours, String(o.neighbours), String(n.neighbours)) + '</div>' +
+                    '<p class="vw-muted">' + I18N.note + '</p>' +
+                    '<div class="vw-table-wrap"><table class="vw-table"><thead><tr><th>' + I18N.species + '</th>' +
+                    [I18N.expected, I18N.have, I18N.p, I18N.n].map(function (h) { return '<th class="vw-num">' + h + '</th>'; }).join('') +
+                    '</tr></thead><tbody>' + x.d.rows.map(function (r) {
+                        return '<tr><td>' + (r.rare ? '🔴 ' : '') + esc(r.species) +
+                            (r.fixed ? ' <span class="vw-muted">(' + I18N.fixed + ')</span>' : '') + '</td>' +
+                            [r.expected, r.have, pair(pct(r.p_old), pct(r.p_new)), pair(r.n_old, r.n_new)].map(function (c) {
+                                return '<td class="vw-num">' + c + '</td>'; }).join('') + '</tr>';
+                    }).join('') + '</tbody></table></div>';
+            })
+            .catch(function () { result.textContent = I18N.failed; });
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

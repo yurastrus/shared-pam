@@ -46,11 +46,11 @@ FIELDS = (
     ('audio_min_confidence', _l('Обробка аудіо: мінімальна впевненість (0–1)'), 'number', None, False),
     ('audio_season_from', _l('Обробка аудіо: сезон від (ММ-ДД)'), 'season', None, False),
     ('audio_season_to', _l('Обробка аудіо: сезон до (ММ-ДД)'), 'season', None, False),
-    ('audio_verify_percent', _l('Обробка аудіо: частка на верифікацію, %'), 'number', None, False),
+    ('audio_verify_percent', _l('Обробка аудіо: частка на верифікацію, % (порожньо = автоматично)'), 'number', None, False),
 )
 COLUMNS = tuple(f[0] for f in FIELDS)
-# column -> (default, min, max, decimals); same as migration 0019.
-NUMBERS = {'audio_min_confidence': (0.9, 0, 1, 3), 'audio_verify_percent': (1, 0, 100, 2)}
+# column -> (default, min, max, decimals); same as migrations 0019 and 0023 (None = automatic, segment_rates).
+NUMBERS = {'audio_min_confidence': (0.9, 0, 1, 3), 'audio_verify_percent': (None, 0, 100, 2)}
 SEASON_DEFAULTS = {'audio_season_from': '01-01', 'audio_season_to': '12-31'}      # migration 0022
 CHOICE_COLUMNS = tuple(f[0] for f in FIELDS if f[2] == 'choice')
 

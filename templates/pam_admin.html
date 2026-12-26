@@ -35,6 +35,11 @@
                 <span class="hub-card__title">{{ _('Ваги верифікаторів') }}</span>
                 <span class="hub-card__desc">{{ _('Скільки важить голос кожної людини і коли сегмент вважається вирішеним.') }}</span>
             </a>
+            <a class="hub-card" href="{{ url_for('pam.pam_segment_selection_page', lang_code=g.lang_code) }}">
+                <span class="hub-card__icon">🎲</span>
+                <span class="hub-card__title">{{ _('Відбір фрагментів') }}</span>
+                <span class="hub-card__desc">{{ _('Скільки і яких детекцій з нового аудіо йде на верифікацію: усі коефіцієнти.') }}</span>
+            </a>
             <a class="hub-card" href="{{ url_for('pam.pam_audio_page', lang_code=g.lang_code) }}">
                 <span class="hub-card__icon">🎙️</span>
                 <span class="hub-card__title">{{ _('Аудіо на сервері') }}</span>

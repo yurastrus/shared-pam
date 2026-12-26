@@ -399,12 +399,33 @@ def _classify(app, conn, uploads, runner, floor, below_percent, log, ids, frog_r
         shutil.rmtree(work, ignore_errors=True)
 
 
-def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks=True, cut_now=False,
+def _cut_and_clean(app, conn, summary, log, stuck):
+    """Cut what is ready and delete what may go. Needs no BirdNET and little CPU."""
+    from . import audio_cut, audio_retention
+    try:
+        cut = audio_cut.cut_pending(app, conn, log, stuck=stuck)
+    except Exception as exc:                              # the queue must go on; the next run tries again
+        conn.rollback()
+        log(f'cutting failed: {exc}')
+        cut = {}
+    conn.commit()
+    removed = audio_retention.cleanup(app, conn, log)
+    for total, part in ((summary['cut'], cut), (summary['retention'], removed)):
+        for key, value in part.items():
+            total[key] += value
+    if cut and (cut['cut'] or cut['failed']):
+        log(f"segments: {cut['cut']} cut, {cut['failed']} failed ({cut['files']} file(s) closed)")
+
+
+def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks=True,
              frog_runner=run_frognet):
     """Process the queue until it is empty (or ``max_files``). Returns a summary dict.
 
-    ``cut_now``: cut segments without waiting for the upload batch to finish."""
-    summary = {'done': 0, 'failed': 0, 'skipped_reason': None}
+    Classified files are cut and may leave the server while the queue is still long
+    (``audio_cut``)."""
+    summary = {'done': 0, 'failed': 0, 'skipped_reason': None, 'cut': {'cut': 0, 'failed': 0, 'files': 0},
+               'retention': {'deleted': 0, 'freed': 0, 'parts': 0}}
+    stuck = set()
     handled, ids = set(), None
     root = ai.audio_root(app)
     os.makedirs(root, exist_ok=True)
@@ -446,18 +467,9 @@ def run_once(app, conn, max_files=None, runner=run_birdnet, log=print, use_locks
             finally:
                 if use_locks:
                     deepfaune.release()
-        # Cutting and retention need no BirdNET and little CPU: every run, even when
-        # DeepFaune held the classification back.
-        from . import audio_cut, audio_retention
-        if cut_now or audio_cut.batch_ready(app, conn):
-            summary['cut'] = audio_cut.cut_pending(app, conn, log)
-        else:
-            summary['cut'] = {'cut': 0, 'failed': 0, 'files': 0}
-        conn.commit()
-        summary['retention'] = audio_retention.cleanup(app, conn, log)
-        if summary['cut']['cut'] or summary['cut']['failed']:
-            log(f"segments: {summary['cut']['cut']} cut, {summary['cut']['failed']} failed "
-                f"({summary['cut']['files']} file(s) closed)")
+            _cut_and_clean(app, conn, summary, log, stuck)
+        # Every run, even when DeepFaune held the classification back.
+        _cut_and_clean(app, conn, summary, log, stuck)
     finally:
         if use_locks:
             own.release()

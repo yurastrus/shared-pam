@@ -39,7 +39,7 @@
                 {% set default, lo, hi, decimals = numbers[col] %}
                 <input type="text" inputmode="decimal" id="f-{{ col }}" name="{{ col }}"
                        class="form-control form-control-sm"
-                       value="{{ '%g' % (default if val is none else val) }}">
+                       value="{% set shown = default if val is none else val %}{{ '' if shown is none else '%g' % shown }}">
 
             {% elif kind == 'season' %}
                 <input type="text" id="f-{{ col }}" name="{{ col }}" class="form-control form-control-sm"
