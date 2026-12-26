@@ -324,7 +324,6 @@ Numida meleagris_Helmeted Guineafowl
 Alectoris rufa_Red-legged Partridge
 Alectoris chukar_Chukar
 Gallus gallus_Red Junglefowl
-Pavo cristatus_Indian Peafowl
 Phoeniconaias minor_Lesser Flamingo
 Columba guinea_Speckled Pigeon
 Streptopelia orientalis_Oriental Turtle-Dove
