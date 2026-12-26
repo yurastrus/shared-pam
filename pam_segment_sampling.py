@@ -774,7 +774,7 @@ def convert_wav_bytes_to_flac(wav_bytes, flac_path):
 def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
                              segment_filename, confidence, location_name,
                              recorded_date, recorded_time, file_path,
-                             model_id=None, selection_method=None):
+                             model_id=None, selection_method=None, window_start_s=None):
     """Insert one sampled segment, with explicit detection/recording/model links.
 
     Idempotent per ``(detection_id, model_id)``: if a segment for this detection
@@ -785,6 +785,8 @@ def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
 
     ``selection_method`` (segment_selection.METHODS) decides whether the
     accuracy metrics may use the segment; None = unknown, not used.
+
+    ``window_start_s``: second of the clip where the detection begins; None = 0.
 
     ``status`` is ``'pending'`` so the segment flows through the standard
     verification interface exactly like a ZIP-uploaded one.
@@ -806,11 +808,11 @@ def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
         INSERT INTO segments
             (species_id, filename, confidence_level, location_name,
              recorded_date, recorded_time, file_path, upload_date, status,
-             recording_id, detection_id, model_id, selection_method, classifier_id)
+             recording_id, detection_id, model_id, selection_method, window_start_s, classifier_id)
         VALUES
             (:species_id, :filename, :confidence, :location_name,
              :recorded_date, :recorded_time, :file_path, :upload_date, 'pending',
-             :recording_id, :detection_id, :model_id, :selection_method,
+             :recording_id, :detection_id, :model_id, :selection_method, :window_start_s,
              (SELECT classifier_id FROM detections WHERE detection_id = :detection_id))
         RETURNING id
     """), {
@@ -826,8 +828,20 @@ def register_sampled_segment(conn, *, species_id, detection_id, recording_id,
         'detection_id': detection_id,
         'model_id': model_id,
         'selection_method': selection_method,
+        'window_start_s': window_start_s,
     }).fetchone()
     return row[0] if row else None
+
+
+def clean_window_start(value):
+    """Offset of the detection inside an uploaded clip, or None (= the clip starts with it).
+
+    Negative when the operator's shift starts the clip after the detection began."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return round(value, 3) if value and abs(value) <= 60 else None
 
 
 def save_and_register_segment(wav_bytes, meta, upload_directory, conn, *, isolate_file=False):
@@ -872,6 +886,7 @@ def save_and_register_segment(wav_bytes, meta, upload_directory, conn, *, isolat
                 file_path=final_path,
                 model_id=meta.get('model_id'),
                 selection_method=meta.get('selection_method'),
+                window_start_s=meta.get('window_start_s'),
             )
         if seg_id is None:
             _quiet_remove(final_path)

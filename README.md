@@ -178,6 +178,17 @@ The location list follows the institution and the taxa; picked locations narrow 
 never the institution list, and choosing another institution clears them. `location_ids` is a different
 parameter: the fixed scope of a link from a map, matched through the detection, with no control on the page.
 
+### The 3 s window of a longer clip (2026-12-26)
+
+The verifier answers for the 3 s the classifier judged, but clips cut on the server are 9 s. By default the page
+plays only that window (yellow lines); the ↔ tick plays the whole clip and is cleared with every segment. Clips no
+longer than the window have no tick. The position is `segments.window_start_s` (migration 0024, second of the clip,
+NULL = 0: the clip starts with the detection). The manual cutter sends it, because its shift moves the window.
+Anything that cuts clips starting elsewhere must store it.
+
+`_segment_access_sql` is one `EXISTS ... location_id IN (public or own)`: written as "public OR own" with two EXISTS,
+Postgres reads all recordings twice (0.8 s against 0.26 s per query).
+
 ## Translations / i18n
 
 The module ships an autonomous Babel domain — `pam` — independent of the host application's `messages` domain.

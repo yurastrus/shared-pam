@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 07:32+0200\n"
+"POT-Creation-Date: 2026-12-26 10:30+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -85,35 +85,35 @@ msgstr ""
 "There is not a single detection confirmed by verifiers in the selected "
 "period, so a report with \"Verified data only\" ticked would be empty."
 
-#: app/pam/routes.py:347 app/pam/routes.py:386
+#: app/pam/routes.py:350 app/pam/routes.py:389
 msgid "Сегмент не знайдено."
 msgstr "Segment not found."
 
-#: app/pam/routes.py:356 app/pam/templates/pam_verification_interface.html:589
+#: app/pam/routes.py:359 app/pam/templates/pam_verification_interface.html:624
 msgid "Сегмент позначено на повторний розгляд."
 msgstr "Segment flagged for re-review."
 
-#: app/pam/routes.py:361 app/pam/templates/pam_verification_interface.html:592
+#: app/pam/routes.py:364 app/pam/templates/pam_verification_interface.html:627
 msgid "Помилка позначення сегмента."
 msgstr "Error flagging the segment."
 
-#: app/pam/routes.py:384
+#: app/pam/routes.py:387
 msgid "Позначку знято."
 msgstr "Flag removed."
 
-#: app/pam/routes.py:391
+#: app/pam/routes.py:394
 msgid "Помилка зняття позначки."
 msgstr "Error removing the flag."
 
-#: app/pam/routes.py:423
+#: app/pam/routes.py:426
 msgid "Не вдалося завантажити позначені сегменти."
 msgstr "Could not load the flagged segments."
 
-#: app/pam/routes.py:2262 app/pam/routes.py:2302
+#: app/pam/routes.py:2305 app/pam/routes.py:2345
 msgid "Не вдалося відкрити відповідь для виправлення."
 msgstr "Could not reopen this answer for correction."
 
-#: app/pam/routes.py:6418
+#: app/pam/routes.py:6460
 msgid "Не вдалося підібрати сегменти для прогалин."
 msgstr "Could not prepare a sample for verification gaps."
 
@@ -123,19 +123,19 @@ msgstr "no answer (skipped)"
 
 #: app/pam/segment_comments.py:117 app/pam/templates/pam_flagged_list.html:42
 #: app/pam/templates/pam_segment_comments.html:68
-#: app/pam/templates/pam_verification_interface.html:92
+#: app/pam/templates/pam_verification_interface.html:101
 #: app/pam/templates/pam_verifier_weights.html:280
 msgid "так"
 msgstr "yes"
 
 #: app/pam/segment_comments.py:117
-#: app/pam/templates/pam_verification_interface.html:93
+#: app/pam/templates/pam_verification_interface.html:102
 #: app/pam/templates/pam_verifier_weights.html:281
 msgid "ні"
 msgstr "no"
 
 #: app/pam/segment_comments.py:117
-#: app/pam/templates/pam_verification_interface.html:94
+#: app/pam/templates/pam_verification_interface.html:103
 msgid "не знаю"
 msgstr "don't know"
 
@@ -1079,8 +1079,8 @@ msgstr "No locations in this selection."
 #: app/pam/templates/pam_import.html:228
 #: app/pam/templates/pam_sample_upload.html:418
 #: app/pam/templates/pam_service_log.html:242
-#: app/pam/templates/pam_verification_interface.html:140
-#: app/pam/templates/pam_verification_interface.html:281
+#: app/pam/templates/pam_verification_interface.html:149
+#: app/pam/templates/pam_verification_interface.html:296
 #: app/pam/templates/pam_verification_segments.html:107
 msgid "Завантаження..."
 msgstr "Loading..."
@@ -2047,7 +2047,7 @@ msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:89
 #: app/pam/templates/pam_segment_comments.html:42
-#: app/pam/templates/pam_verification_interface.html:209
+#: app/pam/templates/pam_verification_interface.html:224
 #: app/pam/templates/pam_verification_segments.html:52
 #: app/pam/templates/pam_verifier_weights.html:191
 #: app/pam/templates/pam_verifiers.html:44
@@ -2311,7 +2311,7 @@ msgstr "window"
 #: app/pam/templates/pam_cooccurrence.html:844
 #: app/pam/templates/pam_cooccurrence.html:876
 #: app/pam/templates/pam_cooccurrence.html:897
-#: app/pam/templates/pam_verification_interface.html:737
+#: app/pam/templates/pam_verification_interface.html:796
 msgid "с"
 msgstr "s"
 
@@ -2407,7 +2407,7 @@ msgstr "locations"
 
 #: app/pam/templates/pam_cooccurrence.html:475
 #: app/pam/templates/pam_segment_window.html:181
-#: app/pam/templates/pam_verification_interface.html:508
+#: app/pam/templates/pam_verification_interface.html:543
 msgid "вікон"
 msgstr "windows"
 
@@ -3085,7 +3085,7 @@ msgstr "Recorder-day"
 
 #: app/pam/templates/pam_gap_analysis.html:71
 #: app/pam/templates/pam_species_detailed.html:79
-#: app/pam/templates/pam_verification_interface.html:73
+#: app/pam/templates/pam_verification_interface.html:82
 #: app/pam/templates/pam_verification_segments.html:49
 #: app/pam/templates/pam_verifiers.html:43
 msgid "Застосувати"
@@ -4341,6 +4341,7 @@ msgstr "-- All habitats --"
 #: app/pam/templates/pam_overview.html:199
 #: app/pam/templates/pam_overview.html:323
 #: app/pam/templates/pam_species_detailed.html:293
+#: app/pam/templates/pam_verification_interface.html:74
 msgid "-- Всі локації --"
 msgstr "-- All locations --"
 
@@ -5906,12 +5907,12 @@ msgid "вибрано"
 msgstr "selected"
 
 #: app/pam/templates/pam_soundscape.html:143
-#: app/pam/templates/pam_verification_interface.html:737
+#: app/pam/templates/pam_verification_interface.html:796
 msgid "Гц"
 msgstr "Hz"
 
 #: app/pam/templates/pam_soundscape.html:144
-#: app/pam/templates/pam_verification_interface.html:325
+#: app/pam/templates/pam_verification_interface.html:340
 msgid "кГц"
 msgstr "kHz"
 
@@ -6418,168 +6419,181 @@ msgstr "-- All species --"
 msgid "-- Усі установи --"
 msgstr "-- All institutions --"
 
-#: app/pam/templates/pam_verification_interface.html:85
-msgid "Частка моїх відповідей серед сегментів за фільтром"
-msgstr "Share of my answers among the segments in the filter"
-
-#: app/pam/templates/pam_verification_interface.html:91
-msgid "Мої відповіді"
-msgstr "My answers"
-
-#: app/pam/templates/pam_verification_interface.html:95
-msgid "залишилось"
-msgstr "remaining"
-
-#: app/pam/templates/pam_verification_interface.html:103
+#: app/pam/templates/pam_verification_interface.html:72
+#: app/pam/templates/pam_verification_interface.html:112
 msgid "Локація:"
 msgstr "Location:"
 
-#: app/pam/templates/pam_verification_interface.html:107
+#: app/pam/templates/pam_verification_interface.html:94
+msgid "Частка моїх відповідей серед сегментів за фільтром"
+msgstr "Share of my answers among the segments in the filter"
+
+#: app/pam/templates/pam_verification_interface.html:100
+msgid "Мої відповіді"
+msgstr "My answers"
+
+#: app/pam/templates/pam_verification_interface.html:104
+msgid "залишилось"
+msgstr "remaining"
+
+#: app/pam/templates/pam_verification_interface.html:116
 msgid "Дата запису:"
 msgstr "Recording date:"
 
-#: app/pam/templates/pam_verification_interface.html:111
+#: app/pam/templates/pam_verification_interface.html:120
 msgid "Час запису:"
 msgstr "Recording time:"
 
-#: app/pam/templates/pam_verification_interface.html:126
+#: app/pam/templates/pam_verification_interface.html:135
 msgid "Сонограма аудіосегменту"
 msgstr "Audio segment spectrogram"
 
-#: app/pam/templates/pam_verification_interface.html:128
+#: app/pam/templates/pam_verification_interface.html:137
 msgid "Позиція відтворення"
 msgstr "Playback position"
 
-#: app/pam/templates/pam_verification_interface.html:155
+#: app/pam/templates/pam_verification_interface.html:164
 msgid "Ваш браузер не підтримує аудіо плеєр."
 msgstr "Your browser does not support the audio player."
 
-#: app/pam/templates/pam_verification_interface.html:158
+#: app/pam/templates/pam_verification_interface.html:167
 msgid "Аудіо грає по колу; після вашого вибору наступне вмикається автоматично"
 msgstr "Audio loops; after your choice the next one starts automatically"
 
-#: app/pam/templates/pam_verification_interface.html:160
+#: app/pam/templates/pam_verification_interface.html:169
 msgid "Цикл (автоповтор)"
 msgstr "Loop (autoreplay)"
 
-#: app/pam/templates/pam_verification_interface.html:163
-#: app/pam/templates/pam_verification_interface.html:338
+#: app/pam/templates/pam_verification_interface.html:173
+msgid ""
+"Без галочки грає лише 3-секундне вікно між жовтими лініями: саме його "
+"треба верифікувати. З новим сегментом галочка знімається."
+msgstr ""
+"Unticked, only the 3-second window between the yellow lines plays: that is what "
+"you verify. The tick is cleared with every new segment."
+
+#: app/pam/templates/pam_verification_interface.html:175
+msgid "Грати весь сегмент"
+msgstr "Play the whole segment"
+
+#: app/pam/templates/pam_verification_interface.html:178
+#: app/pam/templates/pam_verification_interface.html:353
 msgid "Темна тема"
 msgstr "Dark theme"
 
-#: app/pam/templates/pam_verification_interface.html:171
+#: app/pam/templates/pam_verification_interface.html:186
 msgid "Налаштування сонограми"
 msgstr "Spectrogram settings"
 
-#: app/pam/templates/pam_verification_interface.html:174
+#: app/pam/templates/pam_verification_interface.html:189
 msgid "Пресет смуг"
 msgstr "Band preset"
 
-#: app/pam/templates/pam_verification_interface.html:179
+#: app/pam/templates/pam_verification_interface.html:194
 msgid "Для кого пресет"
 msgstr "Who the preset is for"
 
-#: app/pam/templates/pam_verification_interface.html:180
+#: app/pam/templates/pam_verification_interface.html:195
 msgid "лише для мене"
 msgstr "only for me"
 
-#: app/pam/templates/pam_verification_interface.html:181
+#: app/pam/templates/pam_verification_interface.html:196
 msgid "для всіх"
 msgstr "for everyone"
 
-#: app/pam/templates/pam_verification_interface.html:184
+#: app/pam/templates/pam_verification_interface.html:199
 msgid "Зберегти як пресет"
 msgstr "Save as preset"
 
-#: app/pam/templates/pam_verification_interface.html:185
-#: app/pam/templates/pam_verification_interface.html:336
+#: app/pam/templates/pam_verification_interface.html:200
+#: app/pam/templates/pam_verification_interface.html:351
 msgid "Видалити пресет"
 msgstr "Delete preset"
 
-#: app/pam/templates/pam_verification_interface.html:189
+#: app/pam/templates/pam_verification_interface.html:204
 msgid "смуга"
 msgstr "band"
 
-#: app/pam/templates/pam_verification_interface.html:190
+#: app/pam/templates/pam_verification_interface.html:205
 msgid "До 3 смуг, кожна окремою стрічкою; вгорі смуга з найвищою верхньою межею."
 msgstr ""
 "Up to 3 bands, each in its own strip; the band with the highest upper "
 "limit is on top."
 
-#: app/pam/templates/pam_verification_interface.html:193
+#: app/pam/templates/pam_verification_interface.html:208
 msgid "Кольори"
 msgstr "Colours"
 
-#: app/pam/templates/pam_verification_interface.html:195
+#: app/pam/templates/pam_verification_interface.html:210
 msgid "Магма (як завжди)"
 msgstr "Magma (as usual)"
 
-#: app/pam/templates/pam_verification_interface.html:196
+#: app/pam/templates/pam_verification_interface.html:211
 msgid "Чорне на білому"
 msgstr "Black on white"
 
-#: app/pam/templates/pam_verification_interface.html:197
+#: app/pam/templates/pam_verification_interface.html:212
 msgid "Біле на чорному"
 msgstr "White on black"
 
-#: app/pam/templates/pam_verification_interface.html:200
+#: app/pam/templates/pam_verification_interface.html:215
 msgid "Контраст"
 msgstr "Contrast"
 
-#: app/pam/templates/pam_verification_interface.html:202
+#: app/pam/templates/pam_verification_interface.html:217
 msgid "Ліворуч видно слабші звуки, праворуч чистіший фон"
 msgstr "Left shows fainter sounds, right gives a cleaner background"
 
-#: app/pam/templates/pam_verification_interface.html:206
+#: app/pam/templates/pam_verification_interface.html:221
 msgid "Прибрати рівний шум (лише зображення)"
 msgstr "Remove steady noise (image only)"
 
-#: app/pam/templates/pam_verification_interface.html:207
+#: app/pam/templates/pam_verification_interface.html:222
 msgid "Фільтр під вибрані смуги у браузері; файли не змінюються"
 msgstr "A filter for the chosen bands in the browser; files are not changed"
 
-#: app/pam/templates/pam_verification_interface.html:208
+#: app/pam/templates/pam_verification_interface.html:223
 msgid "Очищений звук"
 msgstr "Cleaned sound"
 
-#: app/pam/templates/pam_verification_interface.html:222
-#: app/pam/templates/pam_verification_interface.html:223
+#: app/pam/templates/pam_verification_interface.html:237
+#: app/pam/templates/pam_verification_interface.html:238
 msgid "Послухати на xeno-canto"
 msgstr "Listen on xeno-canto"
 
-#: app/pam/templates/pam_verification_interface.html:229
+#: app/pam/templates/pam_verification_interface.html:244
 msgid "ТАК - правильно"
 msgstr "YES - correct"
 
-#: app/pam/templates/pam_verification_interface.html:232
+#: app/pam/templates/pam_verification_interface.html:247
 msgid "НІ - неправильно"
 msgstr "NO - incorrect"
 
-#: app/pam/templates/pam_verification_interface.html:235
+#: app/pam/templates/pam_verification_interface.html:250
 msgid "Пропустити"
 msgstr "Skip"
 
-#: app/pam/templates/pam_verification_interface.html:238
+#: app/pam/templates/pam_verification_interface.html:253
 msgid "Не знаю"
 msgstr "Don't know"
 
-#: app/pam/templates/pam_verification_interface.html:241
-#: app/pam/templates/pam_verification_interface.html:242
-#: app/pam/templates/pam_verification_interface.html:274
+#: app/pam/templates/pam_verification_interface.html:256
+#: app/pam/templates/pam_verification_interface.html:257
+#: app/pam/templates/pam_verification_interface.html:289
 msgid "Повернутися до попередньої відповіді"
 msgstr "Return to the previous answer"
 
-#: app/pam/templates/pam_verification_interface.html:244
-#: app/pam/templates/pam_verification_interface.html:245
+#: app/pam/templates/pam_verification_interface.html:259
+#: app/pam/templates/pam_verification_interface.html:260
 msgid "Позначити сегмент на повторний розгляд"
 msgstr "Flag the segment for re-review"
 
-#: app/pam/templates/pam_verification_interface.html:251
+#: app/pam/templates/pam_verification_interface.html:266
 msgid "Коментар"
 msgstr "Comment"
 
-#: app/pam/templates/pam_verification_interface.html:253
-#: app/pam/templates/pam_verification_interface.html:254
+#: app/pam/templates/pam_verification_interface.html:268
+#: app/pam/templates/pam_verification_interface.html:269
 msgid ""
 "Тут можна лишити довільний коментар, наприклад вписати, які ще види чути,"
 " або з яким видом переплутано"
@@ -6587,15 +6601,15 @@ msgstr ""
 "Leave any comment here, for example which other species can be heard, or "
 "which species this was confused with"
 
-#: app/pam/templates/pam_verification_interface.html:257
+#: app/pam/templates/pam_verification_interface.html:272
 msgid "Необов'язково"
 msgstr "Optional"
 
-#: app/pam/templates/pam_verification_interface.html:268
+#: app/pam/templates/pam_verification_interface.html:283
 msgid "Сегменти для верифікації відсутні"
 msgstr "No segments available for verification"
 
-#: app/pam/templates/pam_verification_interface.html:269
+#: app/pam/templates/pam_verification_interface.html:284
 msgid ""
 "Немає сегментів для верифікації за вибраними критеріями, або ви вже "
 "верифікували всі доступні сегменти."
@@ -6603,104 +6617,104 @@ msgstr ""
 "There are no segments for verification that match the selected criteria, "
 "or you have already verified all available segments."
 
-#: app/pam/templates/pam_verification_interface.html:271
+#: app/pam/templates/pam_verification_interface.html:286
 msgid "Повернути пропущені сегменти"
 msgstr "Bring back skipped segments"
 
-#: app/pam/templates/pam_verification_interface.html:324
+#: app/pam/templates/pam_verification_interface.html:339
 msgid "Смуга"
 msgstr "Band"
 
-#: app/pam/templates/pam_verification_interface.html:326
+#: app/pam/templates/pam_verification_interface.html:341
 msgid "Нижня межа смуги"
 msgstr "Lower limit of band"
 
-#: app/pam/templates/pam_verification_interface.html:327
+#: app/pam/templates/pam_verification_interface.html:342
 msgid "Верхня межа смуги"
 msgstr "Upper limit of band"
 
-#: app/pam/templates/pam_verification_interface.html:328
+#: app/pam/templates/pam_verification_interface.html:343
 msgid "Прибрати смугу"
 msgstr "Remove band"
 
-#: app/pam/templates/pam_verification_interface.html:329
+#: app/pam/templates/pam_verification_interface.html:344
 msgid "Уся смуга (стандартна сонограма)"
 msgstr "Whole range (standard spectrogram)"
 
-#: app/pam/templates/pam_verification_interface.html:330
+#: app/pam/templates/pam_verification_interface.html:345
 msgid "Свій набір смуг"
 msgstr "Custom bands"
 
-#: app/pam/templates/pam_verification_interface.html:331
+#: app/pam/templates/pam_verification_interface.html:346
 msgid "Назва пресета українською:"
 msgstr "Preset name in Ukrainian:"
 
-#: app/pam/templates/pam_verification_interface.html:332
+#: app/pam/templates/pam_verification_interface.html:347
 msgid "Назва пресета:"
 msgstr "Preset name:"
 
-#: app/pam/templates/pam_verification_interface.html:333
+#: app/pam/templates/pam_verification_interface.html:348
 msgid "Загальні"
 msgstr "Shared"
 
-#: app/pam/templates/pam_verification_interface.html:334
+#: app/pam/templates/pam_verification_interface.html:349
 msgid "Мої"
 msgstr "Mine"
 
-#: app/pam/templates/pam_verification_interface.html:335
+#: app/pam/templates/pam_verification_interface.html:350
 msgid "Назва англійською (за бажанням):"
 msgstr "Name in English (optional):"
 
-#: app/pam/templates/pam_verification_interface.html:337
+#: app/pam/templates/pam_verification_interface.html:352
 msgid "Не вдалося зберегти зміни пресетів."
 msgstr "Could not save the preset changes."
 
-#: app/pam/templates/pam_verification_interface.html:339
+#: app/pam/templates/pam_verification_interface.html:354
 msgid "Світла тема"
 msgstr "Light theme"
 
-#: app/pam/templates/pam_verification_interface.html:500
+#: app/pam/templates/pam_verification_interface.html:535
 msgid "Щойно завантажені сегменти"
 msgstr "Newly uploaded segments"
 
-#: app/pam/templates/pam_verification_interface.html:501
+#: app/pam/templates/pam_verification_interface.html:536
 msgid "Завантажена вибірка недоступна в цій вкладці."
 msgstr "The uploaded sample is unavailable in this tab."
 
-#: app/pam/templates/pam_verification_interface.html:504
-#: app/pam/templates/pam_verification_interface.html:525
+#: app/pam/templates/pam_verification_interface.html:539
+#: app/pam/templates/pam_verification_interface.html:560
 msgid "верифікувати всі сегменти"
 msgstr "verify all segments"
 
-#: app/pam/templates/pam_verification_interface.html:520
+#: app/pam/templates/pam_verification_interface.html:555
 msgid "Черга звужена до клітинки атласу"
 msgstr "Queue restricted to the atlas cell"
 
-#: app/pam/templates/pam_verification_interface.html:521
+#: app/pam/templates/pam_verification_interface.html:556
 msgid "Черга звужена до одного вікна"
 msgstr "The queue is narrowed to one window"
 
-#: app/pam/templates/pam_verification_interface.html:575
+#: app/pam/templates/pam_verification_interface.html:610
 msgid "Коментар до позначки (за бажанням):"
 msgstr "Comment on the flag (optional):"
 
-#: app/pam/templates/pam_verification_interface.html:623
+#: app/pam/templates/pam_verification_interface.html:658
 msgid "Виправлення попередньої відповіді. Виберіть правильний варіант."
 msgstr "Editing your previous answer. Choose the correct option."
 
-#: app/pam/templates/pam_verification_interface.html:944
+#: app/pam/templates/pam_verification_interface.html:1003
 msgid "Помилка завантаження сегменту"
 msgstr "Error loading segment."
 
-#: app/pam/templates/pam_verification_interface.html:995
+#: app/pam/templates/pam_verification_interface.html:1053
 msgid "© Записи належать"
 msgstr "© Recordings belong to"
 
-#: app/pam/templates/pam_verification_interface.html:995
+#: app/pam/templates/pam_verification_interface.html:1053
 msgid "Копіювання і поширення заборонене."
 msgstr "Copying and redistribution are prohibited."
 
-#: app/pam/templates/pam_verification_interface.html:996
+#: app/pam/templates/pam_verification_interface.html:1054
 msgid ""
 "© Записи належать установі, яка веде спостереження. Копіювання і "
 "поширення заборонене."
@@ -6708,44 +6722,44 @@ msgstr ""
 "© Recordings belong to the institution running the survey. Copying and "
 "redistribution are prohibited."
 
-#: app/pam/templates/pam_verification_interface.html:1052
-#: app/pam/templates/pam_verification_interface.html:1112
+#: app/pam/templates/pam_verification_interface.html:1110
+#: app/pam/templates/pam_verification_interface.html:1170
 msgid "Помилка збереження"
 msgstr "Save error:"
 
-#: app/pam/templates/pam_verification_interface.html:1053
+#: app/pam/templates/pam_verification_interface.html:1111
 msgid "Коментар не збережено: "
 msgstr "Comment not saved: "
 
-#: app/pam/templates/pam_verification_interface.html:1065
+#: app/pam/templates/pam_verification_interface.html:1123
 msgid "Немає активного сегменту для верифікації"
 msgstr "No active segment for verification"
 
-#: app/pam/templates/pam_verification_interface.html:1091
+#: app/pam/templates/pam_verification_interface.html:1149
 msgid "Верифікацію збережено! (Підтверджено)"
 msgstr "Verification saved! (Confirmed)"
 
-#: app/pam/templates/pam_verification_interface.html:1092
+#: app/pam/templates/pam_verification_interface.html:1150
 msgid "Верифікацію збережено! (Відхилено)"
 msgstr "Verification saved! (Rejected)"
 
-#: app/pam/templates/pam_verification_interface.html:1093
+#: app/pam/templates/pam_verification_interface.html:1151
 msgid "Позначено «не знаю» — більше не показуватиметься вам"
 msgstr "Marked \"don't know\" — you won't see it again"
 
-#: app/pam/templates/pam_verification_interface.html:1094
+#: app/pam/templates/pam_verification_interface.html:1152
 msgid "Сегмент пропущено"
 msgstr "(Segment skipped)"
 
-#: app/pam/templates/pam_verification_interface.html:1098
+#: app/pam/templates/pam_verification_interface.html:1156
 msgid "Сегмент відхилено (3+ «не знаю») і більше не показуватиметься"
 msgstr "Segment discarded (3+ \"don't know\") and will no longer be shown"
 
-#: app/pam/templates/pam_verification_interface.html:1113
+#: app/pam/templates/pam_verification_interface.html:1171
 msgid "Помилка: "
 msgstr "Error: "
 
-#: app/pam/templates/pam_verification_interface.html:1151
+#: app/pam/templates/pam_verification_interface.html:1209
 msgid "опрацьовано за цим фільтром"
 msgstr "done for this filter"
 

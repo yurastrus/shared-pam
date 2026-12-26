@@ -136,7 +136,7 @@
                             <div id="playback-line" role="slider" tabindex="0"
                                  aria-label="{{ _('Позиція відтворення') }}"></div>
                             
-                            <!-- Boundary lines for the central region (long files only) -->
+                            <!-- Boundaries of the 3 s to be verified (longer clips only) -->
                             <!-- Time and frequency under the pointer (2026-12-17). -->
                             <div id="spectro-pointer" class="spectro-pointer" aria-hidden="true"></div>
                             <div id="region-start-line" class="region-line"></div>
@@ -164,9 +164,15 @@
                                 {{ _('Ваш браузер не підтримує аудіо плеєр.') }}
                             </audio>
                             <label class="loop-toggle" for="loop-toggle"
-                                   title="{{ _('Аудіо грає по колу; після вашого вибору наступне вмикається автоматично') }}">
-                                <input type="checkbox" id="loop-toggle">
-                                <span>🔁 {{ _('Цикл (автоповтор)') }}</span>
+                                   title="{{ _('Цикл (автоповтор)') }}. {{ _('Аудіо грає по колу; після вашого вибору наступне вмикається автоматично') }}">
+                                <input type="checkbox" id="loop-toggle" aria-label="{{ _('Цикл (автоповтор)') }}">
+                                <span aria-hidden="true">🔁</span>
+                            </label>
+                            {# Only for clips longer than the window; unticked again with every segment. #}
+                            <label class="loop-toggle" id="full-segment-label" for="full-segment-toggle" hidden
+                                   title="{{ _('Грати весь сегмент') }}. {{ _('Без галочки грає лише 3-секундне вікно між жовтими лініями: саме його треба верифікувати. З новим сегментом галочка знімається.') }}">
+                                <input type="checkbox" id="full-segment-toggle" aria-label="{{ _('Грати весь сегмент') }}">
+                                <span aria-hidden="true">↔️</span>
                             </label>
                             <button type="button" id="verify-theme-toggle" class="spectro-theme-btn"
                                     aria-pressed="false" title="{{ _('Темна тема') }}">🌙</button>
@@ -677,33 +683,56 @@ $(document).ready(function() {
         });
     }
 
-    // --- Yellow boundary line logic (10-second files). ---
+    // --- The window to be verified (2026-12-26). ---
+    // A clip may be longer than the 3 s the classifier judged. Until "whole segment" is
+    // ticked only that window plays; the tick is dropped with every new segment, so the
+    // answer is about the window and not about something heard next to it.
+    const WINDOW_SECONDS = 3;
+    const fullToggle = document.getElementById('full-segment-toggle');
+    let playWindow = null;      // {from, to}; null = the clip is no longer than the window
+
+    function windowOnly() { return !!playWindow && !fullToggle.checked; }
+
+    function resetPlayWindow() {
+        playWindow = null;
+        fullToggle.checked = false;
+        $('#full-segment-label').prop('hidden', true);
+        $('#region-start-line, #region-end-line').hide();
+    }
+
+    // Keep playback inside the window: before it, or past its end with the loop on, go to
+    // its start; past its end without the loop, stop there.
+    function keepInWindow() {
+        if (!windowOnly() || isDragging || audioPlayer.paused || audioPlayer.seeking) return;
+        const t = audioPlayer.currentTime;
+        if (t >= playWindow.to) {
+            if (!audioPlayer.loop) audioPlayer.pause();
+            audioPlayer.currentTime = playWindow.from;
+        } else if (t < playWindow.from - 0.05) {
+            audioPlayer.currentTime = playWindow.from;
+        }
+    }
+
     audioPlayer.addEventListener('loadedmetadata', function() {
         const duration = audioPlayer.duration;
-        const startLine = $('#region-start-line');
-        const endLine = $('#region-end-line');
-
-        // Audio longer than 4 s means this is a 10-second file.
-        if (duration > 4) {
-            // Central 3 seconds.
-            const centerStart = (duration - 3) / 2; // e.g. (10-3)/2 = 3.5
-            const centerEnd = centerStart + 3;      // 3.5 + 3 = 6.5
-
-            // Width of the plot area (excluding axis padding).
-            const plotAreaWidth = 100 - SPECTROGRAM_PADDING_LEFT_PERCENT - SPECTROGRAM_PADDING_RIGHT_PERCENT;
-
-            // Calculate line positions as percentages.
-            const startPosPercent = SPECTROGRAM_PADDING_LEFT_PERCENT + (centerStart / duration) * plotAreaWidth;
-            const endPosPercent = SPECTROGRAM_PADDING_LEFT_PERCENT + (centerEnd / duration) * plotAreaWidth;
-
-            startLine.css('left', startPosPercent + '%').show();
-            endLine.css('left', endPosPercent + '%').show();
-        } else {
-            // For standard 3-second files, no boundary lines needed.
-            startLine.hide();
-            endLine.hide();
+        const start = Number(currentSegment && currentSegment.window_start_s) || 0;
+        const from = Math.max(0, start), to = Math.min(duration, start + WINDOW_SECONDS);
+        if (!(duration > WINDOW_SECONDS + 0.25) || !(to > from)) return;
+        playWindow = {from: from, to: to};
+        $('#full-segment-label').prop('hidden', false);
+        const plotAreaWidth = 100 - SPECTROGRAM_PADDING_LEFT_PERCENT - SPECTROGRAM_PADDING_RIGHT_PERCENT;
+        $('#region-start-line').css('left', SPECTROGRAM_PADDING_LEFT_PERCENT + from / duration * plotAreaWidth + '%').show();
+        $('#region-end-line').css('left', SPECTROGRAM_PADDING_LEFT_PERCENT + to / duration * plotAreaWidth + '%').show();
+        if (windowOnly() && from > 0) audioPlayer.currentTime = from;
+    });
+    // Play pressed with the line outside the window (a click on the spectrogram, a drag).
+    audioPlayer.addEventListener('play', function() {
+        if (windowOnly() && (audioPlayer.currentTime < playWindow.from || audioPlayer.currentTime >= playWindow.to)) {
+            audioPlayer.currentTime = playWindow.from;
         }
     });
+    audioPlayer.addEventListener('timeupdate', keepInWindow); // background tab: no animation frames
+    fullToggle.addEventListener('change', keepInWindow);
 
     // --- Sync playback line with audio. ---
 
@@ -732,6 +761,7 @@ $(document).ready(function() {
     // than timeupdate (~4 times/s). timeupdate stays as a fallback
     // (background tab, where the browser pauses RAF).
     function rafTick() {
+        keepInWindow();
         updatePlaybackLine();
         if (!audioPlayer.paused && !audioPlayer.ended) {
             rafId = requestAnimationFrame(rafTick);
@@ -1010,8 +1040,7 @@ $(document).ready(function() {
      * @param {object} segment - Segment object from the API.
      */
     function displaySegment(segment) {
-        // Reset boundary lines before loading a new segment.
-        $('#region-start-line, #region-end-line').hide();
+        resetPlayWindow();
 
         updateFlagButton();
         showComment(segment);

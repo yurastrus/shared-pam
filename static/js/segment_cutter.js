@@ -218,6 +218,11 @@ async function cutDecoded(file, startSec, durSec) {
     return encodeWav(channels, sr);
 }
 
+    function windowStart(seg, shift) {
+        const start = seg.start_s || 0;
+        return start - Math.max(0, start + (shift || 0));
+    }
+
     // Cut one planned segment out of its recording. `duration` and `shift` are
     // the operator's choices; a negative start is clamped, since a detection at
     // second 0 with a negative shift is still a valid clip.
@@ -254,6 +259,8 @@ async function cutDecoded(file, startSec, durSec) {
             fd.append('location_name', seg.location_name || '');
             const modelId = (seg.model_id != null) ? seg.model_id : opts.modelId;
             if (modelId != null && modelId !== '') fd.append('model_id', modelId);
+            // Where the detection sits in the clip, so the verifier hears exactly that window.
+            fd.append('window_start_s', windowStart(seg, opts.shift));
             if (opts.selectionMethod) fd.append('selection_method', opts.selectionMethod);
             if (seg.recorded_date) fd.append('recorded_date', seg.recorded_date);
             if (seg.recorded_time) fd.append('recorded_time', seg.recorded_time);

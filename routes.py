@@ -14,7 +14,7 @@ import pandas as pd
 from .pam_upload_utils import process_zip_archive, get_upload_statistics
 from .pam_import_utils import IMPORTERS, PAMImportProcessor
 from .pam_segment_sampling import (
-    run_stratified_sample, save_and_register_segment,
+    run_stratified_sample, save_and_register_segment, clean_window_start,
     get_earliest_recording_year, ALLOWED_SEGMENT_DURATIONS,
     build_segment_filename, _location_token, EARLIEST_YEAR_FLOOR, MAX_SAMPLE_PER_SPECIES,
 )
@@ -192,11 +192,14 @@ def segment_access_sql_for(user, seg_alias='seg'):
     if not inst_ids:
         return public_cond, {}
 
-    inst_cond = (f"EXISTS (SELECT 1 FROM recordings r_acc "
-                 f"JOIN location_institutions li_acc ON r_acc.location_id = li_acc.location_id "
-                 f"WHERE r_acc.recording_id = {seg_alias}.recording_id "
-                 f"AND li_acc.institution_id = ANY(:access_inst_ids))")
-    return f"({public_cond} OR {inst_cond})", {"access_inst_ids": inst_ids}
+    # One EXISTS, not "public OR own": Postgres turns it into a single join, while
+    # an OR of two makes it read all recordings twice (0.8 s against 0.26 s).
+    return (f"EXISTS (SELECT 1 FROM recordings r_acc "
+            f"WHERE r_acc.recording_id = {seg_alias}.recording_id "
+            f"AND r_acc.location_id IN (SELECT l_pub.location_id FROM locations l_pub "
+            f"WHERE l_pub.visibility_level = 0 OR EXISTS (SELECT 1 FROM location_institutions li_acc "
+            f"WHERE li_acc.location_id = l_pub.location_id "
+            f"AND li_acc.institution_id = ANY(:access_inst_ids))))"), {"access_inst_ids": inst_ids}
 
 
 def has_pam_export_access():
@@ -2179,7 +2182,8 @@ def api_next_verification_segment(lang_code):
                                ', ' ORDER BY i_own.name_uk)
                       FROM location_institutions li_own
                       JOIN institutions i_own ON i_own.id = li_own.institution_id
-                     WHERE li_own.location_id = r.location_id) AS rights_holder
+                     WHERE li_own.location_id = r.location_id) AS rights_holder,
+                   seg.window_start_s
             FROM segments seg
             JOIN species s ON seg.species_id = s.species_id
             LEFT JOIN recordings r ON seg.recording_id = r.recording_id
@@ -2236,6 +2240,8 @@ def api_next_verification_segment(lang_code):
             # "Common name (Scientific name)" string.
             'scientific_name': scientific_name,
             'audio_url': audio_url,
+            # Second of the clip where the 3 s to be judged begin (NULL = the clip starts with them).
+            'window_start_s': result[13] or 0,
             # Upper limit of the page's frequency sliders (Nyquist = rate / 2).
             # Header read only; None when the file cannot be read.
             'sample_rate': sample_rate_of(result[6]) if result[6] else None,
@@ -6533,6 +6539,7 @@ def api_sample_upload_segment(lang_code):
             # How the plan chose it. Missing (a page opened before the deploy)
             # stays unknown and out of the accuracy metrics.
             'selection_method': clean_method(request.form.get('selection_method')),
+            'window_start_s': clean_window_start(request.form.get('window_start_s')),
         }
         if not meta['species_id'] or not meta['detection_id'] or not meta['segment_filename']:
             return jsonify({'success': False, 'error': 'Missing required metadata'}), 400

@@ -1487,6 +1487,8 @@ body.dark-theme .verification-container .verification-buttons #verify-flag:hover
     white-space: nowrap;
     font-size: 0.9rem;
 }
+/* The display above would beat the hidden attribute. */
+.verification-container .loop-toggle[hidden] { display: none; }
 .verification-container .loop-toggle input { width: 16px; height: 16px; cursor: pointer; }
 .verification-container .segment-info {
     background-color: var(--card-bg);
