@@ -3459,6 +3459,13 @@ select.select2-hidden-accessible { width: 1px !important; }
 .su-step-num { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:#0d6efd; color:#fff; font-size:0.8rem; margin-right:8px; }
 .su-title { font-weight:600; font-size:0.95rem; margin-bottom:10px; }
 .su-help { color:#6c757d; font-size:0.8rem; }
+.su-species { border:1px solid #ced4da; border-radius:6px; background:#fff; font-size:0.875rem; }
+.su-species-picked { max-height:160px; overflow-y:auto; padding:6px 10px; border-bottom:2px solid #adb5bd; background:#f1f6ff; }
+.su-species-picked[hidden] { display:none; }
+.su-species-rest { height:230px; overflow-y:auto; padding:6px 10px; }
+.su-species-row { display:flex; align-items:baseline; gap:8px; margin:0; padding:2px 0; font-weight:400; cursor:pointer; }
+.su-species-row .form-check-input { flex:none; margin:0; position:relative; top:2px; }
+.su-species-missing { color:#6c757d; }
 .su-ecoregion-row {
     display: flex;
     flex-wrap: nowrap;

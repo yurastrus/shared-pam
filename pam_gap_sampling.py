@@ -97,7 +97,7 @@ def _candidate_query(conf_column, with_upper_bound):
         ), eligible_species AS (
             SELECT s.species_id, s.scientific_name, s.redbook2021 IS NOT NULL AS is_redbook
             FROM species s
-            WHERE (:species_name = '' OR s.scientific_name = :species_name)
+            WHERE (:all_species OR s.scientific_name = ANY(CAST(:species_names AS text[])))
               AND (:class_name = '' OR s.class = :class_name)
               AND (:order_name = '' OR s.order_rank = :order_name)
               AND (:family_name = '' OR s.family = :family_name)
@@ -150,7 +150,7 @@ def plan_gap_sample(conn, *, access_sql, params, sample_size, model_id, conf_col
             LEFT JOIN recordings r ON r.recording_id = seg.recording_id
             LEFT JOIN detections d ON d.detection_id = seg.detection_id
             WHERE ({access_sql}) AND (:is_admin OR s.required_role IS NULL OR s.required_role = ANY(:roles))
-              AND (:species_name = '' OR s.scientific_name = :species_name)
+              AND (:all_species OR s.scientific_name = ANY(CAST(:species_names AS text[])))
               AND ((seg.status = 'completed' AND seg.verification_count >= 2 AND {POSITIVE_CONSENSUS})
                    OR (seg.status = 'pending' AND seg.confidence_level >= :plausible))
         )
@@ -185,7 +185,7 @@ def plan_gap_sample(conn, *, access_sql, params, sample_size, model_id, conf_col
             break
         plan = prioritize_candidates(
             candidates, history, sample_size,
-            balance_species=not params['species_name'],
+            balance_species=len(params['species_names']) != 1,
             balance_institutions=len(params['institution_ids']) != 1,
         )
         if len(plan) == sample_size and all(row['novelty'] for row in plan):

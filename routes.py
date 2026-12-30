@@ -15,7 +15,7 @@ from .pam_upload_utils import process_zip_archive, get_upload_statistics
 from .pam_import_utils import IMPORTERS, PAMImportProcessor
 from .pam_segment_sampling import (
     run_stratified_sample, save_and_register_segment, clean_window_start,
-    get_earliest_recording_year, ALLOWED_SEGMENT_DURATIONS,
+    get_earliest_recording_year, SAMPLE_CLIP_SHIFTS, DEFAULT_SAMPLE_CLIP,
     build_segment_filename, _location_token, EARLIEST_YEAR_FLOOR, MAX_SAMPLE_PER_SPECIES,
 )
 from app.utils.decorators import role_required
@@ -1918,8 +1918,9 @@ def _verification_sample_scope():
         return [], {}
     body = request.get_json(silent=True)
     ids = body.get('segment_ids') if isinstance(body, dict) else None
-    # The stratified sampler rounds up each of at most 50 strata.
-    if (not isinstance(ids, list) or len(ids) > MAX_SAMPLE_PER_SPECIES + 49
+    # The stratified sampler rounds up each of at most 50 strata, per species.
+    if (not isinstance(ids, list)
+            or len(ids) > MAX_EXPORT_SPECIES * (MAX_SAMPLE_PER_SPECIES + 49)
             or any(type(value) is not int or not 0 < value < 2**63 for value in ids)):
         raise ValueError('Invalid segment_ids')
     return ["seg.id = ANY(CAST(:sample_ids AS bigint[]))"], {'sample_ids': ids}
@@ -5864,7 +5865,7 @@ def _sample_managed_location_ids(conn, location_ids=None):
     return [r.location_id for r in rows]
 
 
-#: Species per local export: one subfolder and one sampling query each.
+#: Species per sample or local export: one sampling query each.
 MAX_EXPORT_SPECIES = 20
 
 
@@ -5945,7 +5946,8 @@ def sample_upload(lang_code):
             ecoregions=[e for e in all_ecoregions(conn, lang_code)
                         if any(loc['ecoregion'] == e['id'] for loc in locations_dict.values())],
             locations_data=list(locations_dict.values()),
-            segment_durations=list(ALLOWED_SEGMENT_DURATIONS),
+            clip_shifts=SAMPLE_CLIP_SHIFTS,
+            default_clip=DEFAULT_SAMPLE_CLIP,
             models=models,
             reference_model_id=reference_id,
             earliest_year=earliest_year,
@@ -6233,7 +6235,8 @@ def api_sample_recording_locations(lang_code):
 def api_sample_prepare(lang_code):
     """Draw a confidence-stratified detection sample for a species + locations.
 
-    JSON body: species_name, location_ids[], confidence_threshold,
+    JSON body: species_name or species_names[] (several species, ``sample_size``
+    is then the limit per species), location_ids[], confidence_threshold,
     confidence_max, n_strata, sample_size, month_start, month_end, year_start,
     year_end. Returns the list of detections to cut client-side.
 
@@ -6243,12 +6246,11 @@ def api_sample_prepare(lang_code):
 
     ``destination: "local"`` asks for an export plan instead: the browser
     copies or cuts into a local folder and nothing reaches the server. It
-    takes ``species_names[]`` (several species, one subfolder each),
-    ``verification`` / ``verdict`` (VERIFICATION_FILTERS / VERDICT_FILTERS)
-    and ``unit`` (``segments`` or ``files``); ``sample_size`` is then the
-    limit per species. Detections already cut are included, because an
-    export is about what the archive holds. Without ``destination`` the
-    request and the answer are exactly the server-upload ones.
+    takes ``verification`` / ``verdict`` (VERIFICATION_FILTERS / VERDICT_FILTERS)
+    and ``unit`` (``segments`` or ``files``). Detections already cut are
+    included, because an export is about what the archive holds. Without
+    ``destination`` and ``species_names`` the request and the answer are
+    exactly the historical server-upload ones.
     """
     from .pam_segment_sampling import VERDICT_FILTERS, VERIFICATION_FILTERS
 
@@ -6259,15 +6261,15 @@ def api_sample_prepare(lang_code):
         species_name = (data.get('species_name') or '').strip()
         location_ids = [int(x) for x in (data.get('location_ids') or []) if str(x).isdigit()]
         species_names = [species_name] if species_name else []
+        raw_names = data.get('species_names')
+        if raw_names is not None:
+            if not isinstance(raw_names, list) or any(not isinstance(n, str) for n in raw_names):
+                return jsonify({'success': False, 'error': 'species_names must be a list'}), 400
+            species_names = list(dict.fromkeys(n.strip() for n in raw_names if n.strip()))
+        if len(species_names) > MAX_EXPORT_SPECIES:
+            return jsonify({'success': False,
+                            'error': f'at most {MAX_EXPORT_SPECIES} species'}), 400
         if local_export:
-            raw_names = data.get('species_names')
-            if raw_names is not None:
-                if not isinstance(raw_names, list) or any(not isinstance(n, str) for n in raw_names):
-                    return jsonify({'success': False, 'error': 'species_names must be a list'}), 400
-                species_names = list(dict.fromkeys(n.strip() for n in raw_names if n.strip()))
-            if len(species_names) > MAX_EXPORT_SPECIES:
-                return jsonify({'success': False,
-                                'error': f'at most {MAX_EXPORT_SPECIES} species'}), 400
             verification = data.get('verification') or 'any'
             verdict = data.get('verdict') or 'any'
             unit = data.get('unit') or 'segments'
@@ -6350,42 +6352,35 @@ def api_sample_prepare(lang_code):
         from .utils import get_model_conf_columns
         conf_column = get_model_conf_columns(conn).get(model_id, 'confidence')
 
+        extra = {}
         if local_export:
-            segments, per_species = [], []
-            for name in species_names:
-                plan = run_stratified_sample(
-                    name, location_ids,
-                    confidence_threshold=conf_thr, n_strata=n_strata,
-                    sample_size=sample_size, conn=conn,
-                    model_id=model_id, conf_column=conf_column,
-                    confidence_max=conf_max,
-                    month_start=month_start, month_end=month_end,
-                    year_start=year_start, year_end=year_end,
-                    date_from=date_from, date_to=date_to,
-                    skip_sampled=False, verification=verification,
-                    verdict=verdict, per_recording=(unit == 'files'),
-                )
-                for item in plan:
-                    item['species_name'] = name
-                segments.extend(plan)
-                per_species.append({'species_name': name, 'count': len(plan)})
-            return jsonify({'success': True, 'count': len(segments),
-                            'model_id': model_id, 'segments': segments,
-                            'destination': 'local', 'unit': unit,
-                            'per_species': per_species})
-
-        segments = run_stratified_sample(
-            species_name, location_ids,
-            confidence_threshold=conf_thr, n_strata=n_strata,
-            sample_size=sample_size, conn=conn,
-            model_id=model_id, conf_column=conf_column,
-            confidence_max=conf_max,
-            month_start=month_start, month_end=month_end,
-            year_start=year_start, year_end=year_end,
-            date_from=date_from, date_to=date_to,
-        )
-        return jsonify({'success': True, 'count': len(segments),
-                        'model_id': model_id, 'segments': segments})
+            extra = {'skip_sampled': False, 'verification': verification,
+                     'verdict': verdict, 'per_recording': unit == 'files'}
+        elif len(species_names) > 1:
+            extra = {'part_counter': defaultdict(int)}
+        segments, per_species = [], []
+        for name in species_names:
+            plan = run_stratified_sample(
+                name, location_ids,
+                confidence_threshold=conf_thr, n_strata=n_strata,
+                sample_size=sample_size, conn=conn,
+                model_id=model_id, conf_column=conf_column,
+                confidence_max=conf_max,
+                month_start=month_start, month_end=month_end,
+                year_start=year_start, year_end=year_end,
+                date_from=date_from, date_to=date_to, **extra,
+            )
+            for item in plan:
+                item['species_name'] = name
+            segments.extend(plan)
+            per_species.append({'species_name': name, 'count': len(plan)})
+        answer = {'success': True, 'count': len(segments),
+                  'model_id': model_id, 'segments': segments}
+        if local_export or raw_names is not None:
+            answer['per_species'] = per_species
+        if local_export:
+            answer.update(destination='local', unit=unit)
+        return jsonify(answer)
     except Exception as e:
         current_app.logger.error(f"api_sample_prepare error: {e}", exc_info=True)
         return jsonify({'success': False, 'error': 'Failed to prepare sample'}), 500
@@ -6405,6 +6400,7 @@ def api_sample_prepare_gaps(lang_code):
     if not isinstance(data, dict):
         return jsonify({'success': False, 'error': 'Invalid sample parameters'}), 400
     species_name = data.get('species_name', '')
+    species_names = data.get('species_names', [species_name] if species_name else [])
     location_ids = data.get('location_ids', [])
     institution_id = data.get('institution_id')
     institution_ids = data.get('institution_ids', [institution_id] if institution_id is not None else [])
@@ -6413,7 +6409,9 @@ def api_sample_prepare_gaps(lang_code):
     taxonomy = {key: data.get(key, '') for key in (
         'class_name', 'order_name', 'family_name', 'genus_name',
     )}
-    if (not isinstance(species_name, str) or not isinstance(location_ids, list)
+    if (not isinstance(species_names, list) or len(species_names) > MAX_EXPORT_SPECIES
+            or any(not isinstance(name, str) for name in species_names)
+            or not isinstance(location_ids, list)
             or any(not isinstance(value, str) for value in taxonomy.values())
             or any(type(value) is not int or not 0 < value < 2**31 for value in location_ids)
             or not isinstance(institution_ids, list)
@@ -6429,7 +6427,7 @@ def api_sample_prepare_gaps(lang_code):
     if not is_admin and (not managed_ids or not set(institution_ids).issubset(managed_ids)):
         return jsonify({'success': False, 'error': 'Access denied to this institution'}), 403
 
-    species_name = species_name.strip()
+    species_names = list(dict.fromkeys(name.strip() for name in species_names if name.strip()))
     access_sql, access_params = _segment_access_sql('seg')
     params = {
         **access_params,
@@ -6437,7 +6435,8 @@ def api_sample_prepare_gaps(lang_code):
         'is_admin': is_admin,
         'managed_ids': managed_ids,
         'roles': pam_access.role_names(current_user),
-        'species_name': species_name,
+        'all_species': not species_names,
+        'species_names': species_names,
         'all_institutions': not institution_ids,
         'institution_ids': sorted(set(institution_ids)),
         'all_locations': not location_ids,
@@ -6446,7 +6445,7 @@ def api_sample_prepare_gaps(lang_code):
     try:
         model_id, _ = _resolve_model_choice(model_id)
         with get_pam_db_connection() as conn:
-            if species_name and not _sample_species_allowed(conn, species_name):
+            if not all(_sample_species_allowed(conn, name) for name in species_names):
                 return jsonify({'success': False, 'error': 'Access denied to this species'}), 403
             conf_column = get_model_conf_columns(conn).get(model_id, 'confidence')
             segments, search_limited = plan_gap_sample(

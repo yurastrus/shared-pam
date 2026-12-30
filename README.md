@@ -607,12 +607,26 @@ A clip cut from FLAC is byte-identical to the same clip cut from the WAV:
 `tests/test_pam_flac_cut_identity.py` runs the real cutter in headless Chrome
 and pins all of this against the source samples.
 
+### Clip length and species on the sample uploader (since 2026-12-30)
+
+* Clip lengths are 3 and 9 s (`SAMPLE_CLIP_SHIFTS`), 9 s by default with a start
+  shift of -3 s: 3 s before the detection, the detection, 3 s after, like the
+  server cutter (`audio_cut.clip_window`). Changing the length sets its shift. At
+  the start of a recording the clip is still 9 s long here, the server's is shorter.
+  The segment-window page keeps its own list (`ALLOWED_SEGMENT_DURATIONS`).
+* Species are ticked, up to `MAX_EXPORT_SPECIES` = 20. Ticked ones stand above a
+  line and stay there through search, taxonomy filters and location changes; one
+  without detections at the chosen locations is greyed out and not requested.
+* `/prepare` takes `species_names[]` for both destinations and `sample_size` is the
+  limit per species. The `_partN` counter is shared by the species of a server
+  plan, because the clip name does not hold the species and equal names are refused
+  as duplicates. `/prepare-gaps` takes `species_names[]` too, there the size is the total.
+
 ### Local export from the sample uploader (since 2026-11-25)
 
 The sample-upload page has a **destination** switch. "To the server" is the
 original page and stays the default; every deep link (species dashboard,
-co-occurrence map, verification priorities) lands there and sends exactly the
-old `/prepare` body. "To a local folder" runs the same filters the other way:
+co-occurrence map, verification priorities) lands there. "To a local folder" runs the same filters the other way:
 the server plans, the browser finds the recordings through the same folder
 index and writes into an output folder the operator picks. Nothing is uploaded.
 

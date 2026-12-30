@@ -44,6 +44,11 @@ _RECORDING_STEM_RE = re.compile(r'^([A-Za-z0-9\-]+)_(\d{8})_(\d{6})$')
 
 # Sane bounds for the UI-selectable knobs, enforced server-side too.
 ALLOWED_SEGMENT_DURATIONS = (3, 5, 10)
+# Clip lengths of the sample-upload page -> the start shift that goes with each.
+# 9 s is what the server cutter makes (audio_cut.clip_window): 3 s before the
+# detection, the detection, 3 s after. 3 s is the bare detection.
+SAMPLE_CLIP_SHIFTS = {3: 0, 9: -3}
+DEFAULT_SAMPLE_CLIP = 9
 MAX_SAMPLE_PER_SPECIES = 5000
 
 # Earliest recording year, cached for the process lifetime. The floor moves only
@@ -325,7 +330,7 @@ def run_stratified_sample(species_name, location_ids, confidence_threshold=0.1,
                           year_start=None, year_end=None,
                           date_from=None, date_to=None,
                           skip_sampled=True, verification=None, verdict=None,
-                          per_recording=False):
+                          per_recording=False, part_counter=None):
     """Draw a confidence-stratified detection sample for one species + model.
 
     Mirrors ``produce_random_segments.R``: split the confidence range into
@@ -364,6 +369,8 @@ def run_stratified_sample(species_name, location_ids, confidence_threshold=0.1,
     ``skip_sampled`` / ``verification`` / ``verdict`` / ``per_recording``
         the local-export switches, see ``build_sampling_query``. Their
         defaults reproduce the server-upload sample exactly.
+    ``part_counter``
+        shared by the species of one plan, see ``format_sample_plan``.
 
     Returns a list of plain dicts (JSON-serialisable) — one per sampled
     detection — carrying everything the browser needs to cut + label the clip.
@@ -425,14 +432,21 @@ def run_stratified_sample(species_name, location_ids, confidence_threshold=0.1,
         if own_conn and conn is not None:
             conn.close()
 
-    return format_sample_plan(rows, model_id)
+    return format_sample_plan(rows, model_id, part_counter)
 
 
-def format_sample_plan(rows, model_id):
-    """Format detection rows for the browser cutter, including mixed-species plans."""
+def format_sample_plan(rows, model_id, part_counter=None):
+    """Format detection rows for the browser cutter, including mixed-species plans.
+
+    Pass one ``part_counter`` (a ``defaultdict(int)``) to several calls that make up
+    one plan: the file name does not hold the species, so two species heard in the
+    same second with the same score would otherwise get the same name, and the
+    second would be refused as a duplicate on upload.
+    """
     # Assign a per-recording part counter, exactly like the R script, so two
     # detections from the same recording get _part1, _part2, ... .
-    part_counter = defaultdict(int)
+    if part_counter is None:
+        part_counter = defaultdict(int)
     result = []
     for row in rows:
         rec_filename = row['rec_filename']
