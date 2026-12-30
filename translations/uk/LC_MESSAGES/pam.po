@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 12:39+0200\n"
+"POT-Creation-Date: 2026-12-30 14:00+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -86,11 +86,11 @@ msgstr ""
 msgid "Сегмент не знайдено."
 msgstr ""
 
-#: app/pam/routes.py:359 app/pam/templates/pam_verification_interface.html:624
+#: app/pam/routes.py:359 app/pam/templates/pam_verification_interface.html:625
 msgid "Сегмент позначено на повторний розгляд."
 msgstr ""
 
-#: app/pam/routes.py:364 app/pam/templates/pam_verification_interface.html:627
+#: app/pam/routes.py:364 app/pam/templates/pam_verification_interface.html:628
 msgid "Помилка позначення сегмента."
 msgstr ""
 
@@ -2205,7 +2205,7 @@ msgstr ""
 #: app/pam/templates/pam_cooccurrence.html:844
 #: app/pam/templates/pam_cooccurrence.html:876
 #: app/pam/templates/pam_cooccurrence.html:897
-#: app/pam/templates/pam_verification_interface.html:796
+#: app/pam/templates/pam_verification_interface.html:797
 msgid "с"
 msgstr ""
 
@@ -2295,7 +2295,7 @@ msgstr ""
 
 #: app/pam/templates/pam_cooccurrence.html:475
 #: app/pam/templates/pam_segment_window.html:181
-#: app/pam/templates/pam_verification_interface.html:543
+#: app/pam/templates/pam_verification_interface.html:544
 msgid "вікон"
 msgstr ""
 
@@ -5564,7 +5564,7 @@ msgid "вибрано"
 msgstr ""
 
 #: app/pam/templates/pam_soundscape.html:143
-#: app/pam/templates/pam_verification_interface.html:796
+#: app/pam/templates/pam_verification_interface.html:797
 msgid "Гц"
 msgstr ""
 
@@ -6045,11 +6045,11 @@ msgid "Порядок подачі сегментів"
 msgstr ""
 
 #: app/pam/templates/pam_verification_interface.html:26
-msgid "Ближчі до консенсусу (звичайний режим)"
+msgid "Найбільша користь (за пріоритетами)"
 msgstr ""
 
 #: app/pam/templates/pam_verification_interface.html:27
-msgid "Найбільша користь (за пріоритетами)"
+msgid "Ближчі до консенсусу"
 msgstr ""
 
 #: app/pam/templates/pam_verification_interface.html:33
@@ -6312,91 +6312,91 @@ msgstr ""
 msgid "Світла тема"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:535
+#: app/pam/templates/pam_verification_interface.html:536
 msgid "Щойно завантажені сегменти"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:536
+#: app/pam/templates/pam_verification_interface.html:537
 msgid "Завантажена вибірка недоступна в цій вкладці."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:539
-#: app/pam/templates/pam_verification_interface.html:560
+#: app/pam/templates/pam_verification_interface.html:540
+#: app/pam/templates/pam_verification_interface.html:561
 msgid "верифікувати всі сегменти"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:555
+#: app/pam/templates/pam_verification_interface.html:556
 msgid "Черга звужена до клітинки атласу"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:556
+#: app/pam/templates/pam_verification_interface.html:557
 msgid "Черга звужена до одного вікна"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:610
+#: app/pam/templates/pam_verification_interface.html:611
 msgid "Коментар до позначки (за бажанням):"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:658
+#: app/pam/templates/pam_verification_interface.html:659
 msgid "Виправлення попередньої відповіді. Виберіть правильний варіант."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1003
+#: app/pam/templates/pam_verification_interface.html:1004
 msgid "Помилка завантаження сегменту"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1053
+#: app/pam/templates/pam_verification_interface.html:1054
 msgid "© Записи належать"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1053
+#: app/pam/templates/pam_verification_interface.html:1054
 msgid "Копіювання і поширення заборонене."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1054
+#: app/pam/templates/pam_verification_interface.html:1055
 msgid ""
 "© Записи належать установі, яка веде спостереження. Копіювання і "
 "поширення заборонене."
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1110
-#: app/pam/templates/pam_verification_interface.html:1170
+#: app/pam/templates/pam_verification_interface.html:1111
+#: app/pam/templates/pam_verification_interface.html:1171
 msgid "Помилка збереження"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1111
+#: app/pam/templates/pam_verification_interface.html:1112
 msgid "Коментар не збережено: "
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1123
+#: app/pam/templates/pam_verification_interface.html:1124
 msgid "Немає активного сегменту для верифікації"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1149
+#: app/pam/templates/pam_verification_interface.html:1150
 msgid "Верифікацію збережено! (Підтверджено)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1150
+#: app/pam/templates/pam_verification_interface.html:1151
 msgid "Верифікацію збережено! (Відхилено)"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1151
+#: app/pam/templates/pam_verification_interface.html:1152
 msgid "Позначено «не знаю» — більше не показуватиметься вам"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1152
+#: app/pam/templates/pam_verification_interface.html:1153
 msgid "Сегмент пропущено"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1156
+#: app/pam/templates/pam_verification_interface.html:1157
 msgid "Сегмент відхилено (3+ «не знаю») і більше не показуватиметься"
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1171
+#: app/pam/templates/pam_verification_interface.html:1172
 msgid "Помилка: "
 msgstr ""
 
-#: app/pam/templates/pam_verification_interface.html:1209
+#: app/pam/templates/pam_verification_interface.html:1210
 msgid "опрацьовано за цим фільтром"
 msgstr ""
 
@@ -7505,5 +7505,8 @@ msgstr ""
 #~ msgstr ""
 
 #~ msgid "— Виберіть вид —"
+#~ msgstr ""
+
+#~ msgid "Ближчі до консенсусу (звичайний режим)"
 #~ msgstr ""
 

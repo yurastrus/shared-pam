@@ -23,8 +23,8 @@
                             <div class="species-select-group">
                                 <label for="verification-sort">{{ _('Порядок подачі сегментів') }}:</label>
                                 <select id="verification-sort" class="form-control" style="width: 100%;">
-                                    <option value="consensus">{{ _('Ближчі до консенсусу (звичайний режим)') }}</option>
                                     <option value="benefit">{{ _('Найбільша користь (за пріоритетами)') }}</option>
+                                    <option value="consensus">{{ _('Ближчі до консенсусу') }}</option>
                                 </select>
                             </div>
                             <div class="species-select-group">
@@ -411,7 +411,8 @@ $(document).ready(function() {
     // them, otherwise the stats and the cascade would describe a different set
     // of segments than the one being served.
     const DEEP = new URLSearchParams(window.location.search);
-    verificationSort.val(DEEP.get('sort_by') === 'benefit' ? 'benefit' : 'consensus');
+    // Default order: greatest benefit (2026-12-30); ?sort_by=consensus keeps the other one.
+    verificationSort.val(DEEP.get('sort_by') === 'consensus' ? 'consensus' : 'benefit');
     verificationSort.select2({
         language: "{{ g.lang_code }}",
         minimumResultsForSearch: Infinity,
