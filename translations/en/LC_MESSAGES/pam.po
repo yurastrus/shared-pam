@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-31 18:42+0200\n"
+"POT-Creation-Date: 2026-12-31 20:18+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -48,26 +48,26 @@ msgstr "not evaluated"
 msgid "недостатньо відомий"
 msgstr "data deficient"
 
-#: app/pam/report_routes.py:123
+#: app/pam/report_routes.py:125
 msgid "Немає установ, для яких можна сформувати звіт."
 msgstr "No institutions you can build a report for."
 
-#: app/pam/report_routes.py:179 app/pam/report_routes.py:250
-#: app/pam/report_routes.py:312
+#: app/pam/report_routes.py:181 app/pam/report_routes.py:252
+#: app/pam/report_routes.py:314
 msgid "Немає доступу до цієї установи."
 msgstr "No access to this institution."
 
-#: app/pam/report_routes.py:182 app/pam/report_routes.py:253
-#: app/pam/report_routes.py:315
+#: app/pam/report_routes.py:184 app/pam/report_routes.py:255
+#: app/pam/report_routes.py:317
 msgid "Неправильний період."
 msgstr "Invalid period."
 
-#: app/pam/report_routes.py:232 app/pam/report_routes.py:324
+#: app/pam/report_routes.py:234 app/pam/report_routes.py:326
 #, python-format
 msgid "Файл не містить придатного полігона (%(e)s)."
 msgstr "The file holds no usable polygon (%(e)s)."
 
-#: app/pam/report_routes.py:308 app/pam/templates/pam_report.html:99
+#: app/pam/report_routes.py:310 app/pam/templates/pam_report.html:99
 msgid ""
 "На цьому сервері не встановлено пакет python-docx, тому звіт сформувати "
 "не можна."
@@ -75,11 +75,11 @@ msgstr ""
 "The python-docx package is not installed on this server, so a report "
 "cannot be built."
 
-#: app/pam/report_routes.py:330
+#: app/pam/report_routes.py:332
 msgid "Невідомі межі."
 msgstr "Unknown boundary."
 
-#: app/pam/report_routes.py:345 app/pam/templates/pam_report.html:146
+#: app/pam/report_routes.py:347 app/pam/templates/pam_report.html:147
 #, python-format
 msgid ""
 "Підтверджені верифікаторами детекції є, але жоден вид не має їх стільки, "
@@ -88,7 +88,7 @@ msgstr ""
 "There are detections confirmed by verifiers, but no species has as many "
 "as the slider asks for (%(n)s). Lower the minimum number of detections."
 
-#: app/pam/report_routes.py:348 app/pam/templates/pam_report.html:141
+#: app/pam/report_routes.py:350 app/pam/templates/pam_report.html:142
 msgid ""
 "За обраний період немає жодної детекції, підтвердженої верифікаторами, "
 "тож звіт з галочкою «Лише верифіковані дані» був би порожнім."
@@ -4564,7 +4564,12 @@ msgid ""
 "звіт не можна переносити в Літопис природи чи інші документи без "
 "перевірки фахівцем. Види Червоної книги потрапляють у звіт лише з "
 "підтвердженою детекцією."
-msgstr "Off: automatic BirdNET detections above the threshold go into the report. Many of them are false, including species that cannot occur on the territory. Such a report must not be copied into the Chronicle of Nature or other documents without a specialist's check. Red Data Book species enter the report only with a confirmed detection."
+msgstr ""
+"Off: automatic BirdNET detections above the threshold go into the report."
+" Many of them are false, including species that cannot occur on the "
+"territory. Such a report must not be copied into the Chronicle of Nature "
+"or other documents without a specialist's check. Red Data Book species "
+"enter the report only with a confirmed detection."
 
 #: app/pam/templates/pam_report.html:71 app/pam/templates/pam_report.html:74
 msgid "Мінімум детекцій виду"
@@ -4586,10 +4591,13 @@ msgstr "Classifier score threshold"
 
 #: app/pam/templates/pam_report.html:84
 msgid ""
-"Детекція BirdNET враховується, якщо бал не нижчий за поріг. Підтверджені "
-"верифікаторами враховуються завжди, відхилені ніколи."
+"Детекція враховується, якщо бал не нижчий за поріг. Для видів, де "
+"перевірені записи показали власний поріг, діє він; їх перелічено у звіті."
+" Підтверджені верифікаторами враховуються завжди, відхилені ніколи."
 msgstr ""
-"A BirdNET detection counts if its score is at or above the threshold. "
+"A detection counts if its score is at or above the threshold. Species whose "
+"checked recordings showed a threshold of their own use that one; the report "
+"lists them. "
 "Detections confirmed by verifiers always count, rejected ones never do."
 
 #: app/pam/templates/pam_report.html:88
@@ -4608,7 +4616,9 @@ msgstr "First year of the comparison"
 msgid ""
 "Береться такий самий проміжок кожного року. Показники за роками рахуються"
 " з автоматичних детекцій; без галочки звіт лише за вибраний період."
-msgstr "The same window of every year is used. Yearly numbers come from automatic detections; without the tick the report covers the selected period only."
+msgstr ""
+"The same window of every year is used. Yearly numbers come from automatic"
+" detections; without the tick the report covers the selected period only."
 
 #: app/pam/templates/pam_report.html:101
 msgid "Сформувати звіт"
@@ -4671,42 +4681,48 @@ msgid "Завантажити ще раз"
 msgstr "Download again"
 
 #: app/pam/templates/pam_report.html:137
+msgid "Що доробити (окремий файл)"
+msgstr "To do (separate file)"
+
+#: app/pam/templates/pam_report.html:138
 msgid "Не вдалося сформувати звіт:"
 msgstr "Could not build the report:"
 
-#: app/pam/templates/pam_report.html:138
+#: app/pam/templates/pam_report.html:139
 msgid "Виберіть файл KML або KMZ."
 msgstr "Choose a KML or KMZ file."
 
-#: app/pam/templates/pam_report.html:139
+#: app/pam/templates/pam_report.html:140
 msgid "Вкажіть обидві дати."
 msgstr "Enter both dates."
 
-#: app/pam/templates/pam_report.html:140
+#: app/pam/templates/pam_report.html:141
 msgid "ДЗК"
 msgstr "DZK"
 
-#: app/pam/templates/pam_report.html:142
+#: app/pam/templates/pam_report.html:143
 #, python-format
 msgid "Від %(year)s року"
 msgstr "From %(year)s"
 
-#: app/pam/templates/pam_report.html:143
+#: app/pam/templates/pam_report.html:144
 #, python-format
 msgid "Усі роки, від %(year)s"
 msgstr "All years, from %(year)s"
 
-#: app/pam/templates/pam_report.html:144
+#: app/pam/templates/pam_report.html:145
 msgid ""
 "За такий самий проміжок попередніх років записів немає, порівнювати нема "
 "з чим."
-msgstr "There are no recordings from the same window of earlier years, so there is nothing to compare with."
+msgstr ""
+"There are no recordings from the same window of earlier years, so there "
+"is nothing to compare with."
 
-#: app/pam/templates/pam_report.html:145
+#: app/pam/templates/pam_report.html:146
 msgid "Порівняння працює для періоду, не довшого за рік."
 msgstr "The comparison works for a period of up to a year."
 
-#: app/pam/templates/pam_report.html:147
+#: app/pam/templates/pam_report.html:148
 #, python-format
 msgid ""
 "Підтверджених верифікаторами детекційних діб: %(days)s, видів: "

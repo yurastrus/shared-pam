@@ -276,17 +276,19 @@ def fetch_gap_data(conn, inst_condition, inst_params, start_date=None, end_date=
     return data
 
 
-def apply_threshold(data, threshold):
+def apply_threshold(data, threshold, own=None):
     """A view of ``data`` whose detections are the days scoring >= threshold.
 
     Confirmed days are added whatever their score; rejected ones were already
-    left out of the scores. The view shares everything else with ``data``.
+    left out of the scores. ``own``: {species id: threshold} for species with one
+    of their own (report_thresholds.py). The view shares everything else.
     """
     detections = {}
     for lid in set(data.scores) | set(data.confirmed):
         per = {}
         for sid, by_day in data.scores.get(lid, {}).items():
-            days = {d for d, sc in by_day.items() if sc >= threshold}
+            limit = (own or {}).get(sid, threshold)
+            days = {d for d, sc in by_day.items() if sc >= limit}
             if days:
                 per[sid] = days
         for sid, days in data.confirmed.get(lid, {}).items():

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-31 18:42+0200\n"
+"POT-Creation-Date: 2026-12-31 20:18+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -49,43 +49,43 @@ msgstr ""
 msgid "недостатньо відомий"
 msgstr ""
 
-#: app/pam/report_routes.py:123
+#: app/pam/report_routes.py:125
 msgid "Немає установ, для яких можна сформувати звіт."
 msgstr ""
 
-#: app/pam/report_routes.py:179 app/pam/report_routes.py:250
-#: app/pam/report_routes.py:312
+#: app/pam/report_routes.py:181 app/pam/report_routes.py:252
+#: app/pam/report_routes.py:314
 msgid "Немає доступу до цієї установи."
 msgstr ""
 
-#: app/pam/report_routes.py:182 app/pam/report_routes.py:253
-#: app/pam/report_routes.py:315
+#: app/pam/report_routes.py:184 app/pam/report_routes.py:255
+#: app/pam/report_routes.py:317
 msgid "Неправильний період."
 msgstr ""
 
-#: app/pam/report_routes.py:232 app/pam/report_routes.py:324
+#: app/pam/report_routes.py:234 app/pam/report_routes.py:326
 #, python-format
 msgid "Файл не містить придатного полігона (%(e)s)."
 msgstr ""
 
-#: app/pam/report_routes.py:308 app/pam/templates/pam_report.html:99
+#: app/pam/report_routes.py:310 app/pam/templates/pam_report.html:99
 msgid ""
 "На цьому сервері не встановлено пакет python-docx, тому звіт сформувати "
 "не можна."
 msgstr ""
 
-#: app/pam/report_routes.py:330
+#: app/pam/report_routes.py:332
 msgid "Невідомі межі."
 msgstr ""
 
-#: app/pam/report_routes.py:345 app/pam/templates/pam_report.html:146
+#: app/pam/report_routes.py:347 app/pam/templates/pam_report.html:147
 #, python-format
 msgid ""
 "Підтверджені верифікаторами детекції є, але жоден вид не має їх стільки, "
 "скільки задано повзунком (%(n)s). Зменште мінімум детекцій."
 msgstr ""
 
-#: app/pam/report_routes.py:348 app/pam/templates/pam_report.html:141
+#: app/pam/report_routes.py:350 app/pam/templates/pam_report.html:142
 msgid ""
 "За обраний період немає жодної детекції, підтвердженої верифікаторами, "
 "тож звіт з галочкою «Лише верифіковані дані» був би порожнім."
@@ -4326,8 +4326,9 @@ msgstr ""
 
 #: app/pam/templates/pam_report.html:84
 msgid ""
-"Детекція BirdNET враховується, якщо бал не нижчий за поріг. Підтверджені "
-"верифікаторами враховуються завжди, відхилені ніколи."
+"Детекція враховується, якщо бал не нижчий за поріг. Для видів, де "
+"перевірені записи показали власний поріг, діє він; їх перелічено у звіті."
+" Підтверджені верифікаторами враховуються завжди, відхилені ніколи."
 msgstr ""
 
 #: app/pam/templates/pam_report.html:88
@@ -4403,42 +4404,46 @@ msgid "Завантажити ще раз"
 msgstr ""
 
 #: app/pam/templates/pam_report.html:137
-msgid "Не вдалося сформувати звіт:"
+msgid "Що доробити (окремий файл)"
 msgstr ""
 
 #: app/pam/templates/pam_report.html:138
-msgid "Виберіть файл KML або KMZ."
+msgid "Не вдалося сформувати звіт:"
 msgstr ""
 
 #: app/pam/templates/pam_report.html:139
-msgid "Вкажіть обидві дати."
+msgid "Виберіть файл KML або KMZ."
 msgstr ""
 
 #: app/pam/templates/pam_report.html:140
-msgid "ДЗК"
+msgid "Вкажіть обидві дати."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:142
-#, python-format
-msgid "Від %(year)s року"
+#: app/pam/templates/pam_report.html:141
+msgid "ДЗК"
 msgstr ""
 
 #: app/pam/templates/pam_report.html:143
 #, python-format
-msgid "Усі роки, від %(year)s"
+msgid "Від %(year)s року"
 msgstr ""
 
 #: app/pam/templates/pam_report.html:144
+#, python-format
+msgid "Усі роки, від %(year)s"
+msgstr ""
+
+#: app/pam/templates/pam_report.html:145
 msgid ""
 "За такий самий проміжок попередніх років записів немає, порівнювати нема "
 "з чим."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:145
+#: app/pam/templates/pam_report.html:146
 msgid "Порівняння працює для періоду, не довшого за рік."
 msgstr ""
 
-#: app/pam/templates/pam_report.html:147
+#: app/pam/templates/pam_report.html:148
 #, python-format
 msgid ""
 "Підтверджених верифікаторами детекційних діб: %(days)s, видів: "
@@ -7620,5 +7625,12 @@ msgstr ""
 #~ " не можна переносити в Літопис "
 #~ "природи чи інші документи без перевірки"
 #~ " фахівцем."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Детекція BirdNET враховується, якщо бал "
+#~ "не нижчий за поріг. Підтверджені "
+#~ "верифікаторами враховуються завжди, відхилені "
+#~ "ніколи."
 #~ msgstr ""
 

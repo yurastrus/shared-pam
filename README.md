@@ -1009,7 +1009,7 @@ diel charts.
     also in a verified-only report, whose species list stays verified;
   - the minimum has to be reached in one of the years; a year below it gets `†`;
   - no recordings = dash, not zero. The same for a year whose recordings were
-    never run through the classifier that finds the species (RSNR 2026 without
+    never run through the classifier that finds the species (amphibians without
     FrogNET), because nobody looked for it;
   - low-effort years (under 5 recorders with 10 days, or under a quarter of the
     best year's recorder-days) get `*` and are not used for the verdict;
@@ -1017,6 +1017,22 @@ diel charts.
     overlap; for zero detection days the upper bound is 3 / effort;
   - different classifier versions between years are named in the report.
 - File name ends in `_years_2023-2026` or `_single_period`.
+- **Own score thresholds** (since 2026-12-31, `report_thresholds.py`): a species whose *current*
+  evaluation has a p0.95 threshold from 50 or more verdicts uses it, not below 0.50, never above 0.99;
+  the rest use the threshold of the page. The report lists them. `‡` marks a species whose checked
+  detections (20 or more, all institutions) were mostly rejected.
+- **Arrival and vocal activity** (`report_phenology.py`, last section): start = first of 7 days with
+  3 or more days of 3 or more detections. `≤` / `≥`: listening was half as large before / after, so the
+  date is a bound; `?` doubtful (long before the main activity, or a `‡` species); `(п)` / `(v)` a
+  confirmed detection within 14 days. Arrivals are given for summer visitors only
+  (`SUMMER_VISITORS`), not when heard before the period, nor first after 31 May.
+  Dates come from automatic detections, also in a verified-only report.
+- **Text per species** before its map: numbers of the tables in words, nothing interpreted.
+- **To-do file** (`report_todo.py`, `<job>.todo.docx`, link next to the report, `?file=todo`): Red Data Book
+  species nobody confirmed with their best unchecked clips (score 0.50 or more, one per location and day),
+  doubtful arrivals, recorders silent for 14 or more days before the next visit or 60 without one, new and
+  frequent species without confirmation, short and imprecise locations. File names of recordings are printed
+  only for a reader who sees exact coordinates. Bats are left out (ultrasound). A failure here never costs the report.
 
 - `report_kit.py`: territory boundaries from the host's `geodata` database
   (optional; partner layers first, then the DZK register by name), KML/KMZ

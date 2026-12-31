@@ -81,7 +81,7 @@
                 <legend>{{ _('Поріг балу класифікатора') }}</legend>
                 <input type="number" name="threshold" min="{{ threshold_min }}" max="{{ threshold_max }}"
                        step="0.01" value="{{ threshold_default }}">
-                <p class="rep-hint">{{ _('Детекція BirdNET враховується, якщо бал не нижчий за поріг. Підтверджені верифікаторами враховуються завжди, відхилені ніколи.') }}</p>
+                <p class="rep-hint">{{ _('Детекція враховується, якщо бал не нижчий за поріг. Для видів, де перевірені записи показали власний поріг, діє він; їх перелічено у звіті. Підтверджені верифікаторами враховуються завжди, відхилені ніколи.') }}</p>
             </fieldset>
 
             <fieldset>
@@ -134,6 +134,7 @@
         queued: {{ _('Звіт формується…')|tojson }},
         done: {{ _('Готово. Завантаження почалося.')|tojson }},
         again: {{ _('Завантажити ще раз')|tojson }},
+        todo: {{ _('Що доробити (окремий файл)')|tojson }},
         failed: {{ _('Не вдалося сформувати звіт:')|tojson }},
         needKml: {{ _('Виберіть файл KML або KMZ.')|tojson }},
         needDates: {{ _('Вкажіть обидві дати.')|tojson }},
@@ -422,6 +423,11 @@
                 const a = document.createElement('a');
                 a.href = url; a.textContent = T.again;
                 statusEl.appendChild(a);
+                if (s.todo) {
+                    const todo = document.createElement('a');
+                    todo.href = url + '?file=todo'; todo.textContent = T.todo;
+                    statusEl.append(' · ', todo);
+                }
                 return;
             }
             if (s.status === 'failed') throw new Error(s.message || '');

@@ -5,7 +5,8 @@ The acoustic twin of shared-ct ``report_routes.py`` (independent copy).
 
 The page picks an institution, a period (a year or any dates) and a territory
 boundary (from the geodata database, a KML/KMZ upload or none), then builds a
-DOCX in a background thread and offers it for download.
+DOCX in a background thread and offers it for download, with a second file
+«Що доробити» (``report_todo.py``) that is not part of the report.
 
 Access: ``REPORT_MIN_ROLE`` (analyst, so managers and admins too; admin only
 until 2026-12-31). Below admin, the institutions on offer are those the user
@@ -30,6 +31,7 @@ from . import gap_analysis as ga
 from . import report_compare as rc
 from . import report_kit as rk
 from . import report_pam
+from . import report_todo
 from .domain import _
 from .utils import _confidence_filter_sql, _confidence_value_sql, get_pam_engine
 
@@ -373,6 +375,12 @@ def _report_start(lang_code):
                 compare=compare, compare_from=compare_from,
                 species_condition=species_condition, species_params=species_params,
                 score_sql=_confidence_value_sql(), score_filter_sql=_confidence_filter_sql())
+            cond, cond_params = report_pam._inst_condition(inst_id)
+            try:
+                todo = report_todo.collect(conn, report, cond, cond_params, start, end)
+            except Exception as exc:      # a helper file must not cost the report
+                app.logger.error(f"Report to-do list failed: {exc}", exc_info=True)
+                todo = None
         # Known only now: the switch may be on with nothing to compare with.
         years = report['compare']['years'] if report.get('compare') else None
         store.update(job_id, filename=filename + (
@@ -384,6 +392,10 @@ def _report_start(lang_code):
                               institution_name=inst_name, start=start, end=end,
                               boundary=boundary, boundary_name=name, tiles=tiles,
                               progress=progress, threshold=threshold)
+        if todo is not None:
+            report_todo.write_docx(todo, store.output_path(job_id, 'todo'), lang=lang,
+                                   institution_name=inst_name, start=start, end=end)
+            store.update(job_id, todo=True)
 
     rk.run_job(app, store, job_id, build)
     return jsonify({'job_id': job_id}), 202
@@ -405,7 +417,7 @@ def _report_status(lang_code, job_id):
     state = _own_job(job_id)
     if state is None:
         return jsonify({'error': 'not found'}), 404
-    return jsonify({k: state.get(k) for k in ('status', 'progress', 'message')})
+    return jsonify({k: state.get(k) for k in ('status', 'progress', 'message', 'todo')})
 
 
 @pam_bp.route('/<lang_code>/pam/api/report/download/<job_id>')
@@ -416,8 +428,12 @@ def api_pam_report_download(lang_code, job_id):
 def _report_download(lang_code, job_id):
     state = _own_job(job_id)
     store = _store()
-    path = store.output_path(job_id) if state else None
+    kind = 'todo' if request.args.get('file') == 'todo' else ''
+    path = store.output_path(job_id, kind) if state else None
     if state is None or state.get('status') != 'done' or not os.path.exists(path):
         abort(404)
-    return send_file(path, as_attachment=True, download_name=state.get('filename') or 'report.docx',
+    name = state.get('filename') or 'report.docx'
+    if kind:
+        name = 'TODO_' + name
+    return send_file(path, as_attachment=True, download_name=name,
                      mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document')

@@ -92,7 +92,8 @@ other, delete the title pages, Ctrl+A, F9.
 - Everything else sits under one Heading 1 («Акустичний моніторинг» here,
   «Фотопастковий моніторинг» there); sections are Heading 2, in this order: main
   facts, effort and data quality, Red Data Book species, species list,
-  distribution, activity, comparison with earlier years.
+  distribution, activity, comparison with earlier years, then the section only
+  this method has (here: arrival and vocal activity).
 - References to tables are `REF` fields to bookmarks: write `{tab:key}` in a text
   and give the table `key=...`. Bookmarks here start with `pam_`, there with
   `ct_`, so they do not collide.
@@ -103,6 +104,7 @@ other, delete the title pages, Ctrl+A, F9.
 - Distances: great-circle, 0.1 km, without imprecise locations
   (`coord_quality.py`); one location is «не визначається»; a reader who sees
   shifted coordinates gets distances between the shifted points.
+- What to improve goes into a separate to-do file, never into the report.
 - The report states facts to compare with a management plan. It never says that a
   goal is met, gives no overall index and no trend test on short series.
 

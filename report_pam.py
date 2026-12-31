@@ -16,6 +16,10 @@ rules so the numbers agree with the gap-analysis page:
 * ``min_detections`` leaves out species with fewer detections (classifier
   segments passing the rules above) in the whole period, Red Data Book species
   included;
+* a species whose verified detections show the score at which 95 % are right has
+  that score as its threshold (``report_thresholds.py``), the rest use the one
+  from the page; species mostly rejected by verifiers are marked ‡;
+* arrival and vocal activity dates: ``report_phenology.py``;
 * Red Data Book species enter only with a confirmed detection (user's decision
   2026-12-31) and come first: own section before the species list, first
   among the maps, always in the seasonal and diel charts;
@@ -37,6 +41,8 @@ from . import gap_analysis as ga
 from . import report_compare as rc
 from . import report_kit as rk
 from . import report_metrics as rm
+from . import report_phenology as rp
+from . import report_thresholds as rt
 
 MAX_SPECIES_MAPS = 12
 # Slider "at least N detections of a species in the period".
@@ -47,8 +53,11 @@ VERIFIED_FEW_DAYS = 20
 TOP_CHART_SPECIES = 20
 SEASON_SPECIES = 6      # per chart; more Red Data Book species = more charts
 DIEL_SPECIES = 6
+ACTIVITY_SPECIES = 15    # vocal activity table; Red Data Book species and amphibians always
 COMPARE_SPECIES = 12     # species with yearly distances and index charts
 MAX_TABLE_YEARS = rc.MAX_TABLE_YEARS      # columns of the yearly tables
+TEXT_MIN_DAYS = 10       # detection days before a species text speaks of months and hours
+PEAK_EFFORT_SHARE = 0.25
 MAP_WIDTH_IN = 6.7
 MAP_ASPECT = 1.3
 
@@ -68,6 +77,13 @@ MONTHS = {
     'en': ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'),
 }
 
+MONTHS_FULL = {
+    'uk': ('січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень',
+           'вересень', 'жовтень', 'листопад', 'грудень'),
+    'en': ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+           'September', 'October', 'November', 'December'),
+}
+
 # Report prose; see report_ct.py for why it is not in the gettext catalogue.
 T = {
     'uk': {
@@ -79,7 +95,7 @@ T = {
         'h_summary': 'Основні факти',
         'h_rules': 'Як рахувалися дані',
         'rules': [
-            'Детекційна доба: один вид на одному реєстраторі за одну календарну добу (київський час), якщо класифікатор (BirdNET) дав бал не нижче {thr:.2f}. Кілька детекцій виду за день дають одну детекційну добу.',
+            'Детекційна доба: один вид на одному реєстраторі за одну календарну добу (київський час), якщо класифікатор дав бал не нижче порогу (загальний поріг {thr}). Кілька детекцій виду за день дають одну детекційну добу.',
             'Детекції, які верифікатори відхилили, не враховано за будь-якого балу. Підтверджені верифікаторами враховано за будь-якого балу.',
             'Реєстраторо-доба: день, коли реєстратор зробив хоча б один запис. Тривалість записів наведено окремо в годинах.',
             'Частота: детекційні доби на 100 реєстраторо-діб, сумарно по всіх реєстраторах. Автоматичні визначення не перевірено поштучно: для рідкісних і схожих на голос видів частина детекцій може бути хибною.',
@@ -162,7 +178,7 @@ T = {
         'redbook_rate_cols': ['Детекц. діб', 'Підтв.', 'Перша', 'Остання'],
         'undefined': 'не визначається',
         'network': 'Для порівняння: усі {n} локацій реєстраторів стоять на відстані {lo} / {mean} / {hi} км від найближчої сусідньої (найменша / середня / найбільша), найвіддаленіші дві розділяє {largest} км. Відстані між локаціями виду варто читати разом із цими: вони не можуть бути меншими, ніж дозволяє розташування мережі.',
-        'cmp_intro': 'Порівнюється однаковий календарний проміжок кожного року: {span}. Для всіх років узято автоматичні детекції з балом не нижче {thr} і підтверджені верифікаторами, без відхилених.',
+        'cmp_intro': 'Порівнюється однаковий календарний проміжок кожного року: {span}. Для всіх років узято автоматичні детекції з балом не нижче порогу (загальний {thr}, для деяких видів власний) і підтверджені верифікаторами, без відхилених.',
         'cmp_auto': 'Автоматичні детекції не перевірено поштучно.',
         'cmp_auto_verified': 'Перелік видів складають лише підтверджені верифікаторами хоча б в одному з років, а їхні показники за роками пораховано з автоматичних детекцій, не перевірених поштучно: обсяг перевірки різниться між роками більше, ніж сама природа. Тому числа тут більші, ніж у решті звіту.',
         'cmp_mixed': 'Увага: різні роки оброблено різними версіями класифікатора ({list}). Частина різниці між роками може походити від цього, а не від змін у природі. Видів, яких це стосується: {n}.',
@@ -189,6 +205,29 @@ T = {
         'cmp_chart': 'Детекційні доби на 100 реєстраторо-діб за роками; смуга показує 95-відсотковий інтервал (бутстреп за реєстраторами), порожні кружки позначають роки з малим зусиллям',
         'cmp_absent': {'no_data': 'Порівняння з минулими роками немає: за такий самий проміжок попередніх років записів немає.',
                        'too_long': 'Порівняння з минулими роками немає: обраний період довший за рік.'},
+        'h_phenology': 'Приліт і голосова активність',
+        'phen_intro': 'Початок: перша доба сталої голосової активності, коли за 7 діб щонайменше у 3 з них було від 3 детекцій виду на всіх реєстраторах разом. Поодинокі ранні детекції датою не вважаються. Дати пораховано з автоматичних детекцій, не перевірених поштучно.',
+        'phen_marks': 'Позначки. «≤»: не пізніше, бо перед цією датою реєстраторів працювало вдвічі менше або не було зовсім, тож вид міг бути й раніше; «≥»: не раніше, бо після цієї дати реєстраторів працювало вдвічі менше. «?»: сумнівна дата (задовго до основної активності виду або вид, автоматичні визначення якого часто хибні). «(п)»: протягом 14 діб від дати є детекція, підтверджена верифікаторами.',
+        'arrivals_table': 'Дати прильоту за голосом і час голосової активності',
+        'arrivals_note': 'Лише види, що регулярно прилітають на літо й не чутні тут у грудні та січні. Риска: сталої активності не виявлено, запису не було або перша активність не схожа на приліт (вид чутно ще до початку періоду або вперше після 31 травня). Остання доба означає кінець співу, а не відліт.',
+        'arrivals_none': 'Дат прильоту за цей період визначити не можна: літні птахи або не мали сталої голосової активності, або вже співали, коли почався період.',
+        'activity_table': 'Голосова активність інших видів за звітний період',
+        'activity_cols': ['Вид', 'Початок', 'Найактивніший тиждень', 'Кінець', 'Діб з детекціями'],
+        'arrival_cols': ['Найактивніший тиждень', 'Остання доба'],
+        'activity_note': 'Наведено види Червоної книги України, земноводних і найчастіші з решти. Тиждень найбільшої активності: найбільше детекцій на реєстраторо-добу. Червонокнижні види без сталої активності до таблиці не входять.',
+        'phen_before': 'ще до періоду', 'phen_after': 'і після періоду', 'phen_confirmed': '(п)',
+        'phen_not_found': 'Сталої голосової активності жодного виду за період не виявлено.',
+        'rule_own_threshold': 'Для {n} видів застосовано власний поріг балу, за якого, судячи з перевірених записів, правильні щонайменше 95 % визначень (але не нижче {floor}): {names}. Для решти діє загальний поріг {thr}.',
+        'rule_unreliable': '‡ за перевіреними записами платформи більшість автоматичних визначень виду з таким балом хибні (підтверджено з перевірених): {names}. Наявність цих видів треба підтвердити прослуховуванням.',
+        'sp_where': '{name}: локацій {k} з {n}{share}, детекційних діб {days} ({rate} на 100 реєстраторо-діб), з них підтверджено {confirmed}.',
+        'sp_where_verified': '{name}: локацій {k} з {n}{share}, підтверджених детекційних діб {days} ({rate} на 100 реєстраторо-діб).',
+        'sp_share': ' (частка {share} %)',
+        'sp_season': 'Найчастіше виявляли в такі місяці: {months}.',
+        'sp_hours': 'Найбільше детекцій на годину запису було о {hour}:00–{next}:00.',
+        'sp_arrival': 'Приліт за голосом: {date}.',
+        'sp_change': 'Порівняно з {base} р. частота детекцій{auto} {verdict} ({now} проти {before} на 100 реєстраторо-діб).',
+        'sp_within': 'Різниця частоти детекцій{auto} з {base} р. у межах похибки ({now} проти {before} на 100 реєстраторо-діб).',
+        'sp_auto': ' (автоматичних, для обох років)',
         'units': ('м', 'км'),
         'table_word': 'Таблиця',
         'figure_word': 'Рис.',
@@ -202,7 +241,7 @@ T = {
         'h_summary': 'Main facts',
         'h_rules': 'How the data were counted',
         'rules': [
-            'Detection day: one species at one recorder on one calendar day (Kyiv time) with a classifier (BirdNET) score of at least {thr:.2f}. Several detections of a species on a day make one detection day.',
+            'Detection day: one species at one recorder on one calendar day (Kyiv time) with a classifier score at or above the threshold (common threshold {thr}). Several detections of a species on a day make one detection day.',
             'Detections rejected by verifiers never count, whatever their score. Detections confirmed by verifiers count at any score.',
             'Recorder-day: a day on which the recorder made at least one recording. Recording time is given separately in hours.',
             'Rate: detection days per 100 recorder-days, summed over all recorders. Automatic identifications are not checked one by one: for rare species and look-alike songs some detections may be false.',
@@ -285,7 +324,7 @@ T = {
         'redbook_rate_cols': ['Det. days', 'Conf.', 'First', 'Last'],
         'undefined': 'not defined',
         'network': 'For reference: all {n} recorder locations stand {lo} / {mean} / {hi} km from the nearest one (smallest / mean / largest), the two farthest apart are {largest} km from each other. Read the distances between locations of a species together with these: they cannot be smaller than the layout of the network allows.',
-        'cmp_intro': 'The same calendar window of every year is compared: {span}. For all years the numbers are automatic detections with a score of at least {thr} plus those confirmed by verifiers, without the rejected ones.',
+        'cmp_intro': 'The same calendar window of every year is compared: {span}. For all years the numbers are automatic detections at or above the threshold (common {thr}, some species have their own) plus those confirmed by verifiers, without the rejected ones.',
         'cmp_auto': 'Automatic detections were not checked one by one.',
         'cmp_auto_verified': 'The list holds only species confirmed by verifiers in at least one of the years, but their yearly numbers come from automatic detections that were not checked one by one: how much was verified differs between years more than nature does. The numbers here are therefore larger than in the rest of the report.',
         'cmp_mixed': 'Caution: the years were processed with different classifier versions ({list}). Part of the difference between years may come from that and not from nature. Species concerned: {n}.',
@@ -312,6 +351,29 @@ T = {
         'cmp_chart': 'Detection days per 100 recorder-days by year; the band is the 95 % interval (bootstrap over recorders), hollow circles mark low-effort years',
         'cmp_absent': {'no_data': 'No comparison with earlier years: there are no recordings from the same window of earlier years.',
                        'too_long': 'No comparison with earlier years: the selected period is longer than a year.'},
+        'h_phenology': 'Arrival and vocal activity',
+        'phen_intro': 'Start: the first day of sustained vocal activity, when at least 3 days out of 7 had 3 or more detections of the species over all recorders together. Single early detections do not make a date. Dates come from automatic detections that were not checked one by one.',
+        'phen_marks': 'Marks. "≤": not later than, because half as many recorders or fewer worked before this date, so the species may have been there earlier; "≥": not earlier than, because half as many recorders worked after it. "?": doubtful (long before the main activity of the species, or a species whose automatic identifications are often wrong). "(c)": a detection confirmed by verifiers within 14 days of the date.',
+        'arrivals_table': 'Arrival dates by song and time of vocal activity',
+        'arrivals_note': 'Only species that regularly come for the summer and are not heard here in December and January. Dash: no sustained activity, no recordings, or a first activity that does not look like an arrival (heard before the period began, or first after 31 May). The last day is the end of song, not departure.',
+        'arrivals_none': 'No arrival dates can be given for this period: summer visitors either had no sustained vocal activity or were already singing when the period began.',
+        'activity_table': 'Vocal activity of other species in the report period',
+        'activity_cols': ['Species', 'Start', 'Most active week', 'End', 'Days with detections'],
+        'arrival_cols': ['Most active week', 'Last day'],
+        'activity_note': 'Red Data Book of Ukraine species, amphibians and the most frequent of the rest. Most active week: most detections per recorder-day. Red Data Book species without sustained activity are not in the table.',
+        'phen_before': 'before the period', 'phen_after': 'and after the period', 'phen_confirmed': '(c)',
+        'phen_not_found': 'No species had sustained vocal activity in the period.',
+        'rule_own_threshold': '{n} species have a score threshold of their own, at which at least 95 % of identifications are right judging by the checked recordings (but not below {floor}): {names}. The common threshold {thr} applies to the rest.',
+        'rule_unreliable': '‡ most automatic identifications of the species at this score were wrong in the checked recordings of the platform (confirmed of checked): {names}. The presence of these species needs confirming by ear.',
+        'sp_where': '{name}: locations {k} of {n}{share}, detection days {days} ({rate} per 100 recorder-days), of them confirmed {confirmed}.',
+        'sp_where_verified': '{name}: locations {k} of {n}{share}, confirmed detection days {days} ({rate} per 100 recorder-days).',
+        'sp_share': ' (share {share} %)',
+        'sp_season': 'Detected most often in: {months}.',
+        'sp_hours': 'Most detections per recording hour were at {hour}:00–{next}:00.',
+        'sp_arrival': 'Arrival by song: {date}.',
+        'sp_change': 'Compared with {base}, the detection rate{auto} is {verdict} ({now} against {before} per 100 recorder-days).',
+        'sp_within': 'The difference in detection rate{auto} from {base} is within error ({now} against {before} per 100 recorder-days).',
+        'sp_auto': ' (automatic detections in both years)',
         'units': ('m', 'km'),
         'table_word': 'Table',
         'figure_word': 'Fig.',
@@ -379,6 +441,21 @@ def drop_unconfirmed_redbook(data, meta):
     return replace(data, species={s: v for s, v in data.species.items() if s not in out}), len(out)
 
 
+def unconfirmed_summary(data, meta):
+    """Species with detection days in ``data`` and none confirmed, most days first.
+    Bats are left out: nobody can confirm ultrasound by ear on the verification page."""
+    confirmed = {sid for per in data.confirmed.values() for sid, days in per.items() if days}
+    out = []
+    for sid in sorted(set(data.species) - confirmed):
+        per = [days[sid] for days in data.detections.values() if days.get(sid)]
+        if per and meta.get(sid, {}).get('class') != 'Mammalia':
+            info = data.species[sid]
+            out.append({'id': sid, 'name_uk': info['name_uk'], 'name_en': info['name_en'],
+                        'latin': info['scientific'], 'redbook': meta.get(sid, {}).get('redbook'),
+                        'days': sum(len(d) for d in per), 'n_locations': len(per)})
+    return sorted(out, key=lambda r: (-r['days'], r['latin']))
+
+
 def blurred(data):
     """A view of ``data`` with the shifted points people without manager rights see."""
     locations = {}
@@ -433,10 +510,14 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
     ``compare`` adds the same window of earlier years, from ``compare_from`` on.
     """
     cond, params = _inst_condition(institution_id)
+    # Own thresholds were measured on the reference score only.
+    own = rt.load(conn) if score_sql == 'd.confidence' else {}
+    score_filter_sql, own_params = rt.filter_sql(own, score_sql, score_filter_sql)
+    species_params = dict(species_params or {}, **own_params)
     raw = ga.fetch_gap_data(conn, cond, params, start_date=start, end_date=end, taxon='all',
                             species_condition=species_condition, species_params=species_params,
                             score_sql=score_sql, score_filter_sql=score_filter_sql)
-    data = verified_view(raw) if verified_only else ga.apply_threshold(raw, threshold)
+    data = verified_view(raw) if verified_only else ga.apply_threshold(raw, threshold, own)
 
     if not exact_coords:
         data = blurred(data)
@@ -494,6 +575,10 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
     if not verified_only:
         report['facts']['n_redbook_unconfirmed'] = n_unconfirmed
     report['classifiers'] = classifiers_used(conn, cond, params, start, end)
+    report['threshold'] = threshold
+    report['own_thresholds'] = own
+    report['checked'] = rt.checked(conn, threshold, own)
+    unreliable = {sid for sid, counts in report['checked'].items() if rt.unreliable(counts)}
     if compare:
         windows, reason = rc.windows_for(conn, cond, params, start, end, today or date.today(),
                                          compare_from)
@@ -502,6 +587,20 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
             fetched = rc.fetch(conn, windows, cond, params, threshold, species_condition,
                                species_params, score_filter_sql)
             report['compare'] = rc.build(windows, fetched, data.locations, min_detections, verified_only)
+    pool = {r['id']: r for r in (report['compare']['species'] if report.get('compare') else [])}
+    pool.update({r['id']: r for r in report['species']})
+    for row in pool.values():
+        row['unreliable'] = row['id'] in unreliable
+    for row in (report['compare']['species'] if report.get('compare') else ()):
+        row['unreliable'] = row['id'] in unreliable
+    windows = (report['compare']['years'] if report.get('compare')
+               else [{'start': start, 'end': end, 'label': rm.window_label(start, end)}])
+    daily, recorders = rp.fetch(conn, windows, cond, params, threshold, species_condition,
+                                species_params, score_filter_sql)
+    report['phenology'] = rp.build(windows, daily, recorders, list(pool.values()), unreliable)
+    report['phenology']['species'] = list(pool.values())
+    # For the to-do file: species that wait for a listener, also in a verified report.
+    report['unconfirmed'] = unconfirmed_summary(ga.apply_threshold(raw, threshold, own), meta)
     return report
 
 
@@ -710,6 +809,11 @@ def species_label(row, lang):
     return row['name_en'] if lang == 'en' else row['name_uk']
 
 
+def marked_label(row, lang):
+    """Name for a table; ‡ on species whose automatic detections are mostly wrong."""
+    return species_label(row, lang) + ('‡' if row.get('unreliable') else '')
+
+
 def month_label(key, lang, multi_year):
     y, m = key
     name = MONTHS[lang][m - 1]
@@ -800,7 +904,7 @@ def _nearest(dist, lang, t):
 def _lead_cells(row, lang, t):
     """The columns every species table starts with, the same in the camera-trap report."""
     dist = row['distances']
-    return (species_label(row, lang), row['latin'],
+    return (marked_label(row, lang), row['latin'],
             REDBOOK_LABELS[lang].get(row['redbook'], row['redbook']) if row['redbook'] else '',
             row['n_locations'], _share(row['share'], lang), _nearest(dist, lang, t),
             _num(dist['largest'], lang) if dist else '–')
@@ -925,7 +1029,7 @@ def _write_compare(w, report, lang, t, threshold, min_detections):
         cells = [_year_cell(r['cells'].get(i), lang) for i in shown]
         if base is not None:
             cells.append(t['verdict'].get(r['change'], t['verdict_none']))
-        return (species_label(r, lang), *cells)
+        return (marked_label(r, lang), *cells)
     rows, groups, reds = _grouped(species, t, species_row, len(header))
     n_side = len(shown)
     verdict_w = [3.0] if base is not None else []
@@ -958,6 +1062,103 @@ def _write_compare(w, report, lang, t, threshold, min_detections):
     charted = [r for r in main if total(r) or r['redbook']]
     for rows in _chunks(charted, SEASON_SPECIES):
         w.figure(index_chart(cmp_, rows, lang, t), t['cmp_chart'])
+
+
+def _date_text(event, side, lang, t, year=True):
+    """'≤ 12.04.2026?', the marks of one end of the activity."""
+    if side == 'start' and event['before']:
+        return t['phen_before']
+    if side == 'end' and event['after']:
+        return t['phen_after']
+    out = event[side].strftime('%d.%m.%Y' if year else '%d.%m')
+    if event[f'{side}_bound']:
+        out = ('≤ ' if side == 'start' else '≥ ') + out
+    if side == 'start':
+        out += '?' if event['doubtful'] else ' ' + t['phen_confirmed'] if event['confirmed'] else ''
+    return out
+
+
+def _week_text(peak):
+    return f"{peak[0].strftime('%d.%m')}–{peak[1].strftime('%d.%m')}" if peak else '–'
+
+
+def _write_phenology(w, report, lang, t):
+    """Section «Приліт і голосова активність»."""
+    phen = report['phenology']
+    years, last = phen['years'], len(phen['years']) - 1
+    by_id = {r['id']: r for r in phen['species']}
+    w.heading(t['h_phenology'], level=2)
+    if not phen['activity'] and not phen['arrivals']:
+        w.para(t['phen_not_found'])
+        return
+    w.para(t['phen_intro'])
+    w.para(t['phen_marks'])
+    shown = list(range(max(0, len(years) - MAX_TABLE_YEARS), len(years)))
+    listed = [by_id[sid] for sid, dated in phen['arrivals'].items() if any(dated.get(i) for i in shown)]
+    if listed:
+        def row(r):
+            dated, now = phen['arrivals'][r['id']], phen['activity'].get(r['id'])
+            return (marked_label(r, lang),
+                    *(_date_text(dated[i], 'start', lang, t, year=False) if dated.get(i) else '–' for i in shown),
+                    _week_text(now['peak']) if now else '–',
+                    _date_text(now, 'end', lang, t, year=False) if now else '–')
+        header = [t['lead_cols'][0]] + [years[i] for i in shown] + t['arrival_cols']
+        rows, groups, reds = _grouped(listed, t, row, len(header))
+        w.table(t['arrivals_table'], header, rows,
+                col_widths_cm=[4.0] + [7.6 / len(shown)] * len(shown) + [2.9, 2.5], font_size=10,
+                key='arrivals', center_cols=range(1, len(header)), note=t['arrivals_note'],
+                group_rows=groups, red_rows=reds, name_cols=(0,))
+    else:
+        w.para(t['arrivals_none'])
+    dated_ids = {r['id'] for r in listed}
+    rest = [r for r in phen['species'] if r['id'] in phen['activity'] and r['id'] not in dated_ids]
+    rest.sort(key=lambda r: (-phen['activity'][r['id']]['n_days'], r['latin']))
+    always = [r for r in rest if r['redbook'] or r['category'] == 'Amphibia']
+    picked = always + [r for r in rest if r not in always][:max(0, ACTIVITY_SPECIES - len(always))]
+    if picked:
+        def activity_row(r):
+            e = phen['activity'][r['id']]
+            return (marked_label(r, lang), _date_text(e, 'start', lang, t, year=False), _week_text(e['peak']),
+                    _date_text(e, 'end', lang, t, year=False), e['n_days'])
+        rows, groups, reds = _grouped(picked, t, activity_row, 5)
+        w.table(t['activity_table'], t['activity_cols'], rows, col_widths_cm=[4.6, 3.4, 3.3, 3.4, 2.3],
+                font_size=10, key='activity', center_cols=range(1, 5), note=t['activity_note'],
+                group_rows=groups, red_rows=reds, name_cols=(0,))
+
+
+def species_text(row, report, lang, t):
+    """A few sentences on one species, only from the numbers of the report."""
+    out = [t['sp_where_verified' if report.get('verified_only') else 'sp_where'].format(
+        name=species_label(row, lang), k=row['n_locations'], n=report['facts']['n_locations'],
+        share='' if row['share'] is None else t['sp_share'].format(share=_share(row['share'], lang)),
+        days=row['records'], rate=_fmt_rate(row['rate'], lang), confirmed=row['confirmed'])]
+    effort = report['effort_month']
+    # Months with a quarter of the best month's effort: a rate over three days is noise.
+    need = PEAK_EFFORT_SHARE * max(effort.values(), default=0)
+    rates = {k: n / effort[k] for k, n in row['by_month'].items() if effort.get(k) and effort[k] >= need}
+    if row['records'] >= TEXT_MIN_DAYS and rates:
+        top = sorted(sorted(rates, key=lambda k: -rates[k])[:3])
+        multi = len({y for y, _m in effort}) > 1
+        out.append(t['sp_season'].format(months=', '.join(
+            MONTHS_FULL[lang][m - 1] + (f' {y}' if multi else '') for y, m in top)))
+    if sum(row['diel']) >= TEXT_MIN_DAYS:
+        hour = max(range(24), key=lambda h: row['diel_rate'][h])
+        out.append(t['sp_hours'].format(hour=hour, next=(hour + 1) % 24))
+    phen = report.get('phenology')
+    if phen:
+        event = phen['arrivals'].get(row['id'], {}).get(len(phen['years']) - 1)
+        if event:
+            out.append(t['sp_arrival'].format(date=_date_text(event, 'start', lang, t)))
+    compare = report.get('compare')
+    if compare:
+        same = next((r for r in compare['species'] if r['id'] == row['id']), None)
+        if same and same['change']:
+            now, before = same['cells'][len(compare['years']) - 1], same['cells'][compare['base']]
+            out.append(t['sp_within' if same['change'] == 'within' else 'sp_change'].format(
+                auto=t['sp_auto'] if report.get('verified_only') else '',
+                base=compare['years'][compare['base']]['label'], verdict=t['verdict'][same['change']],
+                now=_fmt_rate(now['rate'], lang), before=_fmt_rate(before['rate'], lang)))
+    return ' '.join(out)
 
 
 def _write_lead(w, report, facts, lang, t, verified):
@@ -1029,9 +1230,23 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     if inside is not None and points and inside < len(points):
         w.para(t['outside_note'].format(n=len(points) - inside, total=len(points)))
     w.heading(t['h_rules'], level=3)
-    rules = [r.format(thr=threshold) for r in t['rules_verified' if verified else 'rules']]
+    rules = [r.format(thr=_num(threshold, lang, 2)) for r in t['rules_verified' if verified else 'rules']]
     if not verified:
         rules.append(t['rule_redbook'])
+    every = list({r['id']: r for r in (compare['species'] if compare else []) + species}.values())
+    every.sort(key=rk.systematic_key)
+    own = report.get('own_thresholds') or {}
+    # In a verified report automatic scores matter only for years and dates.
+    owned = [r for r in every if r['id'] in own]
+    if owned:
+        rules.append(t['rule_own_threshold'].format(
+            n=len(owned), floor=_num(rt.OWN_MIN, lang, 2), thr=_num(threshold, lang, 2),
+            names=', '.join(f"{species_label(r, lang)} ({_num(own[r['id']], lang, 2)})" for r in owned)))
+    doubted = [r for r in every if r.get('unreliable')]
+    if doubted:
+        rules.append(t['rule_unreliable'].format(names='; '.join(
+            f"{species_label(r, lang)} ({report['checked'][r['id']][0]}/{report['checked'][r['id']][1]})"
+            for r in doubted)))
     if facts.get('min_detections', MIN_DETECTIONS_LOW) > MIN_DETECTIONS_LOW:
         rules.append(t['rule_min'].format(n=facts['min_detections']))
     used = report.get('classifiers')
@@ -1101,6 +1316,7 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
         mapped = red + [r for r in top_maps if not r['redbook']]
         w.para(t['maps_intro'].format(n=len(top_maps)))
         for i, row in enumerate(mapped):
+            w.para(species_text(row, report, lang, t))
             w.figure(species_map(report, row, extent, tiles, boundary, t),
                      t['species_map'].format(name=species_label(row, lang), latin=row['latin']))
             progress(50 + 35 * (i + 1) / len(mapped))
@@ -1117,6 +1333,8 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     elif report.get('compare_absent'):
         w.heading(t['h_compare'], level=2)
         w.para(t['cmp_absent'][report['compare_absent']])
+    if report.get('phenology'):
+        _write_phenology(w, report, lang, t)
     progress(95)
     w.save(path)
     return path
