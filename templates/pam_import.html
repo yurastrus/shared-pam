@@ -141,12 +141,12 @@
                 <label class="form-label form-label-sm" for="classifier-select" style="margin-top:10px;">{{ _('Версія BirdNET') }}</label>
                 <select id="classifier-select" class="form-select form-select-sm">
                     {% for c in classifiers %}
-                    <option value="{{ c.id }}"{% if c.id == 1 %} selected{% endif %}>{{ c.name }}, {% if c.analyzer %}{{ _('аналізатор %(v)s', v=c.analyzer) }}{% else %}{{ _('аналізатор до 3.0') }}{% endif %}</option>
+                    <option value="{{ c.id }}"{% if c.default %} selected{% endif %}>{{ c.name }}, {% if c.analyzer %}{{ _('аналізатор %(v)s', v=c.analyzer) }}{% else %}{{ _('аналізатор до 3.0') }}{% endif %}</option>
                     {% endfor %}
                 </select>
                 <div style="margin-top:6px;">
                     <small style="color:#6c757d;">
-                        {{ _('Діє лише для файлів BirdNET, у яких версія не записана. Новіша версія оновлює оцінку наявної детекції (верифікація лишається), додає нові й не чіпає тих, яких не знайшла.') }}
+                        {{ _('Діє лише для файлів, у яких версія не записана. Для файлів, зроблених BirdNET 2.4, виберіть 2.4, інакше їхні оцінки замінять наявні як новіші. Новіша версія оновлює оцінку наявної детекції (верифікація лишається), додає нові й не чіпає тих, яких не знайшла.') }}
                     </small>
                 </div>
 

@@ -14,6 +14,7 @@ from functools import lru_cache
 from sqlalchemy import text
 
 LEGACY = ('BirdNET', '2.4', '')          # result files that do not say what made them
+IMPORT_DEFAULT = ('BirdNET', '3.0', '3.0.0')  # the import page's choice for such files; scripts keep LEGACY
 STEM_SQL = r"regexp_replace(filename, '\.[A-Za-z0-9]+$', '')"      # = index uq_recordings_stem
 _CHUNK = 500
 
@@ -70,10 +71,11 @@ def replaceable(conn, classifier_id):
 
 
 def list_classifiers(conn):
-    """[{'id', 'label'}], newest first, for the import form."""
+    """[{'id', 'name', 'analyzer', 'default'}], newest first, for the import form."""
     rows = conn.execute(text('SELECT classifier_id, name, model_version, analyzer_version FROM classifiers'))
     rows = sorted(rows, key=lambda r: (r[1] == 'BirdNET', _parts(r[2]), _parts(r[3])), reverse=True)
-    return [{'id': r[0], 'name': f'{r[1]} {r[2]}'.strip(), 'analyzer': r[3]} for r in rows]
+    return [{'id': r[0], 'name': f'{r[1]} {r[2]}'.strip(), 'analyzer': r[3],
+             'default': tuple(r[1:4]) == IMPORT_DEFAULT} for r in rows]
 
 
 def upsert_recording(conn, *, filename, location_id, started, duration_min, classifier_id=None):

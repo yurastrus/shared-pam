@@ -53,7 +53,8 @@ BirdNET releases change; the site reads one column. `detections.confidence` is t
   results meet `.wav` recordings.
 - BirdNET 3.0 renamed 20 of our species; `data/birdnet_3_renamed_species.csv` brings them back to our names.
 - the release comes from the CSV columns `model`, `analyzer_version` (written by the owner's GPU program),
-  else from the choice on the import page (`BirdNET 2.4`, analyzer before 3.0, by default).
+  else from the choice on the import page (`BirdNET 3.0`, analyzer 3.0.0, by default since 2026-12-31;
+  files made by 2.4 need 2.4 chosen). `PAMImportProcessor` itself still defaults to 2.4.
 - a new release needs no DDL and no code: its row in `classifiers` is added by the first import.
 - `segments.classifier_id`: whose score `confidence_level` is. The accuracy metrics still pool the releases
   of `model_id` 1; filter by it before comparing thresholds of 2.4 and 3.0.

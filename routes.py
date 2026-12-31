@@ -5784,7 +5784,7 @@ def api_pam_import(lang_code):
                     'Виберіть режим «Один поріг для всіх».'))}), 400
 
             # Release behind BirdNET files that do not name it themselves.
-            classifier = classifier_versions.LEGACY
+            classifier = classifier_versions.IMPORT_DEFAULT
             classifier_id = request.form.get('classifier_id', type=int)
             if classifier_id is not None:
                 found = conn.execute(text(
