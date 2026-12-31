@@ -108,6 +108,33 @@ other, delete the title pages, Ctrl+A, F9.
 - The report states facts to compare with a management plan. It never says that a
   goal is met, gives no overall index and no trend test on short series.
 
+## Figures (2026-12-31)
+
+One look for the camera-trap and the acoustic report. All drawing is in
+`report_figures.py`, an **identical copy** in both submodules (they never import
+each other); `tests/test_report_figures.py` in biomon fails when the copies differ.
+Change one, copy it over the other.
+
+- **Black and grey only.** The reports are mostly printed in black and white (owner's
+  request). Dark = species, middle grey = work of the devices, light grey = earlier years.
+  Hatching = devices not working (not zero), hollow mark = little effort or nothing recorded,
+  whiskers = 95% interval. Red Book species stay red in text and tables, where the category
+  is also written in a column.
+- **Printed size.** Figures are drawn at the size they have on A4, 300 dpi, greyscale PNG,
+  letters 7-8.5 pt. Liberation Sans is bundled in `fonts/` (OFL), so the server and a
+  developer's machine give the same picture.
+- **One panel per species**, all panels of one size, six panels to a figure, two figures to a page.
+- **Maps** follow the Roztochya Chronicle generator: light grey roads, rivers, ponds and villages
+  on white, the boundary as the heaviest line; legend, scale and north arrow in a strip below.
+  Circle area is proportional to the number. Locations closer in print than the smallest
+  circle are merged and their values added. A village name that the boundary would cross is dropped.
+  Species maps are 13 cm wide, two to a page, even with two-line captions.
+- **Background source:** OpenStreetMap vectors from the public Overpass service, cached on disk for
+  a year. The request holds only the map frame rounded outwards to 0.02 degrees, never a device
+  location. No answer = grey map tiles; no tiles = plain white with boundary and points.
+
+Species texts come first, each pointing to its map; the maps follow, two to a page.
+
 ## Implementation
 
 `report_kit.DocxWriter` (each submodule): styles, heading list, SEQ captions,

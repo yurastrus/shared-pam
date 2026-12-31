@@ -16,7 +16,7 @@ rules so the numbers agree with the gap-analysis page:
 * ``min_detections`` leaves out species with fewer detections (classifier
   segments passing the rules above) in the whole period, Red Data Book species
   included;
-* a species whose verified detections show the score at which 95 % are right has
+* a species whose verified detections show the score at which 95% are right has
   that score as its threshold (``report_thresholds.py``), the rest use the one
   from the page; species mostly rejected by verifiers are marked ‡;
 * arrival and vocal activity dates: ``report_phenology.py``;
@@ -39,6 +39,7 @@ from sqlalchemy import text
 from . import coord_privacy
 from . import gap_analysis as ga
 from . import report_compare as rc
+from . import report_figures as rf
 from . import report_kit as rk
 from . import report_metrics as rm
 from . import report_phenology as rp
@@ -58,8 +59,6 @@ COMPARE_SPECIES = 12     # species with yearly distances and index charts
 MAX_TABLE_YEARS = rc.MAX_TABLE_YEARS      # columns of the yearly tables
 TEXT_MIN_DAYS = 10       # detection days before a species text speaks of months and hours
 PEAK_EFFORT_SHARE = 0.25
-MAP_WIDTH_IN = 6.7
-MAP_ASPECT = 1.3
 
 CLASS_ORDER = ('Aves', 'Amphibia', 'Mammalia')
 
@@ -130,7 +129,7 @@ T = {
             ('threshold', 'Поріг балу класифікатора'),
         ],
         'h_effort': 'Зусилля і якість даних',
-        'effort_map': 'Локації реєстраторів. Розмір кружка пропорційний кількості реєстраторо-діб.',
+        'effort_map': 'Локації реєстраторів. Площа кружка пропорційна кількості реєстраторо-діб.',
         'effort_table': 'Зусилля і детекції по локаціях',
         'effort_cols': ['Локація', 'Широта', 'Довгота', 'Перша доба', 'Остання доба', 'Реєстр.-діб', 'Годин', 'Детекц. діб', 'Видів'],
         'effort_month': 'Реєстраторо-доби по місяцях',
@@ -145,9 +144,8 @@ T = {
         'h_redbook': 'Види Червоної книги України',
         'redbook_none': 'Видів Червоної книги України серед підтверджених детекцій немає.',
         'redbook_table': 'Види Червоної книги України (наказ Мінприроди №29 від 19.01.2021)',
-        'maps_intro': 'Спершу карти всіх видів Червоної книги, далі решти з {n} видів з найбільшою кількістю детекційних діб. Зафарбовані кружки: локації з видом, порожні: реєстратор працював, але вид там не виявлено або виявлено лише одного дня.',
+        'maps_intro': 'Спершу описано й нанесено на карти всі види Червоної книги, далі решту з {n} видів з найбільшою кількістю детекційних діб. Зафарбовані кружки: локації з видом (площа відповідає кількості детекційних діб), порожні: реєстратор працював, але вид там не виявлено або виявлено лише одного дня.',
         'species_map': '{name} ({latin}): детекційні доби по локаціях',
-        'legend_with': 'детекційні доби виду',
         'legend_without': 'працював, вид не виявлено',
         'season_chart': 'Детекційні доби на 100 реєстраторо-діб по місяцях',
         'rate_axis': 'На 100 реєстр.-діб',
@@ -202,7 +200,7 @@ T = {
         'cmp_lists_note': 'Поява чи відсутність виду в переліку залежить і від зусилля, і від розташування реєстраторів, тож сама собою не означає, що вид з\'явився чи зник.',
         'cmp_no_new': 'Видів, виявлених уперше за роки порівняння, немає.',
         'cmp_no_missing': 'Усі види попередніх років виявлено й цього року.',
-        'cmp_chart': 'Детекційні доби на 100 реєстраторо-діб за роками; смуга показує 95-відсотковий інтервал (бутстреп за реєстраторами), порожні кружки позначають роки з малим зусиллям',
+        'cmp_chart': 'Детекційні доби на 100 реєстраторо-діб за роками; риски показують 95-відсотковий інтервал (бутстреп за реєстраторами)',
         'cmp_absent': {'no_data': 'Порівняння з минулими роками немає: за такий самий проміжок попередніх років записів немає.',
                        'too_long': 'Порівняння з минулими роками немає: обраний період довший за рік.'},
         'h_phenology': 'Приліт і голосова активність',
@@ -217,18 +215,22 @@ T = {
         'activity_note': 'Наведено види Червоної книги України, земноводних і найчастіші з решти. Тиждень найбільшої активності: найбільше детекцій на реєстраторо-добу. Червонокнижні види без сталої активності до таблиці не входять.',
         'phen_before': 'ще до періоду', 'phen_after': 'і після періоду', 'phen_confirmed': '(п)',
         'phen_not_found': 'Сталої голосової активності жодного виду за період не виявлено.',
-        'rule_own_threshold': 'Для {n} видів застосовано власний поріг балу, за якого, судячи з перевірених записів, правильні щонайменше 95 % визначень (але не нижче {floor}): {names}. Для решти діє загальний поріг {thr}.',
+        'rule_own_threshold': 'Для {n} видів застосовано власний поріг балу, за якого, судячи з перевірених записів, правильні щонайменше 95% визначень (але не нижче {floor}): {names}. Для решти діє загальний поріг {thr}.',
         'rule_unreliable': '‡ за перевіреними записами платформи більшість автоматичних визначень виду з таким балом хибні (підтверджено з перевірених): {names}. Наявність цих видів треба підтвердити прослуховуванням.',
         'sp_where': '{name}: локацій {k} з {n}{share}, детекційних діб {days} ({rate} на 100 реєстраторо-діб), з них підтверджено {confirmed}.',
         'sp_where_verified': '{name}: локацій {k} з {n}{share}, підтверджених детекційних діб {days} ({rate} на 100 реєстраторо-діб).',
-        'sp_share': ' (частка {share} %)',
+        'sp_map': 'Карта: рис. {ref}.',
+        'sp_share': ' (частка {share}%)',
         'sp_season': 'Найчастіше виявляли в такі місяці: {months}.',
         'sp_hours': 'Найбільше детекцій на годину запису було о {hour}:00–{next}:00.',
         'sp_arrival': 'Приліт за голосом: {date}.',
         'sp_change': 'Порівняно з {base} р. частота детекцій{auto} {verdict} ({now} проти {before} на 100 реєстраторо-діб).',
         'sp_within': 'Різниця частоти детекцій{auto} з {base} р. у межах похибки ({now} проти {before} на 100 реєстраторо-діб).',
         'sp_auto': ' (автоматичних, для обох років)',
-        'units': ('м', 'км'),
+        'legend_boundary': 'межа території',
+        'legend_no_effort': 'реєстратори не працювали',
+        'year_legend': {'report_year': 'звітний рік', 'past_years': 'попередні роки',
+                        'low_effort': 'рік із малим зусиллям', 'interval': '95% інтервал'},
         'table_word': 'Таблиця',
         'figure_word': 'Рис.',
     },
@@ -276,7 +278,7 @@ T = {
             ('threshold', 'Classifier score threshold'),
         ],
         'h_effort': 'Effort and data quality',
-        'effort_map': 'Recorder locations. Circle size is proportional to recorder-days.',
+        'effort_map': 'Recorder locations. Circle area is proportional to recorder-days.',
         'effort_table': 'Effort and detections per location',
         'effort_cols': ['Location', 'Latitude', 'Longitude', 'First day', 'Last day', 'Rec.-days', 'Hours', 'Det. days', 'Species'],
         'effort_month': 'Recorder-days per month',
@@ -291,9 +293,8 @@ T = {
         'h_redbook': 'Red Data Book of Ukraine species',
         'redbook_none': 'No Red Data Book of Ukraine species among the confirmed detections.',
         'redbook_table': 'Red Data Book of Ukraine species (Ministry order No. 29 of 19.01.2021)',
-        'maps_intro': 'Maps of every Red Data Book species first, then the rest of the {n} species with the most detection days. Filled circles: locations with the species; hollow ones: the recorder worked, but the species was not detected there or only on a single day.',
+        'maps_intro': 'Texts and maps cover every Red Data Book species first, then the rest of the {n} species with the most detection days. Filled circles: locations with the species (the area follows the number of detection days); hollow ones: the recorder worked, but the species was not detected there or only on a single day.',
         'species_map': '{name} ({latin}): detection days per location',
-        'legend_with': 'detection days of the species',
         'legend_without': 'worked, species not found',
         'season_chart': 'Detection days per 100 recorder-days by month',
         'rate_axis': 'Per 100 rec.-days',
@@ -337,7 +338,7 @@ T = {
         'cmp_effort_note': '* low effort: fewer than 5 recorders that worked at least 10 days, or less than a quarter of the recorder-days of the best year. Such years do not support conclusions. Dash: no monitoring.',
         'cmp_species_table': 'Species by year: share of locations, % / detection days per 100 recorder-days',
         'cmp_change': 'Report period against {base}',
-        'cmp_species_note': 'Dash for a year: no monitoring, or the species was not looked for; dash for a share: too few recorders. † fewer detections than the minimum ({n}). "Within error": the 95 % intervals of the two rates overlap. "Higher" and "lower" are about the detection rate, not about the number of animals. Red Data Book species are listed when verifiers confirmed them in at least one of the compared years.',
+        'cmp_species_note': 'Dash for a year: no monitoring, or the species was not looked for; dash for a share: too few recorders. † fewer detections than the minimum ({n}). "Within error": the 95% intervals of the two rates overlap. "Higher" and "lower" are about the detection rate, not about the number of animals. Red Data Book species are listed when verifiers confirmed them in at least one of the compared years.',
         'cmp_years_cut': 'The table shows the last {n} years; earlier ones are used in the lists of new and undetected species.',
         'verdict': {'higher': 'higher', 'lower': 'lower', 'within': 'within error'},
         'verdict_none': 'not enough data',
@@ -348,7 +349,7 @@ T = {
         'cmp_lists_note': 'Whether a species is on a list depends on effort and on where the recorders stood, so a list alone does not mean that a species has arrived or disappeared.',
         'cmp_no_new': 'No species was detected for the first time in the compared years.',
         'cmp_no_missing': 'Every species of the earlier years was detected this year too.',
-        'cmp_chart': 'Detection days per 100 recorder-days by year; the band is the 95 % interval (bootstrap over recorders), hollow circles mark low-effort years',
+        'cmp_chart': 'Detection days per 100 recorder-days by year; the bars are the 95% interval (bootstrap over recorders)',
         'cmp_absent': {'no_data': 'No comparison with earlier years: there are no recordings from the same window of earlier years.',
                        'too_long': 'No comparison with earlier years: the selected period is longer than a year.'},
         'h_phenology': 'Arrival and vocal activity',
@@ -363,18 +364,22 @@ T = {
         'activity_note': 'Red Data Book of Ukraine species, amphibians and the most frequent of the rest. Most active week: most detections per recorder-day. Red Data Book species without sustained activity are not in the table.',
         'phen_before': 'before the period', 'phen_after': 'and after the period', 'phen_confirmed': '(c)',
         'phen_not_found': 'No species had sustained vocal activity in the period.',
-        'rule_own_threshold': '{n} species have a score threshold of their own, at which at least 95 % of identifications are right judging by the checked recordings (but not below {floor}): {names}. The common threshold {thr} applies to the rest.',
+        'rule_own_threshold': '{n} species have a score threshold of their own, at which at least 95% of identifications are right judging by the checked recordings (but not below {floor}): {names}. The common threshold {thr} applies to the rest.',
         'rule_unreliable': '‡ most automatic identifications of the species at this score were wrong in the checked recordings of the platform (confirmed of checked): {names}. The presence of these species needs confirming by ear.',
         'sp_where': '{name}: locations {k} of {n}{share}, detection days {days} ({rate} per 100 recorder-days), of them confirmed {confirmed}.',
         'sp_where_verified': '{name}: locations {k} of {n}{share}, confirmed detection days {days} ({rate} per 100 recorder-days).',
-        'sp_share': ' (share {share} %)',
+        'sp_map': 'Map: Fig. {ref}.',
+        'sp_share': ' (share {share}%)',
         'sp_season': 'Detected most often in: {months}.',
         'sp_hours': 'Most detections per recording hour were at {hour}:00–{next}:00.',
         'sp_arrival': 'Arrival by song: {date}.',
         'sp_change': 'Compared with {base}, the detection rate{auto} is {verdict} ({now} against {before} per 100 recorder-days).',
         'sp_within': 'The difference in detection rate{auto} from {base} is within error ({now} against {before} per 100 recorder-days).',
         'sp_auto': ' (automatic detections in both years)',
-        'units': ('m', 'km'),
+        'legend_boundary': 'boundary of the territory',
+        'legend_no_effort': 'no recorder worked',
+        'year_legend': {'report_year': 'report year', 'past_years': 'earlier years',
+                        'low_effort': 'low-effort year', 'interval': '95% interval'},
         'table_word': 'Table',
         'figure_word': 'Fig.',
     },
@@ -697,7 +702,7 @@ def summarize(data, meta, diel, n_detections=None):
             'n_amphibians': sum(1 for r in species_rows if r['category'] == 'Amphibia'),
             'n_bats': sum(1 for r in species_rows if r['category'] == 'Mammalia'),
             'n_redbook': sum(1 for r in species_rows if r['redbook']),
-            'threshold': f'{data.threshold:.2f}' if data.threshold is not None else '',
+            'threshold': data.threshold if data.threshold is not None else '',
         },
     }
 
@@ -715,13 +720,7 @@ def month_keys(start, end):
 
 # ─── Figures ──────────────────────────────────────────────────────────────────
 
-def _map_figure(extent, tiles, boundary, draw, units=('m', 'km')):
-    fig = rk.new_figure(MAP_WIDTH_IN, MAP_WIDTH_IN / MAP_ASPECT)
-    ax = fig.add_axes([0, 0, 1, 1])
-    rk.draw_map(ax, extent, tiles=tiles, boundary=boundary, units=units)
-    draw(ax)
-    return rk.figure_png(fig)
-
+# Only the numbers are prepared here; the drawing and its style are in report_figures.py.
 
 def _coord_cell(row, key):
     """Coordinate for the effort table; '≈' marks a territory centroid."""
@@ -734,65 +733,19 @@ def _mapped(report):
     return [r for r in report['locations'] if r.get('precise', True)]
 
 
-def effort_map(report, extent, tiles, boundary, t):
-    locs = _mapped(report)
-
-    def draw(ax):
-        if not locs:
-            return
-        xs, ys = zip(*[rk.to_mercator(r['lon'], r['lat']) for r in locs])
-        ax.scatter(xs, ys, s=rk.point_sizes([r['recorder_days'] for r in locs]), c='#00695c',
-                   alpha=0.75, edgecolors='white', linewidths=0.8, zorder=4)
-        vmax = max(r['recorder_days'] for r in locs) or 1
-        handles = [ax.scatter([], [], s=rk.point_sizes([v, vmax])[0], c='#00695c', alpha=0.75,
-                              edgecolors='white', label=str(v))
-                   for v in sorted({max(1, round(vmax / 4)), max(1, round(vmax / 2)), vmax})]
-        ax.legend(handles=handles, title=t['effort_axis'], loc='upper left', fontsize=7,
-                  title_fontsize=7, framealpha=0.85, labelspacing=1.2, borderpad=0.8)
-    return _map_figure(extent, tiles, boundary, draw, t['units'])
+def effort_map(report, extent, tiles, boundary, lang, t):
+    return rf.draw_map(rf.WIDTH_CM, extent, tiles=tiles, boundary=boundary, lang=lang,
+                       points=[(r['lon'], r['lat'], r['recorder_days']) for r in _mapped(report)],
+                       size_title=t['effort_axis'], boundary_label=t['legend_boundary'], color=rf.EFFORT)
 
 
-def species_map(report, row, extent, tiles, boundary, t):
-    locs = _mapped(report)
-
-    def draw(ax):
-        hit = row['locations']
-        empty = [rk.to_mercator(r['lon'], r['lat']) for r in locs if r['id'] not in hit]
-        if empty:
-            xs, ys = zip(*empty)
-            ax.scatter(xs, ys, s=14, facecolors='white', edgecolors='#757575', linewidths=0.8,
-                       zorder=3, label=t['legend_without'])
-        with_rec = [r for r in locs if r['id'] in hit]
-        if with_rec:
-            xs, ys = zip(*[rk.to_mercator(r['lon'], r['lat']) for r in with_rec])
-            ax.scatter(xs, ys, s=rk.point_sizes([hit[r['id']] for r in with_rec]), c='#c62828',
-                       alpha=0.8, edgecolors='white', linewidths=0.8, zorder=4,
-                       label=t['legend_with'])
-        ax.legend(loc='upper left', fontsize=7, framealpha=0.85)
-    return _map_figure(extent, tiles, boundary, draw, t['units'])
-
-
-def bar_chart(labels, values, xlabel, horizontal=True, height=None, color='#00695c'):
-    fig = rk.new_figure(6.7, height or max(2.2, 0.28 * len(labels) + 0.8))
-    ax = fig.add_subplot(111)
-    if horizontal:
-        pos = list(range(len(labels)))[::-1]
-        ax.barh(pos, values, color=color)
-        ax.set_yticks(pos)
-        ax.set_yticklabels(labels, fontsize=8)
-        ax.set_xlabel(xlabel, fontsize=8)
-        for p_, v in zip(pos, values):
-            ax.text(v, p_, f' {v}', va='center', fontsize=7)
-    else:
-        ax.bar(range(len(labels)), values, color=color)
-        ax.set_xticks(range(len(labels)))
-        ax.set_xticklabels(labels, fontsize=7, rotation=90 if len(labels) > 14 else 0)
-        ax.set_ylabel(xlabel, fontsize=8)
-    ax.tick_params(labelsize=7)
-    for side in ('top', 'right'):
-        ax.spines[side].set_visible(False)
-    fig.tight_layout()
-    return rk.figure_png(fig)
+def species_map(report, row, extent, tiles, boundary, lang, t):
+    hit, locs = row['locations'], _mapped(report)
+    return rf.draw_map(rf.SPECIES_MAP_WIDTH_CM, extent, tiles=tiles, boundary=boundary, lang=lang,
+                       points=[(r['lon'], r['lat'], hit[r['id']]) for r in locs if r['id'] in hit],
+                       empty=[(r['lon'], r['lat']) for r in locs if r['id'] not in hit],
+                       size_title=t['records_axis'], empty_label=t['legend_without'],
+                       boundary_label=t['legend_boundary'])
 
 
 def redbook_first(species, limit):
@@ -820,48 +773,22 @@ def month_label(key, lang, multi_year):
     return f'{name} {str(y)[2:]}' if multi_year else name
 
 
-def season_chart(report, rows, months, lang, t):
-    fig = rk.new_figure(6.7, 3.2)
-    ax = fig.add_subplot(111)
-    effort = report['effort_month']
+def _month_labels(months, lang):
     multi = len({y for y, _m in months}) > 1
-    x = list(range(len(months)))
-    for row in rows:
-        ys = [(100.0 * row['by_month'].get(k, 0) / effort[k]) if effort.get(k) else float('nan')
-              for k in months]
-        ax.plot(x, ys, marker='o', markersize=3, linewidth=1.4, label=species_label(row, lang))
-    ax.set_xticks(x)
-    ax.set_xticklabels([month_label(k, lang, multi) for k in months], fontsize=7,
-                       rotation=90 if len(months) > 14 else 0)
-    ax.set_ylabel(t['rate_axis'], fontsize=8)
-    ax.tick_params(labelsize=7)
-    ax.legend(fontsize=7, ncol=2, frameon=False)
-    for side in ('top', 'right'):
-        ax.spines[side].set_visible(False)
-    fig.tight_layout()
-    return rk.figure_png(fig)
+    return [month_label(k, lang, multi) for k in months]
+
+
+def season_chart(report, rows, months, lang, t):
+    effort = report['effort_month']
+    return rf.panels_by_month(
+        [(species_label(row, lang), [100.0 * row['by_month'].get(k, 0) / effort[k] if effort.get(k) else None
+                                     for k in months]) for row in rows],
+        _month_labels(months, lang), t['rate_axis'], t['legend_no_effort'], lang)
 
 
 def diel_chart(rows, lang, t):
-    n = len(rows)
-    cols = 2
-    nrows = (n + 1) // cols
-    fig = rk.new_figure(6.7, 1.9 * nrows + 0.3)
-    for i, row in enumerate(rows):
-        ax = fig.add_subplot(nrows, cols, i + 1)
-        ax.bar(range(24), row['diel_rate'], color='#6a1b9a', width=0.85)
-        ax.set_title(species_label(row, lang), fontsize=8)
-        ax.set_xticks([0, 6, 12, 18, 23])
-        ax.set_xlim(-0.6, 23.6)
-        ax.tick_params(labelsize=7)
-        for side in ('top', 'right'):
-            ax.spines[side].set_visible(False)
-        if i % cols == 0:
-            ax.set_ylabel(t['diel_axis'], fontsize=7)
-        if i >= n - cols:
-            ax.set_xlabel(t['hour_axis'], fontsize=7)
-    fig.tight_layout()
-    return rk.figure_png(fig)
+    return rf.panels_by_hour([(species_label(row, lang), row['diel_rate']) for row in rows],
+                             t['hour_axis'], t['diel_axis'], lang)
 
 
 def _fmt_date(d):
@@ -933,40 +860,14 @@ def _day_label(d, start, end):
 
 
 def index_chart(compare, rows, lang, t):
-    """Small multiples: rate by year with its interval, gaps where nobody listened."""
+    """Rate and 95% interval per year; gaps where nobody listened."""
     years = compare['years']
-    cols, nrows = 2, (len(rows) + 1) // 2
-    fig = rk.new_figure(6.7, 1.9 * nrows + 0.3)
-    x = list(range(len(years)))
-    nan = float('nan')
-    for i, row in enumerate(rows):
-        ax = fig.add_subplot(nrows, cols, i + 1)
-        cells = [row['cells'].get(k) for k in x]
-        rate = [c['rate'] if c else nan for c in cells]
-        low = [c['low'] if c and c['low'] is not None else nan for c in cells]
-        high = [c['high'] if c and c['high'] is not None else nan for c in cells]
-        ax.fill_between(x, low, high, color='#b2dfdb', linewidth=0, zorder=1)
-        # A lone year between gaps has no band to fill, so the interval is drawn too.
-        for k in x:
-            if low[k] == low[k]:
-                ax.plot([k, k], [low[k], high[k]], color='#4db6ac', linewidth=1, zorder=2)
-        ax.plot(x, rate, color='#00695c', linewidth=1.4, zorder=3)
-        for k in x:
-            if rate[k] == rate[k]:
-                ax.plot([k], [rate[k]], marker='o', markersize=4.5, color='#00695c', zorder=4,
-                        markerfacecolor='white' if years[k]['low'] else '#00695c')
-        ax.set_title(species_label(row, lang), fontsize=8)
-        ax.set_xticks(x)
-        ax.set_xticklabels([y['label'] for y in years], fontsize=7)
-        ax.set_xlim(-0.4, len(years) - 0.6)
-        ax.set_ylim(bottom=0)
-        ax.tick_params(labelsize=7)
-        for side in ('top', 'right'):
-            ax.spines[side].set_visible(False)
-        if i % cols == 0:
-            ax.set_ylabel(t['rate_axis'], fontsize=7)
-    fig.tight_layout()
-    return rk.figure_png(fig)
+
+    def cell(c):
+        return (c['rate'], c['low'], c['high']) if c else None
+    return rf.panels_by_year([(species_label(row, lang), [cell(row['cells'].get(k)) for k in range(len(years))])
+                              for row in rows],
+                             [(y['label'], y['low']) for y in years], t['rate_axis'], t['year_legend'], lang)
 
 
 def _year_cell(cell, lang):
@@ -1105,7 +1006,7 @@ def _write_phenology(w, report, lang, t):
         header = [t['lead_cols'][0]] + [years[i] for i in shown] + t['arrival_cols']
         rows, groups, reds = _grouped(listed, t, row, len(header))
         w.table(t['arrivals_table'], header, rows,
-                col_widths_cm=[4.0] + [7.6 / len(shown)] * len(shown) + [2.9, 2.5], font_size=10,
+                col_widths_cm=[4.0] + [7.0 / len(shown)] * len(shown) + [3.3, 2.7], font_size=10,
                 key='arrivals', center_cols=range(1, len(header)), note=t['arrivals_note'],
                 group_rows=groups, red_rows=reds, name_cols=(0,))
     else:
@@ -1177,7 +1078,7 @@ def _write_lead(w, report, facts, lang, t, verified):
         wide = sorted((r for r in species if r['share']), key=lambda r: (-r['share'], -r['records']))[:5]
         if wide:
             w.para(t['lead_wide'].format(names=', '.join(
-                f"{species_label(r, lang)} ({_share(r['share'], lang)}\u00a0%)" for r in wide)))
+                f"{species_label(r, lang)} ({_share(r['share'], lang)}%)" for r in wide)))
     if report.get('compare') and report['compare']['species']:
         w.para(t['lead_compare'].format())
 
@@ -1203,6 +1104,8 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
         facts['n_inside'] = inside
     if verified:
         facts.pop('threshold', None)
+    if isinstance(facts.get('threshold'), float):
+        facts['threshold'] = _num(facts['threshold'], lang, 2)
     fact_rows = [(label, facts[key]) for key, label in t['facts'] if key in facts]
     fact_rows.append((t['mode_label'], t['mode_verified'] if verified else t['mode_auto']))
 
@@ -1261,11 +1164,11 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     w.bullets(rules)
     progress(30)
 
-    extent = rk.map_extent(boundary, points, aspect=MAP_ASPECT)
+    extent = rk.map_extent(boundary, points, aspect=rf.MAP_ASPECT)
 
     w.heading(t['h_effort'], level=2)
     if _mapped(report):
-        w.figure(effort_map(report, extent, tiles, boundary, t), t['effort_map'])
+        w.figure(effort_map(report, extent, tiles, boundary, lang, t), t['effort_map'])
     progress(40)
     w.table(t['effort_table'], t['effort_cols'], [
         (r['name'], _coord_cell(r, 'lat'), _coord_cell(r, 'lon'), _fmt_date(r['first']), _fmt_date(r['last']),
@@ -1273,10 +1176,8 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
         for r in report['locations']
     ], col_widths_cm=[3.6, 1.6, 1.6, 1.9, 1.9, 1.5, 1.4, 1.6, 1.1], font_size=9, key='effort')
     months = month_keys(start, end)
-    multi = len({y for y, _m in months}) > 1
-    w.figure(bar_chart([month_label(k, lang, multi) for k in months],
-                       [report['effort_month'].get(k, 0) for k in months],
-                       t['effort_axis'], horizontal=False, height=2.6), t['effort_month'])
+    w.figure(rf.effort_by_month(_month_labels(months, lang), [report['effort_month'].get(k, 0) for k in months],
+                                t['effort_axis'], t['legend_no_effort'], lang), t['effort_month'])
 
     w.heading(t['h_redbook'], level=2)
     red = [r for r in species if r['redbook']]
@@ -1302,8 +1203,8 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
                 col_widths_cm=[2.2, 2.2, 1.7, 1.35, 1.35, 2.0, 1.6, 1.25, 1.2, 1.15, 1.0], font_size=9,
                 note=t['confirmed_note'], group_rows=groups, red_rows=reds, name_cols=(0, 1), key='species')
         top = species[:TOP_CHART_SPECIES]
-        w.figure(bar_chart([species_label(r, lang) for r in top], [r['records'] for r in top],
-                           t['records_axis']), t['top_chart'])
+        w.figure(rf.bars_by_name([species_label(r, lang) for r in top], [r['records'] for r in top],
+                                 t['records_axis'], lang), t['top_chart'])
     progress(50)
 
     if species:
@@ -1315,10 +1216,12 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
         top_maps = species[:MAX_SPECIES_MAPS]
         mapped = red + [r for r in top_maps if not r['redbook']]
         w.para(t['maps_intro'].format(n=len(top_maps)))
+        # Texts first, then the maps, two on a page: a text between maps left every page half empty.
         for i, row in enumerate(mapped):
-            w.para(species_text(row, report, lang, t))
-            w.figure(species_map(report, row, extent, tiles, boundary, t),
-                     t['species_map'].format(name=species_label(row, lang), latin=row['latin']))
+            w.para(species_text(row, report, lang, t) + ' ' + t['sp_map'].format(ref=f'{{fig:map_{i}}}'))
+        for i, row in enumerate(mapped):
+            w.figure(species_map(report, row, extent, tiles, boundary, lang, t),
+                     t['species_map'].format(name=species_label(row, lang), latin=row['latin']), key=f'map_{i}')
             progress(50 + 35 * (i + 1) / len(mapped))
 
         w.heading(t['h_activity'], level=2)

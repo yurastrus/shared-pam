@@ -24,9 +24,8 @@ Maps
 ----
 Web Mercator, OSM raster tiles fetched at generation time and cached on disk
 (the OSM tile policy asks for caching and an identifying User-Agent). No
-network: a plain white background, the report still builds. Matplotlib is used
-through ``Figure`` objects, never ``pyplot``: reports are built in background
-threads and pyplot's global state is not thread-safe.
+network: a plain white background, the report still builds. Drawing itself is in
+``report_figures.py``, the one file that is identical in both modules.
 """
 import io
 import json
@@ -517,11 +516,11 @@ class TileFetcher:
         self._mem[key] = img
         return img
 
-    def mosaic(self, extent):
+    def mosaic(self, extent, target_px=MAP_TARGET_PX):
         """(RGB array, extent of the array) covering ``extent``, or (None, None)."""
         import numpy as np
         from PIL import Image
-        z = _zoom_for(extent)
+        z = _zoom_for(extent, target_px)
         n = 2 ** z
         size = 2 * WEB_MERCATOR_HALF / n
         x0 = int((extent[0] + WEB_MERCATOR_HALF) // size)
@@ -556,84 +555,6 @@ class TileFetcher:
         left = _tile_bounds(x0, y0, z)
         right = _tile_bounds(x1, y1, z)
         return np.asarray(canvas), (left[0], right[1], right[2], left[3])
-
-
-def _nice_scale_length(width_m):
-    target = width_m / 5
-    for step in (100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000):
-        if step >= target:
-            return step
-    return 100000
-
-
-def draw_map(ax, extent, tiles=None, boundary=None, units=('m', 'km')):
-    """Basemap, boundary, scale bar and attribution on a Matplotlib axes."""
-    ax.set_xlim(extent[0], extent[1])
-    ax.set_ylim(extent[2], extent[3])
-    ax.set_aspect('equal')
-    ax.set_xticks([])
-    ax.set_yticks([])
-    if tiles is not None:
-        img, img_extent = tiles.mosaic(extent)
-        if img is not None:
-            ax.imshow(img, extent=img_extent, interpolation='bilinear', zorder=0, alpha=0.85)
-    if boundary is not None and not boundary.is_empty:
-        merc = geom_to_mercator(boundary)
-        polys = getattr(merc, 'geoms', [merc])
-        for poly in polys:
-            if poly.geom_type != 'Polygon':
-                continue
-            xs, ys = poly.exterior.xy
-            ax.fill(xs, ys, facecolor='#2e7d32', alpha=0.08, edgecolor='none', zorder=1)
-            ax.plot(xs, ys, color='#1b5e20', linewidth=1.6, zorder=2)
-            for ring in poly.interiors:
-                xs, ys = ring.xy
-                ax.plot(xs, ys, color='#1b5e20', linewidth=1.0, zorder=2)
-    # Scale bar: true length at the map's centre latitude.
-    cy = (extent[2] + extent[3]) / 2
-    lat = math.degrees(2 * math.atan(math.exp(cy * math.pi / WEB_MERCATOR_HALF)) - math.pi / 2)
-    k = 1 / math.cos(math.radians(lat))
-    width_true = (extent[1] - extent[0]) / k
-    length = _nice_scale_length(width_true)
-    x0 = extent[0] + (extent[1] - extent[0]) * 0.04
-    y0 = extent[2] + (extent[3] - extent[2]) * 0.04
-    ax.plot([x0, x0 + length * k], [y0, y0], color='black', linewidth=3, zorder=6,
-            solid_capstyle='butt')
-    label = f'{length // 1000} {units[1]}' if length >= 1000 else f'{length} {units[0]}'
-    ax.text(x0 + length * k / 2, y0 + (extent[3] - extent[2]) * 0.012, label, ha='center',
-            va='bottom', fontsize=7, zorder=6,
-            bbox=dict(facecolor='white', alpha=0.7, edgecolor='none', pad=1))
-    ax.text(0.995, 0.005, OSM_ATTRIBUTION, transform=ax.transAxes, ha='right', va='bottom',
-            fontsize=5.5, color='#333', zorder=6,
-            bbox=dict(facecolor='white', alpha=0.7, edgecolor='none', pad=1))
-    # North arrow.
-    ax.annotate('N', xy=(0.965, 0.95), xytext=(0.965, 0.85), xycoords='axes fraction',
-                ha='center', va='center', fontsize=8, fontweight='bold', zorder=6,
-                arrowprops=dict(arrowstyle='-|>', color='black', lw=1.2))
-
-
-def new_figure(width_in, height_in):
-    """A Figure with an Agg canvas, without pyplot."""
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
-    from matplotlib.figure import Figure
-    fig = Figure(figsize=(width_in, height_in))
-    FigureCanvasAgg(fig)
-    return fig
-
-
-def figure_png(fig, dpi=180):
-    buf = io.BytesIO()
-    fig.savefig(buf, format='png', dpi=dpi, bbox_inches='tight')
-    buf.seek(0)
-    return buf
-
-
-def point_sizes(values, smin=18, smax=260):
-    """Marker areas proportional to value (square-root scaling)."""
-    if not values:
-        return []
-    vmax = max(values) or 1
-    return [smin + (smax - smin) * math.sqrt(max(v, 0) / vmax) for v in values]
 
 
 def points_inside(boundary, points):
@@ -1007,7 +928,11 @@ class DocxWriter:
         for i, h in enumerate(header or ()):
             fill(table.rows[0].cells[i], h, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, pt=head_size)
         if header:
-            table.rows[0].repeat_table_header = True
+            props = table.rows[0]._tr.get_or_add_trPr()
+            props.append(OxmlElement('w:cantSplit'))
+            props.append(OxmlElement('w:tblHeader'))       # repeated on every page
+            for cell in table.rows[0].cells:
+                cell.paragraphs[0].paragraph_format.keep_with_next = True   # no header alone on a page
         group_rows, red_rows, name_cols = set(group_rows), set(red_rows), set(name_cols)
         for ri, row in enumerate(rows):
             added = table.add_row()
@@ -1059,7 +984,7 @@ class DocxWriter:
         from docx.enum.text import WD_ALIGN_PARAGRAPH
         from docx.shared import Cm, Pt
         self.n_figures += 1
-        self.doc.add_picture(png, width=Cm(width_cm or self.content_width_cm))
+        self.doc.add_picture(png, width=Cm(width_cm or getattr(png, 'width_cm', self.content_width_cm)))
         pic = self._plain(self.doc.paragraphs[-1], WD_ALIGN_PARAGRAPH.CENTER, 1.0)
         pic.paragraph_format.space_before = Pt(8)
         pic.paragraph_format.keep_with_next = True

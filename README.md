@@ -988,6 +988,8 @@ diel charts.
   offered are those the user has PAM access to (`access.allowed_institution_ids`).
   Coordinates, on the preview map and in the DOCX, are exact only for an admin
   and a manager of that institution, shifted by 100 m for the rest.
+- **Figures**: `report_figures.py`, an identical copy of the camera-trap file (see
+  `REPORT_FORMAT.md`, "Figures").
 - **Minimum detections** (slider 1 to 100, default 5): a species with fewer
   detections in the period is left out of every table, map and total. Counted
   are detections (rows of `detections`, not detection days) that pass the other
