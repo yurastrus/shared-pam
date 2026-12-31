@@ -11,8 +11,10 @@ Rules of the style (reasons in ``REPORT_FORMAT.md``, section "Figures"):
 
 * a figure is drawn at its printed size and inserted at exactly that size, so
   the point sizes below are what the reader gets on A4;
-* black and grey only, because these reports are mostly printed in black and
-  white. One tone per meaning: ``SPECIES`` (dark) for anything about a species,
+* black and grey, because these reports are mostly printed in black and white. The
+  one colour is ``MARKER``, the red of the circles on maps: grey circles were lost
+  among the grey ponds and the black boundary (owner, 2026-12-31). It prints as a
+  dark grey. Every circle is opaque and has a white halo. In charts one tone per meaning: ``SPECIES`` (dark) for anything about a species,
   ``EFFORT`` (middle grey) for the work of the devices, ``PAST`` (light grey) for
   earlier years; the rest is said by hollow marks, hatching and direct labels;
 * no chart has several species in one frame: each species has its own panel;
@@ -44,6 +46,8 @@ EFFORT = '#7A7A7A'
 INK = '#222222'
 MUTED = '#5C5C5C'
 GRID = '#E3E3E3'
+MARKER = '#D62839'         # circles on maps, the only colour of the reports
+HALO_PT = 1.3              # white ring around every circle on a map
 NO_DATA_FILL = '#F1F1F1'
 NO_DATA_HATCH = '#C4C4C4'
 
@@ -103,13 +107,38 @@ def _figure(width_cm, height_cm, layout=None):
     return fig
 
 
-def _png(fig):
-    """The whole canvas in greyscale (no tight box: it would change the printed size)."""
+def _map_image(img):
+    """A palette image of greys plus the marker red blended to white and to black: small files.
+
+    Pillow's own ``quantize`` rounds colours and turns the white of the page into a light grey.
+    """
+    import numpy as np
+    from PIL import Image
+    red = [int(MARKER[i:i + 2], 16) for i in (1, 3, 5)]
+    colours = [[round(k * 255 / 127)] * 3 for k in range(128)]
+    for end in (255, 0):
+        colours += [[round(c + (end - c) * k / 64) for c in red] for k in range(64)]
+    palette = np.array(colours)
+    rgb = np.asarray(img.convert('RGB')).astype(np.int32)
+    index = np.rint(rgb[..., 0] * 127 / 255).astype(np.uint8)       # right for every grey pixel
+    tinted = (rgb[..., 0] != rgb[..., 1]) | (rgb[..., 1] != rgb[..., 2])
+    if tinted.any():
+        found, back = np.unique(rgb[tinted], axis=0, return_inverse=True)
+        nearest = ((found[:, None, :] - palette[None]) ** 2).sum(axis=2).argmin(axis=1)
+        index[tinted] = nearest[back.ravel()]
+    out = Image.fromarray(index, mode='P')
+    out.putpalette(palette.astype(np.uint8).tobytes())
+    return out
+
+
+def _png(fig, colour=False):
+    """The whole canvas (no tight box: it would change the printed size), grey unless it is a map."""
     from PIL import Image
     raw = io.BytesIO()
     fig.savefig(raw, format='png', dpi=DPI)
     raw.seek(0)
-    img = Image.open(raw).convert('L')
+    img = Image.open(raw)
+    img = _map_image(img) if colour else img.convert('L')
     out = Picture()
     img.save(out, format='PNG', optimize=True, dpi=(DPI, DPI))
     out.seek(0)
@@ -469,8 +498,16 @@ def _merge_places(points, empty, extent, width_cm):
     return [tuple(m) for m in merged], hollow
 
 
+def _circle(ax, x, y, area, *, hollow=False, zorder=4):
+    """One mark of a map or its legend: white halo below, opaque circle with a thin dark line above."""
+    line = 1.1 if hollow else 0.6
+    ax.scatter([x], [y], s=(math.sqrt(area) + line + 2 * HALO_PT) ** 2, c='white', linewidths=0, zorder=zorder)
+    ax.scatter([x], [y], s=area, c='white' if hollow else MARKER, edgecolors='black', linewidths=line,
+               zorder=zorder + 5e-5)
+
+
 def draw_map(width_cm, extent, *, tiles=None, boundary=None, lang='uk', points=(), empty=(),
-             size_title='', empty_label='', boundary_label='', color=SPECIES):
+             size_title='', empty_label='', boundary_label=''):
     """A map with everything that explains it in a strip below.
 
     ``points``: [(lon, lat, value)], filled circles by value. ``empty``:
@@ -506,23 +543,20 @@ def draw_map(width_cm, extent, *, tiles=None, boundary=None, lang='uk', points=(
         _draw_places(fig, ax, places, [(lon, lat, marker_areas([v], vmax)[0]) for lon, lat, v in points]
                      + [(lon, lat, MARKER_MIN) for lon, lat in empty],
                      boundary if has_boundary else None, lang)
-    if empty:
-        xs, ys = zip(*[rk.to_mercator(lon, lat) for lon, lat in empty])
-        ax.scatter(xs, ys, s=MARKER_MIN, facecolors='white', edgecolors=INK, linewidths=0.8, zorder=5)
-    # Large circles first and the smallest above the hollow ones, so that no point hides another.
-    for lon, lat, value in sorted(points, key=lambda p: -p[2]):
-        x, y = rk.to_mercator(lon, lat)
-        area = marker_areas([value], vmax)[0]
-        ax.scatter([x], [y], s=area, c=color, alpha=0.88, edgecolors='white', linewidths=0.7,
-                   zorder=4 if area > 2 * MARKER_MIN else 6)
+    # Large circles first, hollow ones next, the smallest on top, so that no point hides another.
+    # Each mark lies above the halo of the one before.
+    marks = [(4 if area > 2 * MARKER_MIN else 6, area, lon, lat, False) for lon, lat, area in
+             ((lon, lat, marker_areas([v], vmax)[0]) for lon, lat, v in points)]
+    marks += [(5, MARKER_MIN, lon, lat, True) for lon, lat in empty]
+    for k, (level, area, lon, lat, hollow) in enumerate(sorted(marks, key=lambda m: (m[0], -m[1]))):
+        _circle(ax, *rk.to_mercator(lon, lat), area, hollow=hollow, zorder=level + k * 1e-4)
     _strip(fig, width_cm, height, extent, lang=lang, vmax=vmax if points else None,
            size_title=size_title, empty_label=empty_label if empty else '',
-           boundary_label=boundary_label if has_boundary else '', color=color, attributed=attributed)
-    return _png(fig)
+           boundary_label=boundary_label if has_boundary else '', attributed=attributed)
+    return _png(fig, colour=True)
 
 
-def _strip(fig, width_cm, height_cm, extent, *, lang, vmax, size_title, empty_label, boundary_label, color,
-           attributed):
+def _strip(fig, width_cm, height_cm, extent, *, lang, vmax, size_title, empty_label, boundary_label, attributed):
     """Legend on the left, scale bar and north arrow on the right, in centimetres of the page."""
     ax = fig.add_axes([0, 0, 1, STRIP_CM / height_cm])
     ax.set_xlim(0, width_cm)
@@ -544,11 +578,11 @@ def _strip(fig, width_cm, height_cm, extent, *, lang, vmax, size_title, empty_la
         for value in legend_values(vmax):
             area = marker_areas([value], vmax)[0]
             radius = math.sqrt(area / math.pi) / 72 * 2.54
-            ax.scatter([x + radius], [first], s=area, c=color, alpha=0.88, edgecolors='white', linewidths=0.7)
+            _circle(ax, x + radius, first, area)
             x = write(x + 2 * radius + 0.08, first, number(value, lang)) + 0.28
     x = 0.1
     if empty_label:
-        ax.scatter([x + 0.09], [second], s=MARKER_MIN, facecolors='white', edgecolors=INK, linewidths=0.8)
+        _circle(ax, x + 0.09, second, MARKER_MIN, hollow=True)
         x = write(x + 0.28, second, empty_label) + 0.45
     if boundary_label:
         ax.plot([x, x + 0.6], [second, second], color='black', linewidth=1.4)

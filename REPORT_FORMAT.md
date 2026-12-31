@@ -115,12 +115,13 @@ One look for the camera-trap and the acoustic report. All drawing is in
 each other); `tests/test_report_figures.py` in biomon fails when the copies differ.
 Change one, copy it over the other.
 
-- **Black and grey only.** The reports are mostly printed in black and white (owner's
+- **Black and grey; red only for the circles on maps** (`MARKER`, opaque, with a white halo; prints as dark
+  grey). Grey circles were lost among the ponds and the boundary (owner, 2026-12-31). The reports are mostly printed in black and white (owner's
   request). Dark = species, middle grey = work of the devices, light grey = earlier years.
   Hatching = devices not working (not zero), hollow mark = little effort or nothing recorded,
   whiskers = 95% interval. Red Book species stay red in text and tables, where the category
   is also written in a column.
-- **Printed size.** Figures are drawn at the size they have on A4, 300 dpi, greyscale PNG,
+- **Printed size.** Figures are drawn at the size they have on A4, 300 dpi, PNG (greyscale, maps with a palette),
   letters 7-8.5 pt. Liberation Sans is bundled in `fonts/` (OFL), so the server and a
   developer's machine give the same picture.
 - **One panel per species**, all panels of one size, six panels to a figure, two figures to a page.

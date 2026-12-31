@@ -736,7 +736,7 @@ def _mapped(report):
 def effort_map(report, extent, tiles, boundary, lang, t):
     return rf.draw_map(rf.WIDTH_CM, extent, tiles=tiles, boundary=boundary, lang=lang,
                        points=[(r['lon'], r['lat'], r['recorder_days']) for r in _mapped(report)],
-                       size_title=t['effort_axis'], boundary_label=t['legend_boundary'], color=rf.EFFORT)
+                       size_title=t['effort_axis'], boundary_label=t['legend_boundary'])
 
 
 def species_map(report, row, extent, tiles, boundary, lang, t):
