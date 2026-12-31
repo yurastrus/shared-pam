@@ -67,6 +67,16 @@
                 <p class="rep-hint rep-hint--warn">{{ _('Вимкнено: у звіт ідуть автоматичні детекції BirdNET вище порогу. Серед них багато хибних, зокрема види, яких на території бути не може. Такий звіт не можна переносити в Літопис природи чи інші документи без перевірки фахівцем.') }}</p>
             </fieldset>
 
+            <fieldset>
+                <legend>{{ _('Мінімум детекцій виду') }}</legend>
+                <div class="rep-range">
+                    <input type="range" name="min_detections" id="rep-min-det" min="{{ min_det_low }}" max="{{ min_det_high }}"
+                           step="1" value="{{ min_det_default }}" aria-label="{{ _('Мінімум детекцій виду') }}">
+                    <output id="rep-min-det-value" for="rep-min-det">{{ min_det_default }}</output>
+                </div>
+                <p class="rep-hint">{{ _('Вид потрапляє у звіт, якщо за період має щонайменше стільки детекцій. З галочкою «Лише верифіковані дані» рахуються тільки підтверджені. Діє й на види Червоної книги.') }}</p>
+            </fieldset>
+
             <fieldset id="rep-threshold-box" hidden>
                 <legend>{{ _('Поріг балу класифікатора') }}</legend>
                 <input type="number" name="threshold" min="{{ threshold_min }}" max="{{ threshold_max }}"
@@ -118,8 +128,13 @@
         needDates: {{ _('Вкажіть обидві дати.')|tojson }},
         dzk: {{ _('ДЗК')|tojson }},
         verifiedNone: {{ _('За обраний період немає жодної детекції, підтвердженої верифікаторами, тож звіт з галочкою «Лише верифіковані дані» був би порожнім.')|tojson }},
+        verifiedBelowMin: {{ _('Підтверджені верифікаторами детекції є, але жоден вид не має їх стільки, скільки задано повзунком (%(n)s). Зменште мінімум детекцій.', n='{n}')|tojson }},
         verifiedFew: {{ _('Підтверджених верифікаторами детекційних діб: %(days)s, видів: %(species)s. Звіт з галочкою «Лише верифіковані дані» буде дуже неповним.')|tojson }},
     };
+    const minDet = document.getElementById('rep-min-det');
+    minDet.addEventListener('input', () => {
+        document.getElementById('rep-min-det-value').textContent = minDet.value;
+    });
     const VERIFIED_FEW = {{ verified_few_days|tojson }};
     const form = document.getElementById('rep-form');
     const inst = document.getElementById('rep-inst');
@@ -281,7 +296,7 @@
     async function verifiedCheck() {
         const fd = new FormData(form);
         const params = new URLSearchParams();
-        ['institution_id', 'period', 'year', 'start_date', 'end_date'].forEach(k => {
+        ['institution_id', 'period', 'year', 'start_date', 'end_date', 'min_detections'].forEach(k => {
             if (fd.get(k) !== null) params.set(k, fd.get(k));
         });
         const r = await fetch(API + 'verified-count?' + params, {credentials: 'same-origin'});
@@ -302,7 +317,8 @@
             catch (err) { statusEl.textContent = T.failed + ' ' + err.message; go.disabled = false; return; }
             go.disabled = false;
             if (c.days < VERIFIED_FEW) {
-                noteText.textContent = c.days === 0 ? T.verifiedNone
+                noteText.textContent = c.days === 0
+                    ? (c.days_any ? T.verifiedBelowMin.replace('{n}', minDet.value) : T.verifiedNone)
                     : T.verifiedFew.replace('%(days)s', c.days).replace('%(species)s', c.species);
                 keepBtn.hidden = c.days === 0;
                 note.hidden = false;

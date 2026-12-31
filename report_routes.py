@@ -7,10 +7,11 @@ The page picks an institution, a period (a year or any dates) and a territory
 boundary (from the geodata database, a KML/KMZ upload or none), then builds a
 DOCX in a background thread and offers it for download.
 
-Access: ``REPORT_MIN_ROLE`` (admin for now). Below admin, the institutions on
-offer are only those the user *manages* in this module
-(``access.manage_institution_ids``), checked again on the server when the job
-starts. Lowering the role later needs no other change.
+Access: ``REPORT_MIN_ROLE`` (analyst, so managers and admins too; admin only
+until 2026-12-31). Below admin, the institutions on offer are those the user
+has PAM access to (``access.allowed_institution_ids``), checked again on the
+server when the job starts. Recorder coordinates are exact only for an admin
+and a manager of that institution, shifted for the rest (``coord_privacy``).
 """
 import os
 from datetime import date, datetime
@@ -24,18 +25,26 @@ from app.utils.decorators import role_required
 
 from . import pam_bp
 from . import access as pam_access
+from . import coord_privacy
 from . import gap_analysis as ga
 from . import report_kit as rk
 from . import report_pam
 from .domain import _
 from .utils import _confidence_filter_sql, _confidence_value_sql, get_pam_engine
 
-REPORT_MIN_ROLE = 'admin'
+REPORT_MIN_ROLE = 'analyst'
 MIN_REPORT_YEAR = 2010
 
 
 def _is_admin():
     return current_user.is_authenticated and current_user.has_role('admin')
+
+
+def can_open_report(user):
+    """Whether to show the hub card; the routes check for themselves."""
+    if not getattr(user, 'is_authenticated', False) or not user.has_role(REPORT_MIN_ROLE):
+        return False
+    return pam_access.is_admin(user) or pam_access.has_module_access(user)
 
 
 def _guard(view):
@@ -55,7 +64,7 @@ class _Inst:
 
 def _report_institutions():
     """pam_db institutions with locations the user may build a report for."""
-    ids = None if _is_admin() else set(pam_access.manage_institution_ids(current_user) or ())
+    ids = None if _is_admin() else set(pam_access.allowed_institution_ids(current_user) or ())
     if ids is not None and not ids:
         return []
     with get_pam_engine().connect() as conn:
@@ -72,7 +81,7 @@ def _species_condition():
     """Species visibility by role (alias ``s``), as on the other PAM pages."""
     if _is_admin():
         return 'TRUE', {}
-    roles = sorted(role.name for role in getattr(current_user, 'roles', []) or [])
+    roles = sorted(pam_access.role_names(current_user))
     if roles:
         return ('(s.required_role IS NULL OR s.required_role = ANY(:user_roles))',
                 {'user_roles': roles})
@@ -122,6 +131,8 @@ def _render_report_page(lang_code):
         threshold_min=ga.MIN_THRESHOLD, threshold_max=ga.MAX_THRESHOLD,
         threshold_default=ga.DEFAULT_THRESHOLD,
         verified_few_days=report_pam.VERIFIED_FEW_DAYS,
+        min_det_low=report_pam.MIN_DETECTIONS_LOW, min_det_high=report_pam.MIN_DETECTIONS_HIGH,
+        min_det_default=report_pam.MIN_DETECTIONS_DEFAULT,
     )
 
 
@@ -220,9 +231,10 @@ def _verified_count(lang_code):
         return jsonify({'error': _('Неправильний період.')}), 400
     species_condition, species_params = _species_condition()
     with get_pam_engine().connect() as conn:
-        days, species = report_pam.count_verified(conn, inst.id, start, end,
-                                                  species_condition, species_params)
-    return jsonify({'days': days, 'species': species,
+        days, species, days_any = report_pam.count_verified(
+            conn, inst.id, start, end, species_condition, species_params,
+            min_detections=report_pam.clamp_min_detections(request.args.get('min_detections')))
+    return jsonify({'days': days, 'species': species, 'days_any': days_any,
                     'few': days < report_pam.VERIFIED_FEW_DAYS})
 
 
@@ -233,13 +245,19 @@ def _report_locations(lang_code):
         return jsonify({'error': 'forbidden'}), 403
     with get_pam_engine().connect() as conn:
         rows = conn.execute(text("""
-            SELECT l.location_name AS name, l.lat, l.lon
+            SELECT l.location_id AS id, l.location_name AS name, l.lat, l.lon, l.lat_public, l.lon_public
             FROM locations l
             JOIN location_institutions li ON li.location_id = l.location_id
             WHERE li.institution_id = :inst
         """), {'inst': inst.id}).fetchall()
-    return jsonify({'locations': [{'name': r.name, 'lat': float(r.lat), 'lon': float(r.lon)}
-                                  for r in rows if r.lat is not None and r.lon is not None]})
+    exact = pam_access.can_manage_institutions(current_user, [inst.id])
+    out = []
+    for r in rows:
+        if r.lat is None or r.lon is None:
+            continue
+        lat, lon = coord_privacy.shown(exact, r.lat, r.lon, r.lat_public, r.lon_public)
+        out.append({'name': r.name, 'lat': float(lat), 'lon': float(lon)})
+    return jsonify({'locations': out})
 
 
 def _period_from_form(form):
@@ -292,10 +310,16 @@ def _report_start(lang_code):
     threshold = ga.clamp_threshold(form.get('threshold', ga.DEFAULT_THRESHOLD))
     species_condition, species_params = _species_condition()
     verified_only = form.get('verified_only') == '1'
+    min_detections = report_pam.clamp_min_detections(form.get('min_detections'))
+    exact_coords = pam_access.can_manage_institutions(current_user, [inst.id])
     if verified_only:
         with get_pam_engine().connect() as conn:
-            n_days, _n_species = report_pam.count_verified(conn, inst.id, start, end,
-                                                           species_condition, species_params)
+            n_days, _n_species, days_any = report_pam.count_verified(
+                conn, inst.id, start, end, species_condition, species_params,
+                min_detections=min_detections)
+        if n_days == 0 and days_any:
+            return jsonify({'error': _('Підтверджені верифікаторами детекції є, але жоден вид не має їх стільки, скільки задано повзунком (%(n)s). Зменште мінімум детекцій.', n=min_detections),
+                            'no_verified': True}), 409
         if n_days == 0:
             return jsonify({'error': _('За обраний період немає жодної детекції, підтвердженої верифікаторами, тож звіт з галочкою «Лише верифіковані дані» був би порожнім.'),
                             'no_verified': True}), 409
@@ -321,6 +345,7 @@ def _report_start(lang_code):
         with get_pam_engine().connect() as conn:
             report = report_pam.collect(
                 conn, inst_id, start, end, threshold=threshold, verified_only=verified_only,
+                min_detections=min_detections, exact_coords=exact_coords,
                 species_condition=species_condition, species_params=species_params,
                 score_sql=_confidence_value_sql(), score_filter_sql=_confidence_filter_sql())
         progress(25)

@@ -3962,6 +3962,9 @@ body.dark-theme .svp-btn:hover { background: #333; }
 .rep-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 @media (max-width: 900px) { .rep-layout { grid-template-columns: 1fr; } #rep-map { height: 380px; } }
 .rep-form input[type=checkbox] { flex: none; }
+.rep-range { display: flex; align-items: center; gap: 10px; }
+.rep-range input { flex: 1; min-width: 0; }
+.rep-range output { min-width: 2.2rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .rep-hint--warn { color: #8a5300; }
 .rep-verify-note { margin-top: .75rem; padding: .75rem; border: 1px solid #ffc107; border-radius: 6px;
                    background: #fff8e1; font-size: .9rem; }

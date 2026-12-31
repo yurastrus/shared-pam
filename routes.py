@@ -229,6 +229,7 @@ def serve_pam_static(lang_code, filename):
 def pam_home(lang_code):
     """PAM hub landing page with three sections: Verification / Analytics / Management."""
     g.lang_code = lang_code
+    from .report_routes import can_open_report
     auth = current_user.is_authenticated
     return render_template(
         'pam_home.html',
@@ -243,6 +244,7 @@ def pam_home(lang_code):
         is_admin=auth and current_user.has_role('admin'),
         can_upload_audio=can_open_audio_upload(current_user),
         can_export=has_pam_export_access(),
+        can_report=can_open_report(current_user),
     )
 
 @pam_bp.route('/<lang_code>/pam/admin')

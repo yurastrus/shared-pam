@@ -13,6 +13,11 @@ rules so the numbers agree with the gap-analysis page:
   verifiers: BirdNET gives many false positives, including species that
   cannot occur on the territory, and a reader of the report may not catch
   them;
+* ``min_detections`` leaves out species with fewer detections (classifier
+  segments passing the rules above) in the whole period, Red Data Book species
+  included;
+* Red Data Book species come first: own section before the species list, first
+  among the maps, always in the seasonal and diel charts;
 * effort is recorder-days (days with at least one recording) and recording
   hours;
 * species visibility follows the user's role (``required_role``), as on every
@@ -26,15 +31,18 @@ from datetime import date
 
 from sqlalchemy import text
 
+from . import coord_privacy
 from . import gap_analysis as ga
 from . import report_kit as rk
 
 MAX_SPECIES_MAPS = 12
+# Slider "at least N detections of a species in the period".
+MIN_DETECTIONS_LOW, MIN_DETECTIONS_HIGH, MIN_DETECTIONS_DEFAULT = 1, 100, 5
 # Fewer verified detection days than this: the page warns that the verified
 # report will be thin and offers to build from all detections instead.
 VERIFIED_FEW_DAYS = 20
 TOP_CHART_SPECIES = 20
-SEASON_SPECIES = 6
+SEASON_SPECIES = 6      # per chart; more Red Data Book species = more charts
 DIEL_SPECIES = 6
 MAP_WIDTH_IN = 6.7
 MAP_ASPECT = 1.3
@@ -77,11 +85,13 @@ T = {
             'Реєстраторо-доба: день, коли реєстратор зробив хоча б один запис. Тривалість записів наведено окремо в годинах.',
             'Частота: підтверджені детекційні доби на 100 реєстраторо-діб, сумарно по всіх реєстраторах. Вона залежить від того, скільки записів перевірено, тож придатна лише для грубого порівняння.',
         ],
+        'rule_min': 'У звіт увійшли види, що мають за період щонайменше {n} детекцій (окремих фрагментів запису), які відповідають правилам вище. Це стосується й видів Червоної книги.',
+        'rule_blur': 'Координати реєстраторів у таблиці й на картах зміщено на {m} м, щоб не розкривати місця встановлення обладнання.',
         'mode_label': 'Відбір даних',
         'mode_verified': 'лише підтверджені верифікаторами',
         'mode_auto': 'автоматичні детекції, не перевірені поштучно',
         'unverified_warn': 'Увага: звіт побудовано на автоматичних детекціях класифікатора BirdNET, більшість із яких не перевірено людиною. Серед них є хибні, зокрема види, яких на території бути не може. Не переносьте видовий склад у Літопис природи чи інші офіційні документи без перевірки фахівцем.',
-        'no_records_verified': 'За обраний період підтверджених верифікаторами детекцій немає.',
+        'no_records_verified': 'За обраний період немає видів із потрібною кількістю підтверджених верифікаторами детекцій.',
         'facts': [
             ('n_locations', 'Реєстраторів (локацій) із записами'),
             ('n_inside', 'З них у межах території'),
@@ -93,6 +103,8 @@ T = {
             ('n_amphibians', 'з них земноводних'),
             ('n_bats', 'з них кажанів'),
             ('n_redbook', 'Видів Червоної книги України (2021)'),
+            ('min_detections', 'Мінімум детекцій виду за період'),
+            ('n_below_min', 'Видів, не показаних через цей мінімум'),
             ('threshold', 'Поріг балу класифікатора'),
         ],
         'h_effort': 'Зусилля',
@@ -103,11 +115,11 @@ T = {
         'effort_axis': 'Реєстраторо-діб',
         'h_species': 'Видовий склад',
         'species_table': 'Види, виявлені акустичним моніторингом',
-        'species_cols': ['№', 'Вид', 'Латинська назва', 'ЧКУ', 'Детекц. діб', 'Локацій', 'На 100 реєстр.-діб', 'Підтв.'],
+        'species_cols': ['№', 'Вид', 'Латинська назва', 'ЧКУ', 'Детекц.', 'Детекц. діб', 'Локацій', 'На 100 реєстр.-діб', 'Підтв.'],
         'cat': {'Aves': 'Птахи', 'Amphibia': 'Земноводні', 'Mammalia': 'Ссавці (кажани)'},
         'top_chart': 'Види з найбільшою кількістю детекційних діб',
         'records_axis': 'Детекційних діб',
-        'no_records': 'За обраний період детекцій вище порогу немає.',
+        'no_records': 'За обраний період немає видів, що відповідають правилам відбору.',
         'confirmed_note': '«Підтв.»: детекційні доби, у яких є детекція, підтверджена верифікаторами.',
         'h_redbook': 'Види Червоної книги України',
         'redbook_none': 'Видів Червоної книги України серед детекцій немає.',
@@ -115,7 +127,7 @@ T = {
         'redbook_cols': ['Вид', 'Латинська назва', 'Категорія', 'Детекц. діб', 'Локацій', 'Підтв.', 'Перша', 'Остання'],
         'redbook_warn': 'Детекції рідкісних видів без підтвердження верифікаторами слід перевірити, перш ніж наводити їх як реєстрації.',
         'h_maps': 'Поширення видів',
-        'maps_intro': 'Карти для {n} видів з найбільшою кількістю детекційних діб і всіх видів Червоної книги. Сірі кружки: реєстратори без детекцій виду.',
+        'maps_intro': 'Спершу карти всіх видів Червоної книги, далі решти з {n} видів з найбільшою кількістю детекційних діб. Сірі кружки: реєстратори без детекцій виду.',
         'species_map': '{name} ({latin}): детекційні доби по локаціях',
         'legend_with': 'детекційні доби виду',
         'legend_without': 'реєстратор без детекцій',
@@ -151,11 +163,13 @@ T = {
             'Recorder-day: a day on which the recorder made at least one recording. Recording time is given separately in hours.',
             'Rate: confirmed detection days per 100 recorder-days, summed over all recorders. It depends on how many recordings were checked, so use it for rough comparison only.',
         ],
+        'rule_min': 'The report holds species with at least {n} detections (separate recording segments) in the period that pass the rules above. This applies to Red Data Book species too.',
+        'rule_blur': 'Recorder coordinates in the table and on the maps are shifted by {m} m so as not to disclose where the equipment stands.',
         'mode_label': 'Data selection',
         'mode_verified': 'confirmed by verifiers only',
         'mode_auto': 'automatic detections, not checked one by one',
         'unverified_warn': "Caution: this report is built on automatic BirdNET detections, most of them not checked by a person. Some are false, including species that cannot occur on the territory. Do not copy the species list into the Chronicle of Nature or other official documents without a specialist's check.",
-        'no_records_verified': 'No detections confirmed by verifiers in the selected period.',
+        'no_records_verified': 'No species with enough detections confirmed by verifiers in the selected period.',
         'facts': [
             ('n_locations', 'Recorders (locations) with recordings'),
             ('n_inside', 'of them inside the territory'),
@@ -167,6 +181,8 @@ T = {
             ('n_amphibians', 'of them amphibians'),
             ('n_bats', 'of them bats'),
             ('n_redbook', 'Red Data Book of Ukraine (2021) species'),
+            ('min_detections', 'Minimum detections of a species in the period'),
+            ('n_below_min', 'Species left out by this minimum'),
             ('threshold', 'Classifier score threshold'),
         ],
         'h_effort': 'Effort',
@@ -177,11 +193,11 @@ T = {
         'effort_axis': 'Recorder-days',
         'h_species': 'Species',
         'species_table': 'Species detected by acoustic monitoring',
-        'species_cols': ['No.', 'Species', 'Scientific name', 'RDBU', 'Det. days', 'Locations', 'Per 100 rec.-days', 'Conf.'],
+        'species_cols': ['No.', 'Species', 'Scientific name', 'RDBU', 'Det.', 'Det. days', 'Locations', 'Per 100 rec.-days', 'Conf.'],
         'cat': {'Aves': 'Birds', 'Amphibia': 'Amphibians', 'Mammalia': 'Mammals (bats)'},
         'top_chart': 'Species with the most detection days',
         'records_axis': 'Detection days',
-        'no_records': 'No detections above the threshold in the selected period.',
+        'no_records': 'No species pass the selection rules in the selected period.',
         'confirmed_note': '"Conf.": detection days holding a detection confirmed by verifiers.',
         'h_redbook': 'Red Data Book of Ukraine species',
         'redbook_none': 'No Red Data Book of Ukraine species among the detections.',
@@ -189,7 +205,7 @@ T = {
         'redbook_cols': ['Species', 'Scientific name', 'Category', 'Det. days', 'Locations', 'Conf.', 'First', 'Last'],
         'redbook_warn': 'Detections of rare species not confirmed by verifiers should be checked before they are cited as records.',
         'h_maps': 'Species distribution',
-        'maps_intro': 'Maps of the {n} species with the most detection days and of every Red Data Book species. Grey circles: recorders without detections of the species.',
+        'maps_intro': 'Maps of every Red Data Book species first, then the rest of the {n} species with the most detection days. Grey circles: recorders without detections of the species.',
         'species_map': '{name} ({latin}): detection days per location',
         'legend_with': 'detection days of the species',
         'legend_without': 'recorder without detections',
@@ -226,15 +242,53 @@ def verified_view(data):
     return replace(data, detections=detections, threshold=None)
 
 
-def count_verified(conn, institution_id, start, end, species_condition='TRUE', species_params=None):
-    """(detection days, species) confirmed by verifiers, counted as the verified report counts them."""
+def clamp_min_detections(value):
+    """Minimum detections from the page, clamped to the slider range."""
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return MIN_DETECTIONS_DEFAULT
+    return min(MIN_DETECTIONS_HIGH, max(MIN_DETECTIONS_LOW, value))
+
+
+def drop_rare(data, n_detections, min_detections):
+    """(view without species under the minimum, number of species left out).
+
+    Only species that have detection days in ``data`` count as left out;
+    ``summarize`` skips every species missing from ``data.species``.
+    """
+    present = {sid for per in data.detections.values() for sid, days in per.items() if days}
+    out = {sid for sid in present if n_detections.get(sid, 0) < min_detections}
+    if min_detections <= MIN_DETECTIONS_LOW or not out:
+        return data, 0
+    return replace(data, species={s: v for s, v in data.species.items() if s not in out}), len(out)
+
+
+def blurred(data):
+    """A view of ``data`` with the shifted points people without manager rights see."""
+    locations = {}
+    for lid, info in data.locations.items():
+        lat, lon = coord_privacy.shown(False, info['lat'], info['lon'],
+                                       info.get('lat_pub'), info.get('lon_pub'))
+        locations[lid] = dict(info, lat=float(lat), lon=float(lon))
+    return replace(data, locations=locations)
+
+
+def count_verified(conn, institution_id, start, end, species_condition='TRUE', species_params=None,
+                   min_detections=MIN_DETECTIONS_LOW):
+    """(detection days, species, days before the minimum) confirmed by verifiers,
+    counted as the verified report counts them."""
     cond, params = _inst_condition(institution_id)
     p = dict(params, **(species_params or {}), tz=ga.LOCAL_TZ, start=start, end=end,
-             classes=list(ga.TAXON_GROUPS['all']))
+             classes=list(ga.TAXON_GROUPS['all']), min_det=int(min_detections))
     local = "(r.datetime_start AT TIME ZONE :tz)"
     row = conn.execute(text(f"""
-        SELECT COUNT(DISTINCT (r.location_id, {local}::date, d.species_id)),
-               COUNT(DISTINCT d.species_id)
+        SELECT COALESCE(SUM(days) FILTER (WHERE n >= :min_det), 0),
+               COUNT(*) FILTER (WHERE n >= :min_det),
+               COALESCE(SUM(days), 0)
+        FROM (
+        SELECT COUNT(DISTINCT (r.location_id, {local}::date)) AS days,
+               COUNT(DISTINCT d.detection_id) AS n
         FROM detection_verification_map dvm
         JOIN detections d ON d.detection_id = dvm.detection_id
         JOIN recordings r ON r.recording_id = d.recording_id
@@ -246,20 +300,29 @@ def count_verified(conn, institution_id, start, end, species_condition='TRUE', s
           AND {local}::date BETWEEN :start AND :end
           AND s.class = ANY(:classes)
           AND ({species_condition})
+        GROUP BY d.species_id
+        ) per_species
     """), p).fetchone()
-    return int(row[0] or 0), int(row[1] or 0)
+    return int(row[0] or 0), int(row[1] or 0), int(row[2] or 0)
 
 
 def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
             species_condition='TRUE', species_params=None,
             score_sql='d.confidence', score_filter_sql='d.confidence >= :confidence',
-            verified_only=False):
-    """Everything the report prints, as plain Python structures."""
+            verified_only=False, min_detections=MIN_DETECTIONS_LOW, exact_coords=True):
+    """Everything the report prints, as plain Python structures.
+
+    ``exact_coords`` is False for a person who does not manage the institution:
+    the report then prints the shifted points (coord_privacy.py).
+    """
     cond, params = _inst_condition(institution_id)
     raw = ga.fetch_gap_data(conn, cond, params, start_date=start, end_date=end, taxon='all',
                             species_condition=species_condition, species_params=species_params,
                             score_sql=score_sql, score_filter_sql=score_filter_sql)
     data = verified_view(raw) if verified_only else ga.apply_threshold(raw, threshold)
+
+    if not exact_coords:
+        data = blurred(data)
 
     species_ids = sorted(data.species)
     meta = {}
@@ -273,16 +336,19 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
 
     # Diel: location-days per species and local hour with a detection above
     # the threshold (rejected ones out, confirmed ones in, as above), or with
-    # a confirmed detection only.
+    # a confirmed detection only. ``n_det``: the detections themselves, for the
+    # minimum. Half a rounding step below the threshold, because scores are REAL
+    # and gap_analysis compares them rounded (SCORE_DECIMALS).
     keep_sql = ("dvm.verification_result = 1" if verified_only else
                 f"({score_filter_sql}) AND dvm.verification_result IS DISTINCT FROM 0 "
                 "OR dvm.verification_result = 1")
     p = dict(params, **(species_params or {}), tz=ga.LOCAL_TZ, start=start, end=end,
-             confidence=threshold, ids=species_ids or [0])
+             confidence=threshold - 0.5 * 10 ** -ga.SCORE_DECIMALS, ids=species_ids or [0])
     local = "((r.datetime_start + d.start_s * INTERVAL '1 second') AT TIME ZONE :tz)"
     rows = conn.execute(text(f"""
         SELECT d.species_id, EXTRACT(HOUR FROM {local})::int AS h,
-               COUNT(DISTINCT (r.location_id, {local}::date)) AS n
+               COUNT(DISTINCT (r.location_id, {local}::date)) AS n,
+               COUNT(DISTINCT d.detection_id) AS n_det
         FROM detections d
         JOIN recordings r ON r.recording_id = d.recording_id
         JOIN locations l ON l.location_id = r.location_id
@@ -296,16 +362,21 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
         GROUP BY 1, 2
     """), p).fetchall()
     diel = defaultdict(lambda: [0] * 24)
-    for sid, h, n in rows:
+    n_detections = Counter()
+    for sid, h, n, n_det in rows:
+        n_detections[sid] += n_det
         if h is not None and 0 <= h < 24:
             diel[sid][h] += n
 
-    report = summarize(data, meta, diel)
+    data, n_below = drop_rare(data, n_detections, min_detections)
+    report = summarize(data, meta, diel, n_detections)
     report['verified_only'] = bool(verified_only)
+    report['exact_coords'] = bool(exact_coords)
+    report['facts'].update(min_detections=min_detections, n_below_min=n_below)
     return report
 
 
-def summarize(data, meta, diel):
+def summarize(data, meta, diel, n_detections=None):
     """Pure: tables and series for the report from thresholded GapData."""
     recorder_days = sum(len(days) for days in data.effort_days.values())
     minutes = sum(sum(per.values()) for per in data.effort_minutes.values())
@@ -366,6 +437,7 @@ def summarize(data, meta, diel):
             'class': m.get('class'), 'order': m.get('order'), 'family': m.get('family'),
             'redbook': m.get('redbook'), 'records': n, 'confirmed': confirmed[sid],
             'n_locations': len(locations_of[sid]),
+            'detections': (n_detections or {}).get(sid),
             'rate': (100.0 * n / recorder_days) if recorder_days else None,
             'first': first_last[sid][0], 'last': first_last[sid][1],
             'locations': {lid: len(data.detections[lid][sid]) for lid in locations_of[sid]},
@@ -488,6 +560,16 @@ def bar_chart(labels, values, xlabel, horizontal=True, height=None, color='#0069
     return rk.figure_png(fig)
 
 
+def redbook_first(species, limit):
+    """Every Red Data Book species, then the most frequent others up to ``limit`` in all."""
+    red = [r for r in species if r['redbook']]
+    return red + [r for r in species if not r['redbook']][:max(0, limit - len(red))]
+
+
+def _chunks(rows, size):
+    return [rows[i:i + size] for i in range(0, len(rows), size)]
+
+
 def species_label(row, lang):
     return row['name_en'] if lang == 'en' else row['name_uk']
 
@@ -599,7 +681,12 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
     if inside is not None and points and inside < len(points):
         w.para(t['outside_note'].format(n=len(points) - inside, total=len(points)))
     w.heading(t['h_rules'], level=2)
-    w.bullets([r.format(thr=threshold) for r in t['rules_verified' if verified else 'rules']])
+    rules = [r.format(thr=threshold) for r in t['rules_verified' if verified else 'rules']]
+    if facts.get('min_detections', MIN_DETECTIONS_LOW) > MIN_DETECTIONS_LOW:
+        rules.append(t['rule_min'].format(n=facts['min_detections']))
+    if not report.get('exact_coords', True):
+        rules.append(t['rule_blur'].format(m=coord_privacy.BLUR_DISTANCE_M))
+    w.bullets(rules)
     progress(30)
 
     extent = rk.map_extent(boundary, points, aspect=MAP_ASPECT)
@@ -619,35 +706,7 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
                        [report['effort_month'].get(k, 0) for k in months],
                        t['effort_axis'], horizontal=False, height=2.6), t['effort_month'])
 
-    w.heading(t['h_species'])
     species = report['species']
-    if not species:
-        w.para(t['no_records_verified' if verified else 'no_records'])
-    else:
-        rows, n, groups, reds = [], 0, [], []
-        cats = CLASS_ORDER + tuple(sorted({r['category'] for r in species} - set(CLASS_ORDER)))
-        for cat in cats:
-            group = sorted((r for r in species if r['category'] == cat), key=rk.systematic_key)
-            if not group:
-                continue
-            groups.append(len(rows))
-            rows.append(('', t['cat'].get(cat, cat), '', '', '', '', '', ''))
-            for r in group:
-                n += 1
-                if r['redbook']:
-                    reds.append(len(rows))
-                rows.append((n, species_label(r, lang), r['latin'],
-                             REDBOOK_LABELS[lang].get(r['redbook'], '') if r['redbook'] else '',
-                             r['records'], r['n_locations'], _fmt_rate(r['rate'], lang),
-                             r['confirmed'] or ''))
-        w.table(t['species_table'], t['species_cols'], rows,
-                col_widths_cm=[0.9, 3.8, 3.9, 2.0, 1.6, 1.4, 1.9, 1.3], font_size=10,
-                note=t['confirmed_note'], group_rows=groups, red_rows=reds, name_cols=(1, 2))
-        top = species[:TOP_CHART_SPECIES]
-        w.figure(bar_chart([species_label(r, lang) for r in top], [r['records'] for r in top],
-                           t['records_axis']), t['top_chart'])
-    progress(50)
-
     w.heading(t['h_redbook'])
     red = [r for r in species if r['redbook']]
     if not red:
@@ -658,12 +717,41 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
              r['records'], r['n_locations'], r['confirmed'] or '', _fmt_date(r['first']),
              _fmt_date(r['last']))
             for r in sorted(red, key=rk.systematic_key)
-        ], col_widths_cm=[3.3, 3.5, 2.2, 1.6, 1.4, 1.2, 1.9, 1.9], font_size=10,
+        ], col_widths_cm=[2.9, 2.95, 2.15, 1.5, 1.75, 1.4, 2.2, 2.2], font_size=10,
             note=None if verified else t['redbook_warn'], red_rows=range(len(red)), name_cols=(0, 1))
+
+    w.heading(t['h_species'])
+    if not species:
+        w.para(t['no_records_verified' if verified else 'no_records'])
+    else:
+        rows, n, groups, reds = [], 0, [], []
+        cats = CLASS_ORDER + tuple(sorted({r['category'] for r in species} - set(CLASS_ORDER)))
+        for cat in cats:
+            group = sorted((r for r in species if r['category'] == cat), key=rk.systematic_key)
+            if not group:
+                continue
+            groups.append(len(rows))
+            rows.append(('', t['cat'].get(cat, cat), '', '', '', '', '', '', ''))
+            for r in group:
+                n += 1
+                if r['redbook']:
+                    reds.append(len(rows))
+                rows.append((n, species_label(r, lang), r['latin'],
+                             REDBOOK_LABELS[lang].get(r['redbook'], '') if r['redbook'] else '',
+                             '' if r['detections'] is None else r['detections'],
+                             r['records'], r['n_locations'], _fmt_rate(r['rate'], lang),
+                             r['confirmed'] or ''))
+        w.table(t['species_table'], t['species_cols'], rows,
+                col_widths_cm=[0.9, 3.1, 3.1, 2.15, 1.5, 1.5, 1.75, 1.5, 1.5], font_size=10,
+                note=t['confirmed_note'], group_rows=groups, red_rows=reds, name_cols=(1, 2))
+        top = species[:TOP_CHART_SPECIES]
+        w.figure(bar_chart([species_label(r, lang) for r in top], [r['records'] for r in top],
+                           t['records_axis']), t['top_chart'])
+    progress(50)
 
     if species:
         top_maps = species[:MAX_SPECIES_MAPS]
-        mapped = top_maps + [r for r in red if r not in top_maps]
+        mapped = red + [r for r in top_maps if not r['redbook']]
         w.heading(t['h_maps'])
         w.para(t['maps_intro'].format(n=len(top_maps)))
         for i, row in enumerate(mapped):
@@ -672,12 +760,14 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
             progress(50 + 35 * (i + 1) / len(mapped))
 
         w.heading(t['h_season'])
-        w.figure(season_chart(report, species[:SEASON_SPECIES], months, lang, t), t['season_chart'])
+        for rows in _chunks(redbook_first(species, SEASON_SPECIES), SEASON_SPECIES):
+            w.figure(season_chart(report, rows, months, lang, t), t['season_chart'])
 
-        diel_rows = [r for r in species if sum(r['diel'])][:DIEL_SPECIES]
+        diel_rows = redbook_first([r for r in species if sum(r['diel'])], DIEL_SPECIES)
         if diel_rows:
             w.heading(t['h_diel'])
-            w.figure(diel_chart(diel_rows, lang, t), t['diel_chart'])
+            for rows in _chunks(diel_rows, DIEL_SPECIES):
+                w.figure(diel_chart(rows, lang, t), t['diel_chart'])
     progress(95)
     w.save(path)
     return path

@@ -979,11 +979,23 @@ For environment setup, deployment, and the full role hierarchy see the **[biomon
 ## Downloadable report (Beta, since 2026-12-01)
 
 `/<lang>/pam/report` builds a DOCX for one institution and a year or
-any dates: overview and counting rules, effort map and table, species table
-with Red Data Book of Ukraine status, RDBU table, one map per main species,
-seasonal and diel charts. Admin only for now (`REPORT_MIN_ROLE` in
-`report_routes.py`); below admin the institutions offered are those the user
-manages (`access.manage_institution_ids`).
+any dates: overview and counting rules, effort map and table, Red Data Book of
+Ukraine (RDBU) table, species table, one map per main species, seasonal and
+diel charts.
+
+- **Access** (since 2026-12-31): analysts, managers and admins
+  (`REPORT_MIN_ROLE` in `report_routes.py`). Below admin the institutions
+  offered are those the user has PAM access to (`access.allowed_institution_ids`).
+  Coordinates, on the preview map and in the DOCX, are exact only for an admin
+  and a manager of that institution, shifted by 100 m for the rest.
+- **Minimum detections** (slider 1 to 100, default 5): a species with fewer
+  detections in the period is left out of every table, map and total. Counted
+  are detections (rows of `detections`, not detection days) that pass the other
+  rules: confirmed ones only when "verified only" is ticked. The report names
+  the minimum and how many species it left out.
+- **RDBU species come first**: own section before the species list, first among
+  the maps, all of them in the seasonal and diel charts (six species a chart,
+  then the most frequent others). Every filter applies to them as well.
 
 - `report_kit.py`: territory boundaries from the host's `geodata` database
   (optional; partner layers first, then the DZK register by name), KML/KMZ
