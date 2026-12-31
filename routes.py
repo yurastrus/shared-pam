@@ -12,7 +12,8 @@ import threading
 from collections import defaultdict
 import pandas as pd
 from .pam_upload_utils import process_zip_archive, get_upload_statistics
-from .pam_import_utils import IMPORTERS, PAMImportProcessor
+from .pam_import_utils import (IMPORTERS, THRESHOLD_MODES, THRESHOLD_SPECIES, PAMImportProcessor,
+                               has_species_thresholds)
 from .pam_segment_sampling import (
     run_stratified_sample, save_and_register_segment, clean_window_start,
     get_earliest_recording_year, SAMPLE_CLIP_SHIFTS, DEFAULT_SAMPLE_CLIP,
@@ -5593,6 +5594,8 @@ def download_species_evaluation_excel(lang_code, species_id):
 # ---------------------------------------------------------------------------
 
 # Scores below 0.25 were removed from pam_db on 2026-12-25; only an admin may add such again.
+# The floor limits the threshold a person picks. The thresholds of the species may be lower (some
+# frogs have 0.1): only an admin sets them, so an import by species is not clamped.
 IMPORT_DEFAULT_CONFIDENCE = 0.25
 
 
@@ -5671,12 +5674,13 @@ def pam_import(lang_code):
         # end in the 400 the POST route returns. This mirrors get_models_list();
         # the query is inline because this route already holds a connection.
         model_rows = conn.execute(text(
-            "SELECT model_id, name, version FROM models "
+            "SELECT model_id, name, version, conf_column FROM models "
             "WHERE conf_column IS NOT NULL ORDER BY model_id"
         )).fetchall()
         models = [
             {'model_id': r.model_id,
-             'label': (f"{r.name} {r.version}".strip() if r.version else r.name)}
+             'label': (f"{r.name} {r.version}".strip() if r.version else r.name),
+             'species_thresholds': has_species_thresholds(r.conf_column)}
             for r in model_rows
         ]
 
@@ -5714,7 +5718,10 @@ def api_pam_import(lang_code):
                        Selection Table). Falls back to legacy 'classifier'.
         model_id     – integer, references the models table (which classifier
                        model produced these detections)
-        confidence_threshold – 0.25 to 1, for admins 0.1 to 1 (default 0.25); detections below
+        threshold_mode – 'species' (default): each detection is compared with the
+                       audio_min_confidence of its species; 'single': with
+                       confidence_threshold
+        confidence_threshold – only for 'single': 0.25 to 1, for admins 0.1 to 1 (default 0.25); detections below
                        it are dropped before insertion (NULL confidence kept)
         files        – one or more file uploads
     """
@@ -5743,6 +5750,10 @@ def api_pam_import(lang_code):
 
         is_admin = current_user.has_role('admin')
 
+        threshold_mode = request.form.get('threshold_mode') or THRESHOLD_SPECIES
+        if threshold_mode not in THRESHOLD_MODES:
+            return jsonify({'success': False, 'error': 'Unknown threshold_mode'}), 400
+
         # Detections below it are dropped before insertion. The floor is enforced here,
         # not only by the slider.
         confidence_threshold = request.form.get('confidence_threshold', type=float)
@@ -5767,6 +5778,10 @@ def api_pam_import(lang_code):
                     'error': 'Invalid model_id, or this model cannot store confidences'
                 }), 400
             conf_column = conf_columns[model_id]
+            if threshold_mode == THRESHOLD_SPECIES and not has_species_thresholds(conf_column):
+                return jsonify({'success': False, 'error': str(_(
+                    'Пороги видів підібрані для оцінок BirdNET і не підходять цій моделі. '
+                    'Виберіть режим «Один поріг для всіх».'))}), 400
 
             # Release behind BirdNET files that do not name it themselves.
             classifier = classifier_versions.LEGACY
@@ -5797,13 +5812,16 @@ def api_pam_import(lang_code):
                                        model_id=model_id,
                                        conf_column=conf_column,
                                        confidence_threshold=confidence_threshold,
-                                       classifier=classifier)
+                                       classifier=classifier,
+                                       threshold_mode=threshold_mode)
         stats = processor.process_batch(files)
 
         current_app.logger.info(
             f"PAM import: user={current_user.id}, location={location_id}, "
             f"format={fmt}, model_id={model_id}, "
-            f"conf_threshold={confidence_threshold}, stats={stats}"
+            f"threshold_mode={threshold_mode}, "
+            f"conf_threshold={confidence_threshold if threshold_mode != THRESHOLD_SPECIES else None}, "
+            f"stats={stats}"
         )
         return jsonify({'success': True, 'stats': stats})
 

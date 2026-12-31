@@ -129,7 +129,7 @@
                 <label class="form-label form-label-sm" style="margin-top:10px;">{{ _('Модель') }}</label>
                 <select id="model-select" class="form-select form-select-sm">
                     {% for m in models %}
-                    <option value="{{ m.model_id }}">{{ m.label }}</option>
+                    <option value="{{ m.model_id }}" data-species-thresholds="{{ 1 if m.species_thresholds else 0 }}">{{ m.label }}</option>
                     {% endfor %}
                 </select>
                 <div style="margin-top:6px;">
@@ -160,6 +160,22 @@
                 </div>
 
                 <div style="margin-top:10px;">
+                    <span class="form-label form-label-sm d-block" id="threshold-mode-label">{{ _('Які детекції імпортувати') }}</span>
+                    <div class="btn-group btn-group-sm w-100" role="group" aria-labelledby="threshold-mode-label">
+                        <input type="radio" class="btn-check" name="threshold-mode" id="threshold-mode-species" value="species" autocomplete="off" checked>
+                        <label class="btn btn-outline-primary" style="min-width:0;" for="threshold-mode-species">{{ _('За порогом виду') }}</label>
+                        <input type="radio" class="btn-check" name="threshold-mode" id="threshold-mode-single" value="single" autocomplete="off">
+                        <label class="btn btn-outline-primary" style="min-width:0;" for="threshold-mode-single">{{ _('Один поріг для всіх') }}</label>
+                    </div>
+                    <small id="threshold-species-hint" style="color:#6c757d;display:block;margin-top:4px;">
+                        {{ _('Кожен вид має в базі свій поріг впевненості. Детекція імпортується, якщо її впевненість не нижча за поріг її виду. Новий для бази вид отримує поріг 0,90.') }}
+                    </small>
+                    <small id="threshold-model-note" style="color:#6c757d;display:none;margin-top:4px;">
+                        {{ _('Пороги видів підібрані для оцінок BirdNET, тому для цієї моделі діє лише один поріг.') }}
+                    </small>
+                </div>
+
+                <div id="single-threshold-block" style="display:none;margin-top:10px;">
                     <label class="form-label form-label-sm" for="confidence-threshold">
                         {{ _('Мінімальний рівень впевненості') }}:
                         <span id="confidence-value" style="font-weight:600;color:#0d6efd;">{{ '%.2f' % default_confidence }}</span>
@@ -250,7 +266,7 @@
                             <tr><td style="padding:3px 0;">{{ _('Нових детекцій-подій') }}</td><td id="r-det-inserted" style="text-align:right;font-weight:700;color:#198754;">—</td></tr>
                             <tr><td style="padding:3px 0;color:#6c757d;">{{ _('Подій уже існувало') }}</td><td id="r-det-dup" style="text-align:right;font-weight:600;color:#fd7e14;">—</td></tr>
                             <tr><td style="padding:3px 0;color:#6c757d;">{{ _('з них лишили оцінку новішої версії') }}</td><td id="r-det-kept" style="text-align:right;font-weight:600;color:#fd7e14;">—</td></tr>
-                            <tr><td style="padding:3px 0;color:#6c757d;">{{ _('Відсіяно за впевненістю') }}</td><td id="r-det-filtered" style="text-align:right;font-weight:600;color:#fd7e14;">—</td></tr>
+                            <tr><td style="padding:3px 0;color:#6c757d;">{{ _('Відсіяно порогами впевненості') }}</td><td id="r-det-filtered" style="text-align:right;font-weight:600;color:#fd7e14;">—</td></tr>
                             <tr><td colspan="2" style="height:6px;"></td></tr>
                             <tr><td style="padding:3px 0;">{{ _('Унікальних видів') }}</td><td id="r-species" style="text-align:right;font-weight:700;color:#198754;">—</td></tr>
                             <tr id="r-skipped-row" style="display:none;"><td style="padding:3px 0;color:#dc3545;">{{ _('Рядків пропущено (невідомий вид)') }}</td><td id="r-skipped" style="text-align:right;font-weight:600;color:#dc3545;">—</td></tr>
@@ -627,6 +643,27 @@ $(function() {
         $('#confidence-value').text(parseFloat(this.value).toFixed(2));
     });
 
+    // ── THRESHOLD MODE ────────────────────────────────────────────────────────
+    // Automatic (each species' own threshold) unless the user picks one threshold for all.
+    // A model whose scores are not BirdNET's has only the second; the pick comes back with the model.
+    let pickedMode = 'species';
+
+    function thresholdMode() { return $('input[name="threshold-mode"]:checked').val(); }
+
+    function syncThresholdMode() {
+        const fits = $('#model-select option:selected').data('species-thresholds') !== 0;
+        $('#threshold-mode-species').prop('disabled', !fits);
+        $(`#threshold-mode-${fits ? pickedMode : 'single'}`).prop('checked', true);
+        const bySpecies = thresholdMode() === 'species';
+        $('#threshold-species-hint').toggle(bySpecies);
+        $('#threshold-model-note').css('display', fits ? 'none' : 'block');
+        $('#single-threshold-block').toggle(!bySpecies);
+    }
+
+    $('input[name="threshold-mode"]').on('change', function() { pickedMode = this.value; syncThresholdMode(); });
+    $('#model-select').on('change', syncThresholdMode);
+    syncThresholdMode();
+
     // ── IMPORT BUTTON ─────────────────────────────────────────────────────────
     function checkReady() {
         const ready = activeLocId && selectedFiles.length > 0;
@@ -654,6 +691,7 @@ $(function() {
         const modelId      = $('#model-select').val();
         const durationMin  = parseFloat($('#duration-minutes').val()) || 5;
         const confThreshold= parseFloat($('#confidence-threshold').val()) || {{ default_confidence }};
+        const mode         = thresholdMode();
         const totalBatches = Math.ceil(selectedFiles.length / BATCH_SIZE);
         let s = { files_processed:0, files_empty:0, files_failed:0,
                   recordings_new:0, recordings_existing:0,
@@ -676,7 +714,8 @@ $(function() {
             fd.append('model_id', modelId);
             fd.append('classifier_id', $('#classifier-select').val());
             fd.append('duration_minutes', durationMin);
-            fd.append('confidence_threshold', confThreshold);
+            fd.append('threshold_mode', mode);
+            if (mode === 'single') fd.append('confidence_threshold', confThreshold);
             selectedFiles.slice(b*BATCH_SIZE, (b+1)*BATCH_SIZE).forEach(f => fd.append('files', f));
             try {
                 const resp = await fetch(importApiUrl, { method:'POST', body:fd, headers:{'X-CSRFToken': CSRF_TOKEN} });

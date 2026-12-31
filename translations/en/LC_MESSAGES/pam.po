@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 14:00+0200\n"
+"POT-Creation-Date: 2026-12-31 12:40+0200\n"
 "PO-Revision-Date: 2026-06-11 00:00+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -85,35 +85,43 @@ msgstr ""
 "There is not a single detection confirmed by verifiers in the selected "
 "period, so a report with \"Verified data only\" ticked would be empty."
 
-#: app/pam/routes.py:350 app/pam/routes.py:389
+#: app/pam/routes.py:351 app/pam/routes.py:390
 msgid "Сегмент не знайдено."
 msgstr "Segment not found."
 
-#: app/pam/routes.py:359 app/pam/templates/pam_verification_interface.html:625
+#: app/pam/routes.py:360 app/pam/templates/pam_verification_interface.html:625
 msgid "Сегмент позначено на повторний розгляд."
 msgstr "Segment flagged for re-review."
 
-#: app/pam/routes.py:364 app/pam/templates/pam_verification_interface.html:628
+#: app/pam/routes.py:365 app/pam/templates/pam_verification_interface.html:628
 msgid "Помилка позначення сегмента."
 msgstr "Error flagging the segment."
 
-#: app/pam/routes.py:387
+#: app/pam/routes.py:388
 msgid "Позначку знято."
 msgstr "Flag removed."
 
-#: app/pam/routes.py:394
+#: app/pam/routes.py:395
 msgid "Помилка зняття позначки."
 msgstr "Error removing the flag."
 
-#: app/pam/routes.py:426
+#: app/pam/routes.py:427
 msgid "Не вдалося завантажити позначені сегменти."
 msgstr "Could not load the flagged segments."
 
-#: app/pam/routes.py:2306 app/pam/routes.py:2346
+#: app/pam/routes.py:2307 app/pam/routes.py:2347
 msgid "Не вдалося відкрити відповідь для виправлення."
 msgstr "Could not reopen this answer for correction."
 
-#: app/pam/routes.py:6459
+#: app/pam/routes.py:5783
+msgid ""
+"Пороги видів підібрані для оцінок BirdNET і не підходять цій моделі. "
+"Виберіть режим «Один поріг для всіх»."
+msgstr ""
+"The species thresholds are set for BirdNET scores and do not fit this "
+"model. Choose “One threshold for all”."
+
+#: app/pam/routes.py:6477
 msgid "Не вдалося підібрати сегменти для прогалин."
 msgstr "Could not prepare a sample for verification gaps."
 
@@ -483,8 +491,8 @@ msgstr "PAM locations management"
 #: app/pam/templates/manage_pam_locations.html:16
 #: app/pam/templates/manage_pam_locations.html:841
 #: app/pam/templates/pam_audio_upload.html:38
-#: app/pam/templates/pam_import.html:52 app/pam/templates/pam_import.html:401
-#: app/pam/templates/pam_import.html:499
+#: app/pam/templates/pam_import.html:52 app/pam/templates/pam_import.html:417
+#: app/pam/templates/pam_import.html:515
 msgid "Нова локація"
 msgstr "New location"
 
@@ -691,7 +699,7 @@ msgstr "Habitats"
 #: app/pam/templates/manage_pam_locations.html:810
 #: app/pam/templates/manage_pam_locations.html:1233
 #: app/pam/templates/pam_audio_ingest.html:47
-#: app/pam/templates/pam_import.html:101 app/pam/templates/pam_import.html:541
+#: app/pam/templates/pam_import.html:101 app/pam/templates/pam_import.html:557
 #: app/pam/templates/pam_segment_selection.html:84
 #: app/pam/templates/pam_species_admin_edit.html:83
 #: app/pam/templates/pam_verifier_weights.html:131
@@ -910,12 +918,12 @@ msgid "Втрачено днів"
 msgstr "Days lost"
 
 #: app/pam/templates/manage_pam_locations.html:345
-#: app/pam/templates/pam_import.html:480
+#: app/pam/templates/pam_import.html:496
 msgid "Виберіть біотопи..."
 msgstr "Select habitats..."
 
 #: app/pam/templates/manage_pam_locations.html:346
-#: app/pam/templates/pam_import.html:479
+#: app/pam/templates/pam_import.html:495
 msgid "Виберіть установи..."
 msgstr "Select institutions..."
 
@@ -1006,44 +1014,44 @@ msgid "дн. тому"
 msgstr "days ago"
 
 #: app/pam/templates/manage_pam_locations.html:498
-#: app/pam/templates/pam_import.html:350
+#: app/pam/templates/pam_import.html:366
 msgid "Національні природні парки"
 msgstr "National nature parks"
 
 #: app/pam/templates/manage_pam_locations.html:499
-#: app/pam/templates/pam_import.html:351
+#: app/pam/templates/pam_import.html:367
 msgid "Біосферні заповідники"
 msgstr "Biosphere reserves"
 
 #: app/pam/templates/manage_pam_locations.html:500
-#: app/pam/templates/pam_import.html:352
+#: app/pam/templates/pam_import.html:368
 msgid "Регіональні ландшафтні парки"
 msgstr "Regional landscape parks"
 
 #: app/pam/templates/manage_pam_locations.html:501
-#: app/pam/templates/pam_import.html:353
+#: app/pam/templates/pam_import.html:369
 msgid "Заказники"
 msgstr "Wildlife refuges"
 
 #: app/pam/templates/manage_pam_locations.html:502
-#: app/pam/templates/pam_import.html:354
+#: app/pam/templates/pam_import.html:370
 msgid "Природні заповідники"
 msgstr "Nature reserves"
 
 #: app/pam/templates/manage_pam_locations.html:503
-#: app/pam/templates/pam_import.html:355
+#: app/pam/templates/pam_import.html:371
 msgid "Пам'ятки природи"
 msgstr "Nature monuments"
 
 #: app/pam/templates/manage_pam_locations.html:504
-#: app/pam/templates/pam_import.html:356
+#: app/pam/templates/pam_import.html:372
 msgid "Заповідні урочища"
 msgstr "Protected landscapes"
 
 #: app/pam/templates/manage_pam_locations.html:523
 #: app/pam/templates/pam_audio_upload.html:139
 #: app/pam/templates/pam_cooccurrence.html:539
-#: app/pam/templates/pam_import.html:385
+#: app/pam/templates/pam_import.html:401
 #: app/pam/templates/pam_overview.html:420
 #: app/pam/templates/pam_service_log.html:156
 #: app/pam/templates/pam_service_plan.html:144
@@ -1054,7 +1062,7 @@ msgstr "OSM"
 #: app/pam/templates/manage_pam_locations.html:523
 #: app/pam/templates/pam_audio_upload.html:139
 #: app/pam/templates/pam_cooccurrence.html:539
-#: app/pam/templates/pam_import.html:385
+#: app/pam/templates/pam_import.html:401
 #: app/pam/templates/pam_overview.html:420
 #: app/pam/templates/pam_service_log.html:156
 #: app/pam/templates/pam_service_plan.html:144
@@ -1063,7 +1071,7 @@ msgid "Супутник"
 msgstr "Satellite"
 
 #: app/pam/templates/manage_pam_locations.html:534
-#: app/pam/templates/pam_import.html:370
+#: app/pam/templates/pam_import.html:386
 msgid "Території ПЗФ"
 msgstr "Protected natural areas"
 
@@ -1076,7 +1084,7 @@ msgstr "No locations in this selection."
 #: app/pam/templates/manage_pam_locations.html:976
 #: app/pam/templates/pam_data_export.html:92
 #: app/pam/templates/pam_evaluation_results.html:85
-#: app/pam/templates/pam_import.html:228
+#: app/pam/templates/pam_import.html:244
 #: app/pam/templates/pam_sample_upload.html:430
 #: app/pam/templates/pam_service_log.html:242
 #: app/pam/templates/pam_verification_interface.html:149
@@ -1134,7 +1142,7 @@ msgstr "Create"
 
 #: app/pam/templates/manage_pam_locations.html:860
 #: app/pam/templates/manage_pam_locations.html:900
-#: app/pam/templates/pam_import.html:512
+#: app/pam/templates/pam_import.html:528
 msgid "Вкажіть назву локації."
 msgstr "Enter the location name."
 
@@ -1206,7 +1214,7 @@ msgstr "Delete this log entry? This cannot be undone."
 
 #: app/pam/templates/manage_pam_locations.html:1061
 #: app/pam/templates/manage_pam_locations.html:1165
-#: app/pam/templates/pam_import.html:684
+#: app/pam/templates/pam_import.html:723
 #: app/pam/templates/pam_service_log.html:317
 #: app/pam/templates/pam_verification_upload.html:248
 msgid "Невідома помилка"
@@ -1714,12 +1722,12 @@ msgid "Аудіофайли"
 msgstr "Audio files"
 
 #: app/pam/templates/pam_audio_upload.html:63
-#: app/pam/templates/pam_import.html:178 app/pam/templates/pam_import.html:186
+#: app/pam/templates/pam_import.html:194 app/pam/templates/pam_import.html:202
 msgid "Файли"
 msgstr "Files"
 
 #: app/pam/templates/pam_audio_upload.html:65
-#: app/pam/templates/pam_import.html:193
+#: app/pam/templates/pam_import.html:209
 msgid "Папка"
 msgstr "Folder"
 
@@ -1734,7 +1742,7 @@ msgstr ""
 
 #: app/pam/templates/pam_audio_upload.html:72
 #: app/pam/templates/pam_gap_analysis.html:149
-#: app/pam/templates/pam_import.html:201
+#: app/pam/templates/pam_import.html:217
 msgid "Очистити"
 msgstr "Clear"
 
@@ -1801,8 +1809,8 @@ msgid "записів"
 msgstr "recordings"
 
 #: app/pam/templates/pam_audio_upload.html:140
-#: app/pam/templates/pam_import.html:199 app/pam/templates/pam_import.html:586
-#: app/pam/templates/pam_import.html:596
+#: app/pam/templates/pam_import.html:215 app/pam/templates/pam_import.html:602
+#: app/pam/templates/pam_import.html:612
 msgid "файлів"
 msgstr "files"
 
@@ -2364,7 +2372,7 @@ msgstr "at least this many individuals called at once; before the spacing rule"
 #: app/pam/templates/pam_cooccurrence.html:444
 #: app/pam/templates/pam_cooccurrence.html:844
 #: app/pam/templates/pam_evaluation_results.html:306
-#: app/pam/templates/pam_import.html:670
+#: app/pam/templates/pam_import.html:708
 #: app/pam/templates/pam_soundscape.html:142
 msgid "з"
 msgstr "of"
@@ -3930,8 +3938,8 @@ msgstr "Edit names and habitats of acoustic monitoring points."
 msgid "Імпорт даних ПАМ"
 msgstr "PAM Data Import"
 
-#: app/pam/templates/pam_import.html:43 app/pam/templates/pam_import.html:443
-#: app/pam/templates/pam_import.html:466
+#: app/pam/templates/pam_import.html:43 app/pam/templates/pam_import.html:459
+#: app/pam/templates/pam_import.html:482
 msgid "— Виберіть локацію —"
 msgstr "— Select location —"
 
@@ -3951,7 +3959,7 @@ msgstr "Format & model"
 msgid "Формат"
 msgstr "Format"
 
-#: app/pam/templates/pam_import.html:125 app/pam/templates/pam_import.html:612
+#: app/pam/templates/pam_import.html:125 app/pam/templates/pam_import.html:628
 msgid ""
 "BirdNET Analyzer: виберіть CSV-файли, що генеруються BirdNET (один файл ="
 " один запис)."
@@ -3996,11 +4004,41 @@ msgid ""
 "покриття."
 msgstr "Same for all files in this import. Used to compute coverage."
 
-#: app/pam/templates/pam_import.html:164
+#: app/pam/templates/pam_import.html:163
+msgid "Які детекції імпортувати"
+msgstr "Which detections to import"
+
+#: app/pam/templates/pam_import.html:166
+msgid "За порогом виду"
+msgstr "By species threshold"
+
+#: app/pam/templates/pam_import.html:168
+msgid "Один поріг для всіх"
+msgstr "One threshold for all"
+
+#: app/pam/templates/pam_import.html:171
+msgid ""
+"Кожен вид має в базі свій поріг впевненості. Детекція імпортується, якщо "
+"її впевненість не нижча за поріг її виду. Новий для бази вид отримує "
+"поріг 0,90."
+msgstr ""
+"Each species has its own confidence threshold in the database. A "
+"detection is imported if its confidence is not below the threshold of its"
+" species. A species new to the database gets the threshold 0.90."
+
+#: app/pam/templates/pam_import.html:174
+msgid ""
+"Пороги видів підібрані для оцінок BirdNET, тому для цієї моделі діє лише "
+"один поріг."
+msgstr ""
+"The species thresholds are set for BirdNET scores, so this model can only"
+" use one threshold."
+
+#: app/pam/templates/pam_import.html:180
 msgid "Мінімальний рівень впевненості"
 msgstr "Minimum confidence level"
 
-#: app/pam/templates/pam_import.html:170
+#: app/pam/templates/pam_import.html:186
 msgid ""
 "Детекції з впевненістю нижче порогу не імпортуються. Щоб додати раніше "
 "відсіяні — повторіть імпорт із нижчим порогом."
@@ -4008,96 +4046,96 @@ msgstr ""
 "Detections with confidence below the threshold are not imported. To add "
 "previously filtered ones, re-run the import with a lower threshold."
 
-#: app/pam/templates/pam_import.html:200 app/pam/templates/pam_import.html:587
+#: app/pam/templates/pam_import.html:216 app/pam/templates/pam_import.html:603
 msgid "порожніх відфільтровано"
 msgstr "empty filtered out"
 
-#: app/pam/templates/pam_import.html:209
+#: app/pam/templates/pam_import.html:225
 msgid "Перевірка файлів..."
 msgstr "Checking files..."
 
-#: app/pam/templates/pam_import.html:217
+#: app/pam/templates/pam_import.html:233
 msgid "Імпорт"
 msgstr "Import"
 
-#: app/pam/templates/pam_import.html:222
+#: app/pam/templates/pam_import.html:238
 msgid "Розпочати імпорт"
 msgstr "Start import"
 
-#: app/pam/templates/pam_import.html:239
+#: app/pam/templates/pam_import.html:255
 msgid "Результати імпорту"
 msgstr "Import results"
 
-#: app/pam/templates/pam_import.html:243
+#: app/pam/templates/pam_import.html:259
 msgid "Файлів оброблено"
 msgstr "Files processed"
 
-#: app/pam/templates/pam_import.html:244
+#: app/pam/templates/pam_import.html:260
 msgid "Порожніх (пропущено)"
 msgstr "Empty (skipped)"
 
-#: app/pam/templates/pam_import.html:245
+#: app/pam/templates/pam_import.html:261
 msgid "Файлів з помилками"
 msgstr "Files with errors"
 
-#: app/pam/templates/pam_import.html:247
+#: app/pam/templates/pam_import.html:263
 msgid "Нових recordings"
 msgstr "New recordings"
 
-#: app/pam/templates/pam_import.html:248
+#: app/pam/templates/pam_import.html:264
 msgid "Вже існувало"
 msgstr "Already existed"
 
-#: app/pam/templates/pam_import.html:250
+#: app/pam/templates/pam_import.html:266
 msgid "Нових детекцій-подій"
 msgstr "New detection events"
 
-#: app/pam/templates/pam_import.html:251
+#: app/pam/templates/pam_import.html:267
 msgid "Подій уже існувало"
 msgstr "Events already existed"
 
-#: app/pam/templates/pam_import.html:252
+#: app/pam/templates/pam_import.html:268
 msgid "з них лишили оцінку новішої версії"
 msgstr "of them kept the score of a newer version"
 
-#: app/pam/templates/pam_import.html:253
-msgid "Відсіяно за впевненістю"
-msgstr "Filtered out by confidence"
+#: app/pam/templates/pam_import.html:269
+msgid "Відсіяно порогами впевненості"
+msgstr "Filtered out by confidence thresholds"
 
-#: app/pam/templates/pam_import.html:255
+#: app/pam/templates/pam_import.html:271
 msgid "Унікальних видів"
 msgstr "Unique species"
 
-#: app/pam/templates/pam_import.html:256
+#: app/pam/templates/pam_import.html:272
 msgid "Рядків пропущено (невідомий вид)"
 msgstr "Rows skipped (unknown species)"
 
-#: app/pam/templates/pam_import.html:263
+#: app/pam/templates/pam_import.html:279
 msgid "Новий імпорт"
 msgstr "New import"
 
-#: app/pam/templates/pam_import.html:486
+#: app/pam/templates/pam_import.html:502
 msgid "Скасувати нову локацію"
 msgstr "Cancel new location"
 
-#: app/pam/templates/pam_import.html:513
+#: app/pam/templates/pam_import.html:529
 msgid "Клацніть на карті або введіть координати."
 msgstr "Click on the map or enter coordinates manually."
 
-#: app/pam/templates/pam_import.html:523
+#: app/pam/templates/pam_import.html:539
 #: app/pam/templates/pam_service_log.html:284
 msgid "Збереження..."
 msgstr "Saving..."
 
-#: app/pam/templates/pam_import.html:567
+#: app/pam/templates/pam_import.html:583
 msgid "Перевірка"
 msgstr "Checking"
 
-#: app/pam/templates/pam_import.html:596
+#: app/pam/templates/pam_import.html:612
 msgid "ще"
 msgstr "more"
 
-#: app/pam/templates/pam_import.html:613
+#: app/pam/templates/pam_import.html:629
 msgid ""
 "Raven Selection Table (.txt) з BirdNET Analyzer або Chirpity. Один файл "
 "може містити кілька записів; вид визначається за англійською назвою."
@@ -4105,23 +4143,23 @@ msgstr ""
 "Raven Selection Table (.txt) from BirdNET Analyzer or Chirpity. One file "
 "may cover several recordings; species are matched by English name."
 
-#: app/pam/templates/pam_import.html:670
+#: app/pam/templates/pam_import.html:708
 msgid "Пакет"
 msgstr "Batch"
 
-#: app/pam/templates/pam_import.html:700
+#: app/pam/templates/pam_import.html:739
 msgid "Помилка з'єднання: "
 msgstr "Connection error: "
 
-#: app/pam/templates/pam_import.html:705
+#: app/pam/templates/pam_import.html:744
 msgid "Готово!"
 msgstr "Done!"
 
-#: app/pam/templates/pam_import.html:713
+#: app/pam/templates/pam_import.html:752
 msgid "клієнт"
 msgstr "client"
 
-#: app/pam/templates/pam_import.html:730
+#: app/pam/templates/pam_import.html:769
 msgid "Пропущені назви:"
 msgstr "Skipped names:"
 

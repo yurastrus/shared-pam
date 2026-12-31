@@ -856,7 +856,11 @@ later the automatic cutting) or `window` (time-window cutter). NULL = unknown.
 - `species.audio_season_from` / `audio_season_to` ('MM-DD', both days included, may run over New Year; default the
   whole year): the server drops detections outside the season of the species. Frogs: 02-15 to 06-30.
 - `species.audio_min_confidence` (default 0.9): the server-side classifier stores nothing below it. The CSV import
-  keeps its own threshold. `species.audio_verify_percent`: see the next section. Both in the species admin form.
+  compares each detection with it too (`PAMImportProcessor(threshold_mode='species')`, the default on the import page
+  since 2026-12-31; a new species enters the table with 0.9). The other mode, one `confidence_threshold` for all
+  species, is `threshold_mode='single'`, the default of the class. The role floor (0.25, admins 0.1) limits only that
+  second mode. Perch scores are on another scale, so by-species import is refused for models that do not write
+  `confidence`. The import never applies the season. `species.audio_verify_percent`: see the next section. Both in the species admin form.
 - Deploy: migration script, then code, then the script once more.
 
 ## Which detections of server audio go to verification (since 2026-12-26)

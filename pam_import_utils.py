@@ -301,6 +301,18 @@ IMPORTERS = {
 
 _DETECTION_BATCH_SIZE = 300
 
+# Which confidence threshold an import applies (PAMImportProcessor.threshold_mode).
+THRESHOLD_SINGLE = 'single'      # confidence_threshold, the same for every species
+THRESHOLD_SPECIES = 'species'    # species.audio_min_confidence of each detection's species
+THRESHOLD_MODES = (THRESHOLD_SPECIES, THRESHOLD_SINGLE)
+
+
+def has_species_thresholds(conf_column: Optional[str]) -> bool:
+    """The species thresholds are set for BirdNET-type scores (BirdNET, FrogNET), all kept in
+    ``confidence``. Scores of another model (Perch) are on another scale."""
+    return conf_column == 'confidence'
+
+
 # conf_column is interpolated into SQL text, so it is validated before use. It
 # comes from models.conf_column (itself constrained by ck_models_conf_column),
 # never from request data — see migration 0006.
@@ -317,13 +329,23 @@ class PAMImportProcessor:
             get_pam_engine(), location_id, IMPORTERS['raven'],
             model_id=2, conf_column='conf_perch_v2')
         stats = processor.process_batch(request.files.getlist('files'))
+
+    ``threshold_mode`` says which rows are kept:
+        'single' (default) — confidence >= ``confidence_threshold``;
+        'species'          — confidence >= the species' ``audio_min_confidence``, read
+                             from the database for every batch; ``confidence_threshold``
+                             is ignored. Only for models that write ``confidence``.
+    The season of a species (``audio_season_from/to``) is never applied here.
     """
 
     def __init__(self, engine, location_id: int, importer: BaseDetectionImporter,
                  duration_minutes=5, model_id: Optional[int] = None,
                  conf_column: Optional[str] = None,
                  confidence_threshold: float = 0.0,
-                 classifier: tuple = cv.LEGACY):
+                 classifier: tuple = cv.LEGACY,
+                 threshold_mode: str = THRESHOLD_SINGLE):
+        if threshold_mode not in THRESHOLD_MODES:
+            raise ValueError(f"Unknown threshold_mode: {threshold_mode!r}")
         self.engine = engine
         # (name, model version, analyzer version) for files that do not name them.
         self.classifier = classifier
@@ -344,6 +366,8 @@ class PAMImportProcessor:
         # Filtering uses each row's own confidence, regardless of model. Rows
         # with NULL confidence are always kept (no value to compare).
         self.confidence_threshold = confidence_threshold
+        self.threshold_mode = threshold_mode
+        self._species_thresholds = {}     # species_id -> threshold, 'species' mode only
         self.stats = {
             'files_processed': 0,
             'files_empty': 0,
@@ -353,7 +377,7 @@ class PAMImportProcessor:
             'detections_inserted': 0,      # new biological events (rows in detections)
             'detections_duplicate': 0,     # events that already existed
             'detections_kept_newer': 0,    # of those: a newer release's score was kept
-            'detections_filtered': 0,      # rows dropped below the confidence threshold
+            'detections_filtered': 0,      # rows dropped below the threshold in force
             'species_count': 0,
             'rows_skipped_unknown_species': 0,  # rows whose common name matched no species
         }
@@ -380,6 +404,10 @@ class PAMImportProcessor:
                 "and set models.conf_column before importing.")
         if not _CONF_COLUMN_RE.match(self.conf_column):
             raise ValueError(f"Invalid conf_column: {self.conf_column!r}")
+        if self.threshold_mode == THRESHOLD_SPECIES and not has_species_thresholds(self.conf_column):
+            raise ValueError(
+                "The thresholds of the species are set for BirdNET scores and do not fit "
+                "this model. Import it with one threshold for all species.")
 
         rows_by_filename = {}
 
@@ -409,6 +437,8 @@ class PAMImportProcessor:
             conn = self.engine.connect()
             with conn.begin():
                 species_ids = self._resolve_species(conn, rows_by_filename)
+                if self.threshold_mode == THRESHOLD_SPECIES:
+                    self._species_thresholds = self._load_species_thresholds(conn, species_ids)
                 for filename, rows in rows_by_filename.items():
                     self._process_recording(conn, filename, rows, species_ids)
         finally:
@@ -485,6 +515,20 @@ class PAMImportProcessor:
         self.stats['species_count'] += len(ids)
         return ids
 
+    def _load_species_thresholds(self, conn, species_ids: dict) -> dict:
+        """{species_id: audio_min_confidence}. A species new to the table was added just before
+        and has the column default (0.9), the same as in the audio worker."""
+        if not species_ids:
+            return {}
+        return {r[0]: float(r[1]) for r in conn.execute(text(
+            'SELECT species_id, audio_min_confidence FROM species WHERE species_id = ANY(:ids)'),
+            {'ids': list(set(species_ids.values()))})}
+
+    def _threshold(self, species_id: int) -> float:
+        if self.threshold_mode == THRESHOLD_SPECIES:
+            return self._species_thresholds[species_id]
+        return self.confidence_threshold
+
     # ── recording + detection insertion ──────────────────────────────────────
 
     def _process_recording(self, conn, filename: str, rows: list, species_ids: dict):
@@ -509,7 +553,7 @@ class PAMImportProcessor:
                 continue
             # Drop low-confidence detections before insertion. NULL confidence is
             # kept (no value to compare against the threshold).
-            if r.confidence is not None and r.confidence < self.confidence_threshold:
+            if r.confidence is not None and r.confidence < self._threshold(sp):
                 self.stats['detections_filtered'] += 1
                 continue
             detections.append({'rec': recording_id, 'sp': sp,
