@@ -16,7 +16,8 @@ rules so the numbers agree with the gap-analysis page:
 * ``min_detections`` leaves out species with fewer detections (classifier
   segments passing the rules above) in the whole period, Red Data Book species
   included;
-* Red Data Book species come first: own section before the species list, first
+* Red Data Book species enter only with a confirmed detection (user's decision
+  2026-12-31) and come first: own section before the species list, first
   among the maps, always in the seasonal and diel charts;
 * effort is recorder-days (days with at least one recording) and recording
   hours;
@@ -33,7 +34,9 @@ from sqlalchemy import text
 
 from . import coord_privacy
 from . import gap_analysis as ga
+from . import report_compare as rc
 from . import report_kit as rk
+from . import report_metrics as rm
 
 MAX_SPECIES_MAPS = 12
 # Slider "at least N detections of a species in the period".
@@ -44,6 +47,8 @@ VERIFIED_FEW_DAYS = 20
 TOP_CHART_SPECIES = 20
 SEASON_SPECIES = 6      # per chart; more Red Data Book species = more charts
 DIEL_SPECIES = 6
+COMPARE_SPECIES = 12     # species with yearly distances and index charts
+MAX_TABLE_YEARS = rc.MAX_TABLE_YEARS      # columns of the yearly tables
 MAP_WIDTH_IN = 6.7
 MAP_ASPECT = 1.3
 
@@ -71,7 +76,7 @@ T = {
         'generated': 'Згенеровано {date} на платформі biomon. Чернетка: числа обчислено автоматично, тлумачення додає автор.',
         'territory': 'Територія: {name}',
         'no_boundary': 'Межі території не задано; карти центровано за реєстраторами.',
-        'h_summary': 'Загальні відомості',
+        'h_summary': 'Основні факти',
         'h_rules': 'Як рахувалися дані',
         'rules': [
             'Детекційна доба: один вид на одному реєстраторі за одну календарну добу (київський час), якщо класифікатор (BirdNET) дав бал не нижче {thr:.2f}. Кілька детекцій виду за день дають одну детекційну добу.',
@@ -105,9 +110,10 @@ T = {
             ('n_redbook', 'Видів Червоної книги України (2021)'),
             ('min_detections', 'Мінімум детекцій виду за період'),
             ('n_below_min', 'Видів, не показаних через цей мінімум'),
+            ('n_redbook_unconfirmed', 'Видів Червоної книги без підтвердження, не показаних у звіті'),
             ('threshold', 'Поріг балу класифікатора'),
         ],
-        'h_effort': 'Зусилля',
+        'h_effort': 'Зусилля і якість даних',
         'effort_map': 'Локації реєстраторів. Розмір кружка пропорційний кількості реєстраторо-діб.',
         'effort_table': 'Зусилля і детекції по локаціях',
         'effort_cols': ['Локація', 'Широта', 'Довгота', 'Перша доба', 'Остання доба', 'Реєстр.-діб', 'Годин', 'Детекц. діб', 'Видів'],
@@ -115,30 +121,74 @@ T = {
         'effort_axis': 'Реєстраторо-діб',
         'h_species': 'Видовий склад',
         'species_table': 'Види, виявлені акустичним моніторингом',
-        'species_cols': ['№', 'Вид', 'Латинська назва', 'ЧКУ', 'Детекц.', 'Детекц. діб', 'Локацій', 'На 100 реєстр.-діб', 'Підтв.'],
         'cat': {'Aves': 'Птахи', 'Amphibia': 'Земноводні', 'Mammalia': 'Ссавці (кажани)'},
         'top_chart': 'Види з найбільшою кількістю детекційних діб',
         'records_axis': 'Детекційних діб',
         'no_records': 'За обраний період немає видів, що відповідають правилам відбору.',
         'confirmed_note': '«Підтв.»: детекційні доби, у яких є детекція, підтверджена верифікаторами.',
         'h_redbook': 'Види Червоної книги України',
-        'redbook_none': 'Видів Червоної книги України серед детекцій немає.',
+        'redbook_none': 'Видів Червоної книги України серед підтверджених детекцій немає.',
         'redbook_table': 'Види Червоної книги України (наказ Мінприроди №29 від 19.01.2021)',
-        'redbook_cols': ['Вид', 'Латинська назва', 'Категорія', 'Детекц. діб', 'Локацій', 'Підтв.', 'Перша', 'Остання'],
-        'redbook_warn': 'Детекції рідкісних видів без підтвердження верифікаторами слід перевірити, перш ніж наводити їх як реєстрації.',
-        'h_maps': 'Поширення видів',
-        'maps_intro': 'Спершу карти всіх видів Червоної книги, далі решти з {n} видів з найбільшою кількістю детекційних діб. Сірі кружки: реєстратори без детекцій виду.',
+        'maps_intro': 'Спершу карти всіх видів Червоної книги, далі решти з {n} видів з найбільшою кількістю детекційних діб. Зафарбовані кружки: локації з видом, порожні: реєстратор працював, але вид там не виявлено або виявлено лише одного дня.',
         'species_map': '{name} ({latin}): детекційні доби по локаціях',
         'legend_with': 'детекційні доби виду',
-        'legend_without': 'реєстратор без детекцій',
-        'h_season': 'Сезонна динаміка',
+        'legend_without': 'працював, вид не виявлено',
         'season_chart': 'Детекційні доби на 100 реєстраторо-діб по місяцях',
         'rate_axis': 'На 100 реєстр.-діб',
-        'h_diel': 'Добова активність',
         'diel_chart': 'Детекції за годиною доби на 10 годин записів у цю годину (київський час)',
         'diel_axis': 'На 10 год записів',
         'hour_axis': 'Година',
         'outside_note': '{n} з {total} реєстраторів лежать поза межами території.',
+        'h_main': 'Акустичний моніторинг',
+        'h_distribution': 'Поширення видів',
+        'h_activity': 'Сезонна і добова активність',
+        'h_compare': 'Порівняння з минулими роками',
+        'mode_compare': 'Режим: порівняння з минулими роками ({first}–{last})',
+        'mode_single': 'Режим: лише обраний період',
+        'rule_present': 'Локація з видом: реєстратор, де вид виявлено щонайменше у 2 різні доби або де його детекцію підтвердив верифікатор. Поодинокі автоматичні детекції локацією не вважаються, тому в таблиці можливе число 0.',
+        'rule_share': 'Частка локацій: скільки реєстраторів виявили вид, серед тих, що працювали щонайменше 10 діб. Якщо таких реєстраторів менше ніж 5, частку не наведено (риска).',
+        'rule_distance': 'Відстані (км, по прямій) пораховано між локаціями з видом: до найближчої сусідньої (найменша, середня, найбільша) і між двома найвіддаленішими. Для однієї локації відстань не визначається. Локації без точних координат не враховано.',
+        'rule_distance_blur': 'Відстані пораховано за зміщеними координатами, тож вони можуть відрізнятися від справжніх до {m} м.',
+        'rule_redbook': 'Види Червоної книги України наведено, лише якщо верифікатори підтвердили хоча б одну детекцію за період.',
+        'lead_effort': 'За період працювало {n} реєстраторів, разом {days} реєстраторо-діб і {hours} годин записів (табл. {{tab:effort}}).',
+        'lead_species': 'Виявлено видів: {n}, з них птахів {birds}, земноводних {amphibians}, кажанів {bats} (табл. {{tab:species}}).',
+        'lead_species_verified': 'Підтверджено верифікаторами видів: {n}, з них птахів {birds}, земноводних {amphibians}, кажанів {bats} (табл. {{tab:species}}).',
+        'lead_redbook': 'Види Червоної книги України ({n}): {names} (табл. {{tab:redbook}}).',
+        'lead_redbook_item': '{name}, локацій {k}',
+        'lead_wide': 'Найпоширеніші види за часткою локацій: {names}.',
+        'lead_compare': 'Порівняння з минулими роками наведено в табл. {{tab:cmp_effort}} і {{tab:cmp_species}}.',
+        'lead_cols': ['Вид', 'Латинська назва', 'ЧКУ', 'Локацій', 'Частка локацій, %', 'Між сусідніми локаціями, км: мін / сер / макс', 'Найбільша відстань, км'],
+        'species_rate_cols': ['Детекц.', 'Детекц. діб', 'На 100 реєстр.-діб', 'Підтв.'],
+        'redbook_rate_cols': ['Детекц. діб', 'Підтв.', 'Перша', 'Остання'],
+        'undefined': 'не визначається',
+        'network': 'Для порівняння: усі {n} локацій реєстраторів стоять на відстані {lo} / {mean} / {hi} км від найближчої сусідньої (найменша / середня / найбільша), найвіддаленіші дві розділяє {largest} км. Відстані між локаціями виду варто читати разом із цими: вони не можуть бути меншими, ніж дозволяє розташування мережі.',
+        'cmp_intro': 'Порівнюється однаковий календарний проміжок кожного року: {span}. Для всіх років узято автоматичні детекції з балом не нижче {thr} і підтверджені верифікаторами, без відхилених.',
+        'cmp_auto': 'Автоматичні детекції не перевірено поштучно.',
+        'cmp_auto_verified': 'Перелік видів складають лише підтверджені верифікаторами хоча б в одному з років, а їхні показники за роками пораховано з автоматичних детекцій, не перевірених поштучно: обсяг перевірки різниться між роками більше, ніж сама природа. Тому числа тут більші, ніж у решті звіту.',
+        'cmp_mixed': 'Увага: різні роки оброблено різними версіями класифікатора ({list}). Частина різниці між роками може походити від цього, а не від змін у природі. Видів, яких це стосується: {n}.',
+        'cmp_not_analysed': 'Не всі роки оброблено всіма класифікаторами: {list}. Для видів, яких знаходить лише такий класифікатор, у ці роки стоїть риска: вид там не шукали, а не «не виявили».',
+        'cmp_not_analysed_item': '{year}: без {names}',
+        'rule_classifiers': 'Записи за період опрацьовано класифікаторами: {names}.',
+        'rule_no_frognet': 'FrogNET до цих записів не застосовували, тому відсутність земноводних у звіті нічого не означає.',
+        'cmp_effort_table': 'Зусилля за роками',
+        'cmp_effort_cols': ['Період', 'Реєстра-торів', 'З них ≥ 10 діб', 'Реєстр.-діб', 'Годин', 'Спільних зі звітним локацій', 'До сусідньої локації, км: мін / сер / макс'],
+        'cmp_effort_note': '* мале зусилля: менше 5 реєстраторів, що працювали щонайменше 10 діб, або менше чверті реєстраторо-діб найповнішого року. Такі роки на висновки не придатні. Риска: моніторингу не було.',
+        'cmp_species_table': 'Види за роками: частка локацій, % / детекційних діб на 100 реєстраторо-діб',
+        'cmp_change': 'Звітний період проти {base}',
+        'cmp_species_note': 'Риска замість року: моніторингу не було або вид того року не шукали; риска замість частки: замало реєстраторів. † детекцій менше за мінімум ({n}). «У межах похибки»: 95-відсоткові інтервали частоти двох років перекриваються. «Вища» і «нижча» стосуються частоти детекцій, а не чисельності виду. Види Червоної книги наведено, якщо верифікатори підтвердили їх хоча б в одному з порівнюваних років.',
+        'cmp_years_cut': 'У таблиці останні {n} років; раніші враховано в переліках нових і не виявлених видів.',
+        'verdict': {'higher': 'вища', 'lower': 'нижча', 'within': 'у межах похибки'},
+        'verdict_none': 'недостатньо даних',
+        'cmp_dist_table': 'Локації з видом за роками: кількість; середня відстань до сусідньої / найбільша, км',
+        'cmp_dist_note': 'Наведено види Червоної книги України і {n} найчастіших видів.',
+        'cmp_new': 'Виявлені цього року вперше за роки порівняння ({n}): {names}.',
+        'cmp_missing': 'Виявлені раніше, але не цього року ({n}): {names}.',
+        'cmp_lists_note': 'Поява чи відсутність виду в переліку залежить і від зусилля, і від розташування реєстраторів, тож сама собою не означає, що вид з\'явився чи зник.',
+        'cmp_no_new': 'Видів, виявлених уперше за роки порівняння, немає.',
+        'cmp_no_missing': 'Усі види попередніх років виявлено й цього року.',
+        'cmp_chart': 'Детекційні доби на 100 реєстраторо-діб за роками; смуга показує 95-відсотковий інтервал (бутстреп за реєстраторами), порожні кружки позначають роки з малим зусиллям',
+        'cmp_absent': {'no_data': 'Порівняння з минулими роками немає: за такий самий проміжок попередніх років записів немає.',
+                       'too_long': 'Порівняння з минулими роками немає: обраний період довший за рік.'},
         'units': ('м', 'км'),
         'table_word': 'Таблиця',
         'figure_word': 'Рис.',
@@ -149,7 +199,7 @@ T = {
         'generated': 'Generated {date} on the biomon platform. Draft: numbers are computed automatically; interpretation is the author\'s.',
         'territory': 'Territory: {name}',
         'no_boundary': 'No territory boundary given; maps are centred on the recorders.',
-        'h_summary': 'Overview',
+        'h_summary': 'Main facts',
         'h_rules': 'How the data were counted',
         'rules': [
             'Detection day: one species at one recorder on one calendar day (Kyiv time) with a classifier (BirdNET) score of at least {thr:.2f}. Several detections of a species on a day make one detection day.',
@@ -183,9 +233,10 @@ T = {
             ('n_redbook', 'Red Data Book of Ukraine (2021) species'),
             ('min_detections', 'Minimum detections of a species in the period'),
             ('n_below_min', 'Species left out by this minimum'),
+            ('n_redbook_unconfirmed', 'Red Data Book species without confirmation, not shown'),
             ('threshold', 'Classifier score threshold'),
         ],
-        'h_effort': 'Effort',
+        'h_effort': 'Effort and data quality',
         'effort_map': 'Recorder locations. Circle size is proportional to recorder-days.',
         'effort_table': 'Effort and detections per location',
         'effort_cols': ['Location', 'Latitude', 'Longitude', 'First day', 'Last day', 'Rec.-days', 'Hours', 'Det. days', 'Species'],
@@ -193,30 +244,74 @@ T = {
         'effort_axis': 'Recorder-days',
         'h_species': 'Species',
         'species_table': 'Species detected by acoustic monitoring',
-        'species_cols': ['No.', 'Species', 'Scientific name', 'RDBU', 'Det.', 'Det. days', 'Locations', 'Per 100 rec.-days', 'Conf.'],
         'cat': {'Aves': 'Birds', 'Amphibia': 'Amphibians', 'Mammalia': 'Mammals (bats)'},
         'top_chart': 'Species with the most detection days',
         'records_axis': 'Detection days',
         'no_records': 'No species pass the selection rules in the selected period.',
         'confirmed_note': '"Conf.": detection days holding a detection confirmed by verifiers.',
         'h_redbook': 'Red Data Book of Ukraine species',
-        'redbook_none': 'No Red Data Book of Ukraine species among the detections.',
+        'redbook_none': 'No Red Data Book of Ukraine species among the confirmed detections.',
         'redbook_table': 'Red Data Book of Ukraine species (Ministry order No. 29 of 19.01.2021)',
-        'redbook_cols': ['Species', 'Scientific name', 'Category', 'Det. days', 'Locations', 'Conf.', 'First', 'Last'],
-        'redbook_warn': 'Detections of rare species not confirmed by verifiers should be checked before they are cited as records.',
-        'h_maps': 'Species distribution',
-        'maps_intro': 'Maps of every Red Data Book species first, then the rest of the {n} species with the most detection days. Grey circles: recorders without detections of the species.',
+        'maps_intro': 'Maps of every Red Data Book species first, then the rest of the {n} species with the most detection days. Filled circles: locations with the species; hollow ones: the recorder worked, but the species was not detected there or only on a single day.',
         'species_map': '{name} ({latin}): detection days per location',
         'legend_with': 'detection days of the species',
-        'legend_without': 'recorder without detections',
-        'h_season': 'Seasonal pattern',
+        'legend_without': 'worked, species not found',
         'season_chart': 'Detection days per 100 recorder-days by month',
         'rate_axis': 'Per 100 rec.-days',
-        'h_diel': 'Diel activity',
         'diel_chart': 'Detections by hour of day per 10 recording hours in that hour (Kyiv time)',
         'diel_axis': 'Per 10 rec. hours',
         'hour_axis': 'Hour',
         'outside_note': '{n} of {total} recorders lie outside the territory.',
+        'h_main': 'Acoustic monitoring',
+        'h_distribution': 'Species distribution',
+        'h_activity': 'Seasonal and diel activity',
+        'h_compare': 'Comparison with earlier years',
+        'mode_compare': 'Mode: comparison with earlier years ({first}–{last})',
+        'mode_single': 'Mode: selected period only',
+        'rule_present': 'Location with a species: a recorder where the species was detected on at least 2 different days, or where a verifier confirmed a detection. Single automatic detections do not make a location, so the table may show 0.',
+        'rule_share': 'Share of locations: how many recorders found the species, among those that worked at least 10 days. With fewer than 5 such recorders no share is given (dash).',
+        'rule_distance': 'Distances (km, straight line) are between locations with the species: to the nearest neighbour (smallest, mean, largest) and between the two farthest apart. One location has no distance. Locations without exact coordinates are left out.',
+        'rule_distance_blur': 'Distances are computed from the shifted coordinates, so they may differ from the true ones by up to {m} m.',
+        'rule_redbook': 'Red Data Book species are listed only when verifiers confirmed at least one detection in the period.',
+        'lead_effort': '{n} recorders worked in the period, {days} recorder-days and {hours} recording hours in all (Table {{tab:effort}}).',
+        'lead_species': 'Species detected: {n}, of them birds {birds}, amphibians {amphibians}, bats {bats} (Table {{tab:species}}).',
+        'lead_species_verified': 'Species confirmed by verifiers: {n}, of them birds {birds}, amphibians {amphibians}, bats {bats} (Table {{tab:species}}).',
+        'lead_redbook': 'Red Data Book of Ukraine species ({n}): {names} (Table {{tab:redbook}}).',
+        'lead_redbook_item': '{name}, locations: {k}',
+        'lead_wide': 'Most widespread species by share of locations: {names}.',
+        'lead_compare': 'Earlier years are compared in Tables {{tab:cmp_effort}} and {{tab:cmp_species}}.',
+        'lead_cols': ['Species', 'Scientific name', 'RDBU', 'Loca-tions', 'Share of locations, %', 'Between neighbouring locations, km: min / mean / max', 'Largest distance, km'],
+        'species_rate_cols': ['Det.', 'Det. days', 'Per 100 rec.-days', 'Conf.'],
+        'redbook_rate_cols': ['Det. days', 'Conf.', 'First', 'Last'],
+        'undefined': 'not defined',
+        'network': 'For reference: all {n} recorder locations stand {lo} / {mean} / {hi} km from the nearest one (smallest / mean / largest), the two farthest apart are {largest} km from each other. Read the distances between locations of a species together with these: they cannot be smaller than the layout of the network allows.',
+        'cmp_intro': 'The same calendar window of every year is compared: {span}. For all years the numbers are automatic detections with a score of at least {thr} plus those confirmed by verifiers, without the rejected ones.',
+        'cmp_auto': 'Automatic detections were not checked one by one.',
+        'cmp_auto_verified': 'The list holds only species confirmed by verifiers in at least one of the years, but their yearly numbers come from automatic detections that were not checked one by one: how much was verified differs between years more than nature does. The numbers here are therefore larger than in the rest of the report.',
+        'cmp_mixed': 'Caution: the years were processed with different classifier versions ({list}). Part of the difference between years may come from that and not from nature. Species concerned: {n}.',
+        'cmp_not_analysed': 'Not every year was processed with every classifier: {list}. For species that only such a classifier finds, these years show a dash: the species was not looked for, which is not the same as not found.',
+        'cmp_not_analysed_item': '{year}: without {names}',
+        'rule_classifiers': 'Classifiers used on the recordings of the period: {names}.',
+        'rule_no_frognet': 'FrogNET was not run on these recordings, so the absence of amphibians from the report means nothing.',
+        'cmp_effort_table': 'Effort by year',
+        'cmp_effort_cols': ['Period', 'Recorders', 'Of them ≥ 10 days', 'Rec.-days', 'Hours', 'Locations shared with the report period', 'To the nearest location, km: min / mean / max'],
+        'cmp_effort_note': '* low effort: fewer than 5 recorders that worked at least 10 days, or less than a quarter of the recorder-days of the best year. Such years do not support conclusions. Dash: no monitoring.',
+        'cmp_species_table': 'Species by year: share of locations, % / detection days per 100 recorder-days',
+        'cmp_change': 'Report period against {base}',
+        'cmp_species_note': 'Dash for a year: no monitoring, or the species was not looked for; dash for a share: too few recorders. † fewer detections than the minimum ({n}). "Within error": the 95 % intervals of the two rates overlap. "Higher" and "lower" are about the detection rate, not about the number of animals. Red Data Book species are listed when verifiers confirmed them in at least one of the compared years.',
+        'cmp_years_cut': 'The table shows the last {n} years; earlier ones are used in the lists of new and undetected species.',
+        'verdict': {'higher': 'higher', 'lower': 'lower', 'within': 'within error'},
+        'verdict_none': 'not enough data',
+        'cmp_dist_table': 'Locations with the species by year: number; mean distance to the nearest one / largest, km',
+        'cmp_dist_note': 'Red Data Book of Ukraine species and the {n} most frequent species.',
+        'cmp_new': 'Detected this year for the first time in the compared years ({n}): {names}.',
+        'cmp_missing': 'Detected earlier but not this year ({n}): {names}.',
+        'cmp_lists_note': 'Whether a species is on a list depends on effort and on where the recorders stood, so a list alone does not mean that a species has arrived or disappeared.',
+        'cmp_no_new': 'No species was detected for the first time in the compared years.',
+        'cmp_no_missing': 'Every species of the earlier years was detected this year too.',
+        'cmp_chart': 'Detection days per 100 recorder-days by year; the band is the 95 % interval (bootstrap over recorders), hollow circles mark low-effort years',
+        'cmp_absent': {'no_data': 'No comparison with earlier years: there are no recordings from the same window of earlier years.',
+                       'too_long': 'No comparison with earlier years: the selected period is longer than a year.'},
         'units': ('m', 'km'),
         'table_word': 'Table',
         'figure_word': 'Fig.',
@@ -258,9 +353,29 @@ def drop_rare(data, n_detections, min_detections):
     ``summarize`` skips every species missing from ``data.species``.
     """
     present = {sid for per in data.detections.values() for sid, days in per.items() if days}
-    out = {sid for sid in present if n_detections.get(sid, 0) < min_detections}
+    out = {sid for sid in present if sid in data.species and n_detections.get(sid, 0) < min_detections}
     if min_detections <= MIN_DETECTIONS_LOW or not out:
         return data, 0
+    return replace(data, species={s: v for s, v in data.species.items() if s not in out}), len(out)
+
+
+def classifiers_used(conn, inst_condition, inst_params, start, end):
+    """'BirdNET 2.4', 'FrogNET 3' … with any detection in the period, at any score."""
+    return [r[0] for r in conn.execute(text(f"""
+        SELECT DISTINCT c.name || ' ' || c.model_version FROM classifiers c
+        WHERE EXISTS (SELECT 1 FROM recordings r JOIN locations l ON l.location_id = r.location_id
+                      JOIN detections d ON d.recording_id = r.recording_id
+                      WHERE d.classifier_id = c.classifier_id AND {inst_condition}
+                        AND (r.datetime_start AT TIME ZONE :tz)::date BETWEEN :d0 AND :d1)
+        ORDER BY 1
+    """), dict(inst_params, tz=ga.LOCAL_TZ, d0=start, d1=end)).fetchall()]
+
+
+def drop_unconfirmed_redbook(data, meta):
+    """(view without Red Data Book species nobody confirmed, how many were left out)."""
+    confirmed = {sid for per in data.confirmed.values() for sid, days in per.items() if days}
+    present = {sid for per in data.detections.values() for sid, days in per.items() if days}
+    out = {sid for sid in present if meta.get(sid, {}).get('redbook') and sid not in confirmed}
     return replace(data, species={s: v for s, v in data.species.items() if s not in out}), len(out)
 
 
@@ -309,11 +424,13 @@ def count_verified(conn, institution_id, start, end, species_condition='TRUE', s
 def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
             species_condition='TRUE', species_params=None,
             score_sql='d.confidence', score_filter_sql='d.confidence >= :confidence',
-            verified_only=False, min_detections=MIN_DETECTIONS_LOW, exact_coords=True):
+            verified_only=False, min_detections=MIN_DETECTIONS_LOW, exact_coords=True,
+            compare=False, compare_from=None, today=None):
     """Everything the report prints, as plain Python structures.
 
     ``exact_coords`` is False for a person who does not manage the institution:
     the report then prints the shifted points (coord_privacy.py).
+    ``compare`` adds the same window of earlier years, from ``compare_from`` on.
     """
     cond, params = _inst_condition(institution_id)
     raw = ga.fetch_gap_data(conn, cond, params, start_date=start, end_date=end, taxon='all',
@@ -368,11 +485,23 @@ def collect(conn, institution_id, start, end, threshold=ga.DEFAULT_THRESHOLD,
         if h is not None and 0 <= h < 24:
             diel[sid][h] += n
 
+    data, n_unconfirmed = drop_unconfirmed_redbook(data, meta)
     data, n_below = drop_rare(data, n_detections, min_detections)
     report = summarize(data, meta, diel, n_detections)
     report['verified_only'] = bool(verified_only)
     report['exact_coords'] = bool(exact_coords)
     report['facts'].update(min_detections=min_detections, n_below_min=n_below)
+    if not verified_only:
+        report['facts']['n_redbook_unconfirmed'] = n_unconfirmed
+    report['classifiers'] = classifiers_used(conn, cond, params, start, end)
+    if compare:
+        windows, reason = rc.windows_for(conn, cond, params, start, end, today or date.today(),
+                                         compare_from)
+        report['compare_absent'] = reason
+        if windows:
+            fetched = rc.fetch(conn, windows, cond, params, threshold, species_condition,
+                               species_params, score_filter_sql)
+            report['compare'] = rc.build(windows, fetched, data.locations, min_detections, verified_only)
     return report
 
 
@@ -396,7 +525,8 @@ def summarize(data, meta, diel, n_detections=None):
                 continue
             records[sid] += len(days)
             confirmed[sid] += len(days & data.confirmed.get(lid, {}).get(sid, set()))
-            locations_of[sid].add(lid)
+            if rm.is_present(len(days), len(days & data.confirmed.get(lid, {}).get(sid, set()))):
+                locations_of[sid].add(lid)
             for d in days:
                 by_month[sid][(d.year, d.month)] += 1
             lo, hi = min(days), max(days)
@@ -426,8 +556,11 @@ def summarize(data, meta, diel, n_detections=None):
         })
     loc_rows.sort(key=lambda r: r['name'] or '')
 
+    effort_days = {lid: len(days) for lid, days in data.effort_days.items()}
     species_rows = []
     for sid, n in records.items():
+        points = [(data.locations[lid]['lat'], data.locations[lid]['lon']) for lid in sorted(locations_of[sid])
+                  if data.locations[lid].get('precise', True)]
         info = data.species[sid]
         m = meta.get(sid, {})
         hourly = diel.get(sid, [0] * 24)
@@ -437,6 +570,8 @@ def summarize(data, meta, diel, n_detections=None):
             'class': m.get('class'), 'order': m.get('order'), 'family': m.get('family'),
             'redbook': m.get('redbook'), 'records': n, 'confirmed': confirmed[sid],
             'n_locations': len(locations_of[sid]),
+            'share': rm.share(locations_of[sid], effort_days)[0],
+            'distances': rm.distances(points),
             'detections': (n_detections or {}).get(sid),
             'rate': (100.0 * n / recorder_days) if recorder_days else None,
             'first': first_last[sid][0], 'last': first_last[sid][1],
@@ -452,6 +587,7 @@ def summarize(data, meta, diel, n_detections=None):
         'locations': loc_rows,
         'species': species_rows,
         'effort_month': dict(effort_month),
+        'network': rm.distances([(r['lat'], r['lon']) for r in loc_rows if r['precise']]),
         'facts': {
             'n_locations': len(loc_rows),
             'recorder_days': recorder_days,
@@ -644,15 +780,221 @@ def _names_for(w, species):
 
 # ─── Document ─────────────────────────────────────────────────────────────────
 
+def _num(value, lang, digits=1):
+    """Number with the decimal separator of the report language."""
+    out = f'{value:.{digits}f}'
+    return out if lang == 'en' else out.replace('.', ',')
+
+
+def _share(value, lang):
+    return '–' if value is None else _num(100.0 * value, lang, 0)
+
+
+def _nearest(dist, lang, t):
+    """'min / mean / max' distance between neighbouring locations."""
+    if not dist:
+        return t['undefined']
+    return ' / '.join(_num(dist[k], lang) for k in ('min', 'mean', 'max'))
+
+
+def _lead_cells(row, lang, t):
+    """The columns every species table starts with, the same in the camera-trap report."""
+    dist = row['distances']
+    return (species_label(row, lang), row['latin'],
+            REDBOOK_LABELS[lang].get(row['redbook'], row['redbook']) if row['redbook'] else '',
+            row['n_locations'], _share(row['share'], lang), _nearest(dist, lang, t),
+            _num(dist['largest'], lang) if dist else '–')
+
+
+def _grouped(species, t, make_row, ncols):
+    """Rows in systematic order under class headings: (rows, group rows, red rows)."""
+    rows, groups, reds = [], [], []
+    cats = CLASS_ORDER + tuple(sorted({r['category'] for r in species} - set(CLASS_ORDER)))
+    for cat in cats:
+        group = sorted((r for r in species if r['category'] == cat), key=rk.systematic_key)
+        if not group:
+            continue
+        groups.append(len(rows))
+        rows.append((t['cat'].get(cat, cat),) + ('',) * (ncols - 1))
+        for r in group:
+            if r['redbook']:
+                reds.append(len(rows))
+            rows.append(make_row(r))
+    return rows, groups, reds
+
+
+def _day_label(d, start, end):
+    """Day inside the period; the year only when the period has two."""
+    return d.strftime('%d.%m' if start.year == end.year else '%d.%m.%y')
+
+
+def index_chart(compare, rows, lang, t):
+    """Small multiples: rate by year with its interval, gaps where nobody listened."""
+    years = compare['years']
+    cols, nrows = 2, (len(rows) + 1) // 2
+    fig = rk.new_figure(6.7, 1.9 * nrows + 0.3)
+    x = list(range(len(years)))
+    nan = float('nan')
+    for i, row in enumerate(rows):
+        ax = fig.add_subplot(nrows, cols, i + 1)
+        cells = [row['cells'].get(k) for k in x]
+        rate = [c['rate'] if c else nan for c in cells]
+        low = [c['low'] if c and c['low'] is not None else nan for c in cells]
+        high = [c['high'] if c and c['high'] is not None else nan for c in cells]
+        ax.fill_between(x, low, high, color='#b2dfdb', linewidth=0, zorder=1)
+        # A lone year between gaps has no band to fill, so the interval is drawn too.
+        for k in x:
+            if low[k] == low[k]:
+                ax.plot([k, k], [low[k], high[k]], color='#4db6ac', linewidth=1, zorder=2)
+        ax.plot(x, rate, color='#00695c', linewidth=1.4, zorder=3)
+        for k in x:
+            if rate[k] == rate[k]:
+                ax.plot([k], [rate[k]], marker='o', markersize=4.5, color='#00695c', zorder=4,
+                        markerfacecolor='white' if years[k]['low'] else '#00695c')
+        ax.set_title(species_label(row, lang), fontsize=8)
+        ax.set_xticks(x)
+        ax.set_xticklabels([y['label'] for y in years], fontsize=7)
+        ax.set_xlim(-0.4, len(years) - 0.6)
+        ax.set_ylim(bottom=0)
+        ax.tick_params(labelsize=7)
+        for side in ('top', 'right'):
+            ax.spines[side].set_visible(False)
+        if i % cols == 0:
+            ax.set_ylabel(t['rate_axis'], fontsize=7)
+    fig.tight_layout()
+    return rk.figure_png(fig)
+
+
+def _year_cell(cell, lang):
+    if cell is None:
+        return '–'
+    if not cell['n']:
+        return '0'
+    mark = '†' if cell['below_min'] else ''
+    return f"{_share(cell['share'], lang)} / {_fmt_rate(cell['rate'], lang)}{mark}"
+
+
+def _distance_cell(cell, lang):
+    if cell is None:
+        return '–'
+    if not cell['distances']:
+        return str(cell['n_locations'])
+    d = cell['distances']
+    return f"{cell['n_locations']}; {_num(d['mean'], lang)} / {_num(d['largest'], lang)}"
+
+
+def _write_compare(w, report, lang, t, threshold, min_detections):
+    """Section «Порівняння з минулими роками»."""
+    cmp_ = report['compare']
+    years, species = cmp_['years'], cmp_['species']
+    last = len(years) - 1
+    now = years[last]
+    w.heading(t['h_compare'], level=2)
+    fmt = '%d.%m' if now['start'].year == now['end'].year else '%d.%m.%Y'
+    span = f"{now['start'].strftime(fmt)}–{now['end'].strftime(fmt)}"
+    w.para(t['cmp_intro'].format(span=span, thr=_num(threshold, lang, 2)) + ' '
+           + t['cmp_auto_verified' if report.get('verified_only') else 'cmp_auto'])
+    if cmp_['mixed']:
+        w.para(t['cmp_mixed'].format(n=cmp_['n_mixed'], list='; '.join(
+            f"{release}: {', '.join(labels)}" for release, labels in cmp_['mixed'].items())), bold=True)
+
+    if cmp_['not_analysed']:
+        w.para(t['cmp_not_analysed'].format(list='; '.join(
+            t['cmp_not_analysed_item'].format(year=year, names=', '.join(names))
+            for year, names in cmp_['not_analysed'].items())))
+
+    def head(y):
+        return y['label'] + ('*' if y['low'] else '')
+    w.table(t['cmp_effort_table'], t['cmp_effort_cols'], [
+        (head(y), y['n_recorders'], y['n_eligible'], y['recorder_days'], f"{y['hours']:.0f}",
+         y['common'], _nearest(y['distances'], lang, t)) if y['has_effort']
+        else (head(y),) + ('–',) * 6 for y in years
+    ], col_widths_cm=[2.0, 2.0, 2.0, 2.0, 2.0, 3.0, 4.0], font_size=10, key='cmp_effort', center_cols=range(1, 7),
+        note=t['cmp_effort_note'])
+    if not species:
+        w.para(t['no_records'])
+        return
+
+    shown = list(range(max(0, len(years) - MAX_TABLE_YEARS), len(years)))
+    base = cmp_['base']
+    header = [t['lead_cols'][0]] + [head(years[i]) for i in shown]
+    if base is not None:
+        header.append(t['cmp_change'].format(base=years[base]['label']))
+
+    def species_row(r):
+        cells = [_year_cell(r['cells'].get(i), lang) for i in shown]
+        if base is not None:
+            cells.append(t['verdict'].get(r['change'], t['verdict_none']))
+        return (species_label(r, lang), *cells)
+    rows, groups, reds = _grouped(species, t, species_row, len(header))
+    n_side = len(shown)
+    verdict_w = [3.0] if base is not None else []
+    note = t['cmp_species_note'].format(n=min_detections)
+    if len(shown) < len(years):
+        note = t['cmp_years_cut'].format(n=len(shown)) + ' ' + note
+    w.table(t['cmp_species_table'], header, rows, col_widths_cm=[4.2] + [(12.8 - sum(verdict_w)) / n_side] * n_side + verdict_w,
+            font_size=10, key='cmp_species', center_cols=range(1, len(header)), note=note, group_rows=groups, red_rows=reds, name_cols=(0,))
+
+    def total(r):
+        return (r['cells'].get(last) or {'n': 0})['n']
+    frequent = sorted(species, key=lambda r: (-(r['cells'][last]['rate'] or 0) if last in r['cells'] else 0,
+                                              r['latin']))
+    main = redbook_first(frequent, COMPARE_SPECIES)
+    rows, groups, reds = _grouped(main, t, lambda r: (species_label(r, lang), *(
+        _distance_cell(r['cells'].get(i), lang) for i in shown)), len(shown) + 1)
+    w.table(t['cmp_dist_table'], [t['lead_cols'][0]] + [head(years[i]) for i in shown], rows,
+            col_widths_cm=[4.4] + [12.6 / len(shown)] * len(shown), font_size=10, key='cmp_distance',
+            center_cols=range(1, len(shown) + 1),
+            note=t['cmp_dist_note'].format(n=sum(1 for r in main if not r['redbook'])),
+            group_rows=groups, red_rows=reds, name_cols=(0,))
+
+    def names(items):
+        return ', '.join(species_label(r, lang) for r in sorted(items, key=rk.systematic_key))
+    w.para(t['cmp_new'].format(n=len(cmp_['new']), names=names(cmp_['new'])) if cmp_['new']
+           else t['cmp_no_new'])
+    w.para(t['cmp_missing'].format(n=len(cmp_['missing']), names=names(cmp_['missing']))
+           if cmp_['missing'] else t['cmp_no_missing'])
+    w.para(t['cmp_lists_note'])
+    charted = [r for r in main if total(r) or r['redbook']]
+    for rows in _chunks(charted, SEASON_SPECIES):
+        w.figure(index_chart(cmp_, rows, lang, t), t['cmp_chart'])
+
+
+def _write_lead(w, report, facts, lang, t, verified):
+    """A few sentences with the main numbers; the tables hold the rest."""
+    species = report['species']
+    w.para(t['lead_effort'].format(n=facts['n_locations'], days=facts['recorder_days'], hours=facts['hours']))
+    if species:
+        w.para(t['lead_species_verified' if verified else 'lead_species'].format(
+            n=facts['n_species'], birds=facts['n_birds'], amphibians=facts['n_amphibians'],
+            bats=facts['n_bats']))
+        red = sorted((r for r in species if r['redbook']), key=rk.systematic_key)
+        if red:
+            w.para(t['lead_redbook'].format(n=len(red), names='; '.join(
+                t['lead_redbook_item'].format(name=species_label(r, lang), k=r['n_locations'])
+                for r in red)))
+        wide = sorted((r for r in species if r['share']), key=lambda r: (-r['share'], -r['records']))[:5]
+        if wide:
+            w.para(t['lead_wide'].format(names=', '.join(
+                f"{species_label(r, lang)} ({_share(r['share'], lang)}\u00a0%)" for r in wide)))
+    if report.get('compare') and report['compare']['species']:
+        w.para(t['lead_compare'].format())
+
+
 def write_docx(report, path, *, lang, institution_name, start, end, boundary=None,
                boundary_name=None, tiles=None, progress=None, threshold=ga.DEFAULT_THRESHOLD):
-    """Write the DOCX for a computed ``report`` (output of ``collect``)."""
+    """Write the DOCX for a computed ``report`` (output of ``collect``).
+
+    Everything after the title page sits under one Heading 1, so the report can
+    be pasted next to another one and Word renumbers both (REPORT_FORMAT.md).
+    """
     verified = bool(report.get('verified_only'))
+    compare = report.get('compare')
     lang = 'en' if lang == 'en' else 'uk'
     t = T[lang]
     progress = progress or (lambda *a, **k: None)
     w = rk.DocxWriter(table_word=t['table_word'], figure_word=t['figure_word'])
-    _names_for(w, report['species'])
+    _names_for(w, report['species'] + (compare['species'] if compare else []))
     facts = dict(report['facts'])
     points = [(r['lon'], r['lat']) for r in _mapped(report)]
     inside = rk.points_inside(boundary, points)
@@ -669,29 +1011,44 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
             subtitle.append(t['territory'].format(name=boundary_name))
     else:
         subtitle.append(t['no_boundary'])
-    w.title(t['title'], subtitle)
-    w.para(t['generated'].format(date=date.today().strftime('%d.%m.%Y')), italic=True, size=11)
+    if compare:
+        subtitle.append(t['mode_compare'].format(first=compare['years'][0]['label'],
+                                                 last=compare['years'][-1]['label']))
+    else:
+        subtitle.append(t['mode_single'])
+    subtitle.append(t['generated'].format(date=date.today().strftime('%d.%m.%Y')))
+    w.title(t['title'], subtitle, own_page=True)
+
+    w.heading(t['h_main'])
     if not verified:
         w.para(t['unverified_warn'], bold=True)
-
-    w.heading(t['h_summary'])
-    w.table(t['h_summary'].split('. ', 1)[-1], None,
-            fact_rows,
-            col_widths_cm=[11, 4])
+    species = report['species']
+    w.heading(t['h_summary'], level=2)
+    _write_lead(w, report, facts, lang, t, verified)
+    w.table(t['h_summary'], None, fact_rows, col_widths_cm=[11, 4])
     if inside is not None and points and inside < len(points):
         w.para(t['outside_note'].format(n=len(points) - inside, total=len(points)))
-    w.heading(t['h_rules'], level=2)
+    w.heading(t['h_rules'], level=3)
     rules = [r.format(thr=threshold) for r in t['rules_verified' if verified else 'rules']]
+    if not verified:
+        rules.append(t['rule_redbook'])
     if facts.get('min_detections', MIN_DETECTIONS_LOW) > MIN_DETECTIONS_LOW:
         rules.append(t['rule_min'].format(n=facts['min_detections']))
+    used = report.get('classifiers')
+    if used:
+        rules.append(t['rule_classifiers'].format(names=', '.join(used)) + (
+            '' if any(c.startswith('FrogNET') for c in used) else ' ' + t['rule_no_frognet']))
+    rules += [t['rule_present'], t['rule_share'], t['rule_distance']]
     if not report.get('exact_coords', True):
         rules.append(t['rule_blur'].format(m=coord_privacy.BLUR_DISTANCE_M))
+        # Each end of a distance is shifted, so the error is up to twice as large.
+        rules.append(t['rule_distance_blur'].format(m=2 * coord_privacy.BLUR_DISTANCE_M))
     w.bullets(rules)
     progress(30)
 
     extent = rk.map_extent(boundary, points, aspect=MAP_ASPECT)
 
-    w.heading(t['h_effort'])
+    w.heading(t['h_effort'], level=2)
     if _mapped(report):
         w.figure(effort_map(report, extent, tiles, boundary, t), t['effort_map'])
     progress(40)
@@ -699,75 +1056,67 @@ def write_docx(report, path, *, lang, institution_name, start, end, boundary=Non
         (r['name'], _coord_cell(r, 'lat'), _coord_cell(r, 'lon'), _fmt_date(r['first']), _fmt_date(r['last']),
          r['recorder_days'], f"{r['hours']:.0f}", r['records'], r['n_species'])
         for r in report['locations']
-    ], col_widths_cm=[3.6, 1.6, 1.6, 1.9, 1.9, 1.5, 1.4, 1.6, 1.1], font_size=9)
+    ], col_widths_cm=[3.6, 1.6, 1.6, 1.9, 1.9, 1.5, 1.4, 1.6, 1.1], font_size=9, key='effort')
     months = month_keys(start, end)
     multi = len({y for y, _m in months}) > 1
     w.figure(bar_chart([month_label(k, lang, multi) for k in months],
                        [report['effort_month'].get(k, 0) for k in months],
                        t['effort_axis'], horizontal=False, height=2.6), t['effort_month'])
 
-    species = report['species']
-    w.heading(t['h_redbook'])
+    w.heading(t['h_redbook'], level=2)
     red = [r for r in species if r['redbook']]
     if not red:
         w.para(t['redbook_none'])
     else:
-        w.table(t['redbook_table'], t['redbook_cols'], [
-            (species_label(r, lang), r['latin'], REDBOOK_LABELS[lang].get(r['redbook'], r['redbook']),
-             r['records'], r['n_locations'], r['confirmed'] or '', _fmt_date(r['first']),
-             _fmt_date(r['last']))
+        w.table(t['redbook_table'], t['lead_cols'] + t['redbook_rate_cols'], [
+            (*_lead_cells(r, lang, t), r['records'], r['confirmed'] or '',
+             _day_label(r['first'], start, end), _day_label(r['last'], start, end))
             for r in sorted(red, key=rk.systematic_key)
-        ], col_widths_cm=[2.9, 2.95, 2.15, 1.5, 1.75, 1.4, 2.2, 2.2], font_size=10,
-            note=None if verified else t['redbook_warn'], red_rows=range(len(red)), name_cols=(0, 1))
+        ], col_widths_cm=[2.15, 2.1, 1.7, 1.35, 1.35, 2.0, 1.6, 1.15, 1.0, 1.25, 1.35], font_size=9,
+            note=t['confirmed_note'], red_rows=range(len(red)), name_cols=(0, 1), key='redbook')
 
-    w.heading(t['h_species'])
+    w.heading(t['h_species'], level=2)
     if not species:
         w.para(t['no_records_verified' if verified else 'no_records'])
     else:
-        rows, n, groups, reds = [], 0, [], []
-        cats = CLASS_ORDER + tuple(sorted({r['category'] for r in species} - set(CLASS_ORDER)))
-        for cat in cats:
-            group = sorted((r for r in species if r['category'] == cat), key=rk.systematic_key)
-            if not group:
-                continue
-            groups.append(len(rows))
-            rows.append(('', t['cat'].get(cat, cat), '', '', '', '', '', '', ''))
-            for r in group:
-                n += 1
-                if r['redbook']:
-                    reds.append(len(rows))
-                rows.append((n, species_label(r, lang), r['latin'],
-                             REDBOOK_LABELS[lang].get(r['redbook'], '') if r['redbook'] else '',
-                             '' if r['detections'] is None else r['detections'],
-                             r['records'], r['n_locations'], _fmt_rate(r['rate'], lang),
-                             r['confirmed'] or ''))
-        w.table(t['species_table'], t['species_cols'], rows,
-                col_widths_cm=[0.9, 3.1, 3.1, 2.15, 1.5, 1.5, 1.75, 1.5, 1.5], font_size=10,
-                note=t['confirmed_note'], group_rows=groups, red_rows=reds, name_cols=(1, 2))
+        header = t['lead_cols'] + t['species_rate_cols']
+        rows, groups, reds = _grouped(species, t, lambda r: (
+            *_lead_cells(r, lang, t), '' if r['detections'] is None else r['detections'],
+            r['records'], _fmt_rate(r['rate'], lang), r['confirmed'] or ''), len(header))
+        w.table(t['species_table'], header, rows,
+                col_widths_cm=[2.2, 2.2, 1.7, 1.35, 1.35, 2.0, 1.6, 1.25, 1.2, 1.15, 1.0], font_size=9,
+                note=t['confirmed_note'], group_rows=groups, red_rows=reds, name_cols=(0, 1), key='species')
         top = species[:TOP_CHART_SPECIES]
         w.figure(bar_chart([species_label(r, lang) for r in top], [r['records'] for r in top],
                            t['records_axis']), t['top_chart'])
     progress(50)
 
     if species:
+        w.heading(t['h_distribution'], level=2)
+        if report.get('network'):
+            net = report['network']
+            w.para(t['network'].format(n=net['n'], lo=_num(net['min'], lang), mean=_num(net['mean'], lang),
+                                       hi=_num(net['max'], lang), largest=_num(net['largest'], lang)))
         top_maps = species[:MAX_SPECIES_MAPS]
         mapped = red + [r for r in top_maps if not r['redbook']]
-        w.heading(t['h_maps'])
         w.para(t['maps_intro'].format(n=len(top_maps)))
         for i, row in enumerate(mapped):
             w.figure(species_map(report, row, extent, tiles, boundary, t),
                      t['species_map'].format(name=species_label(row, lang), latin=row['latin']))
             progress(50 + 35 * (i + 1) / len(mapped))
 
-        w.heading(t['h_season'])
+        w.heading(t['h_activity'], level=2)
         for rows in _chunks(redbook_first(species, SEASON_SPECIES), SEASON_SPECIES):
             w.figure(season_chart(report, rows, months, lang, t), t['season_chart'])
-
         diel_rows = redbook_first([r for r in species if sum(r['diel'])], DIEL_SPECIES)
-        if diel_rows:
-            w.heading(t['h_diel'])
-            for rows in _chunks(diel_rows, DIEL_SPECIES):
-                w.figure(diel_chart(rows, lang, t), t['diel_chart'])
+        for rows in _chunks(diel_rows, DIEL_SPECIES):
+            w.figure(diel_chart(rows, lang, t), t['diel_chart'])
+
+    if compare:
+        _write_compare(w, report, lang, t, threshold, facts.get('min_detections', MIN_DETECTIONS_LOW))
+    elif report.get('compare_absent'):
+        w.heading(t['h_compare'], level=2)
+        w.para(t['cmp_absent'][report['compare_absent']])
     progress(95)
     w.save(path)
     return path

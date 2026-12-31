@@ -83,6 +83,29 @@ and cut off before Section 5).
     stored as the field result; after moving things, select all and press F9.
 - Decimal comma in the Ukrainian report (`0,07`); coordinates keep the dot.
 
+## Common layout with the camera-trap report (2026-12-31)
+
+The two reports stay separate but have to merge in Word: paste one after the
+other, delete the title pages, Ctrl+A, F9.
+
+- The title block (institution, period, mode) is alone on the first page.
+- Everything else sits under one Heading 1 («Акустичний моніторинг» here,
+  «Фотопастковий моніторинг» there); sections are Heading 2, in this order: main
+  facts, effort and data quality, Red Data Book species, species list,
+  distribution, activity, comparison with earlier years.
+- References to tables are `REF` fields to bookmarks: write `{tab:key}` in a text
+  and give the table `key=...`. Bookmarks here start with `pam_`, there with
+  `ct_`, so they do not collide.
+- Species and Red Data Book tables start with the same seven columns: species,
+  Latin name, RDBU category, locations, share of locations (%), nearest-neighbour
+  distance min / mean / max (km), largest distance (km). Then the rates of the
+  method, always with their unit. No row number column.
+- Distances: great-circle, 0.1 km, without imprecise locations
+  (`coord_quality.py`); one location is «не визначається»; a reader who sees
+  shifted coordinates gets distances between the shifted points.
+- The report states facts to compare with a management plan. It never says that a
+  goal is met, gives no overall index and no trend test on short series.
+
 ## Implementation
 
 `report_kit.DocxWriter` (each submodule): styles, heading list, SEQ captions,

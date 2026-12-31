@@ -64,7 +64,7 @@
                 <label><input type="checkbox" name="verified_only" value="1" id="rep-verified" checked>
                     {{ _('Лише верифіковані дані') }}</label>
                 <p class="rep-hint">{{ _('Увімкнено: у звіт ідуть лише детекції, підтверджені верифікаторами. Звіт надійний, але неповний: види, записи яких ще не перевірили, у нього не потраплять.') }}</p>
-                <p class="rep-hint rep-hint--warn">{{ _('Вимкнено: у звіт ідуть автоматичні детекції BirdNET вище порогу. Серед них багато хибних, зокрема види, яких на території бути не може. Такий звіт не можна переносити в Літопис природи чи інші документи без перевірки фахівцем.') }}</p>
+                <p class="rep-hint rep-hint--warn">{{ _('Вимкнено: у звіт ідуть автоматичні детекції BirdNET вище порогу. Серед них багато хибних, зокрема види, яких на території бути не може. Такий звіт не можна переносити в Літопис природи чи інші документи без перевірки фахівцем. Види Червоної книги потрапляють у звіт лише з підтвердженою детекцією.') }}</p>
             </fieldset>
 
             <fieldset>
@@ -82,6 +82,17 @@
                 <input type="number" name="threshold" min="{{ threshold_min }}" max="{{ threshold_max }}"
                        step="0.01" value="{{ threshold_default }}">
                 <p class="rep-hint">{{ _('Детекція BirdNET враховується, якщо бал не нижчий за поріг. Підтверджені верифікаторами враховуються завжди, відхилені ніколи.') }}</p>
+            </fieldset>
+
+            <fieldset>
+                <legend>{{ _('Минулі роки') }}</legend>
+                <label><input type="checkbox" name="compare" value="1" id="rep-compare" checked>
+                    {{ _('Порівняти з минулими роками') }}</label>
+                <div class="rep-sub" id="rep-compare-box">
+                    <select name="compare_from" id="rep-compare-from" aria-label="{{ _('Перший рік порівняння') }}"></select>
+                </div>
+                <p class="rep-hint" id="rep-compare-hint">{{ _('Береться такий самий проміжок кожного року. Показники за роками рахуються з автоматичних детекцій; без галочки звіт лише за вибраний період.') }}</p>
+                <p class="rep-hint rep-hint--warn" id="rep-compare-none" hidden></p>
             </fieldset>
 
             {% if not docx_ok %}
@@ -128,6 +139,10 @@
         needDates: {{ _('Вкажіть обидві дати.')|tojson }},
         dzk: {{ _('ДЗК')|tojson }},
         verifiedNone: {{ _('За обраний період немає жодної детекції, підтвердженої верифікаторами, тож звіт з галочкою «Лише верифіковані дані» був би порожнім.')|tojson }},
+        compareFrom: {{ _('Від %(year)s року', year='{year}')|tojson }},
+        compareAll: {{ _('Усі роки, від %(year)s', year='{year}')|tojson }},
+        compareNoData: {{ _('За такий самий проміжок попередніх років записів немає, порівнювати нема з чим.')|tojson }},
+        compareTooLong: {{ _('Порівняння працює для періоду, не довшого за рік.')|tojson }},
         verifiedBelowMin: {{ _('Підтверджені верифікаторами детекції є, але жоден вид не має їх стільки, скільки задано повзунком (%(n)s). Зменште мінімум детекцій.', n='{n}')|tojson }},
         verifiedFew: {{ _('Підтверджених верифікаторами детекційних діб: %(days)s, видів: %(species)s. Звіт з галочкою «Лише верифіковані дані» буде дуже неповним.')|tojson }},
     };
@@ -169,6 +184,41 @@
         document.getElementById('rep-year-box').hidden = period() !== 'year';
         document.getElementById('rep-dates-box').hidden = period() !== 'dates';
         document.getElementById('rep-threshold-box').hidden = verifiedBox.checked;
+    }
+
+    // Earlier years for the chosen institution and period; without any the
+    // switch is off and says why. The person's own choice comes back later.
+    const compareBox = document.getElementById('rep-compare');
+    const compareSel = document.getElementById('rep-compare-from');
+    const compareNone = document.getElementById('rep-compare-none');
+    let compareWanted = true, compareCall = 0;
+    function syncCompare() {
+        document.getElementById('rep-compare-box').hidden = compareBox.disabled || !compareBox.checked;
+    }
+    async function loadCompareYears() {
+        const call = ++compareCall;
+        const fd = new FormData(form);
+        const params = new URLSearchParams();
+        ['institution_id', 'period', 'year', 'start_date', 'end_date'].forEach(k => {
+            if (fd.get(k) !== null) params.set(k, fd.get(k));
+        });
+        const r = await fetch(API + 'compare-years?' + params, {credentials: 'same-origin'}).catch(() => null);
+        const data = r && r.ok ? await r.json().catch(() => null) : null;
+        if (call !== compareCall || !data) return;      // a newer choice, or dates not complete yet
+        const years = data.years || [];
+        const kept = compareSel.value;
+        compareSel.innerHTML = '';
+        if (years.length) {
+            compareSel.add(new Option(T.compareAll.replace('{year}', years[years.length - 1].label), ''));
+            years.slice(0, -1).forEach(y => compareSel.add(new Option(T.compareFrom.replace('{year}', y.label), y.year)));
+            compareSel.value = kept;
+            if (compareSel.selectedIndex < 0) compareSel.value = '';
+        }
+        compareBox.disabled = !years.length;
+        compareBox.checked = years.length > 0 && compareWanted;
+        compareNone.hidden = years.length > 0;
+        compareNone.textContent = years.length ? '' : (data.reason === 'too_long' ? T.compareTooLong : T.compareNoData);
+        syncCompare();
     }
 
     const verifiedBox = document.getElementById('rep-verified');
@@ -242,7 +292,7 @@
         (locs.locations || []).forEach(l => L.circleMarker([l.lat, l.lon], {
             radius: 4, color: '#0d47a1', weight: 1, fillColor: '#1565c0', fillOpacity: .8
         }).bindTooltip(l.name).addTo(locLayer));
-        await refreshBoundary();
+        await Promise.all([refreshBoundary(), loadCompareYears()]);
     }
 
     // DZK search
@@ -288,6 +338,8 @@
         if (e.target.name === 'boundary_mode' || e.target.name === 'period' || e.target === verifiedBox) { syncBoxes(); }
         if (e.target.name === 'boundary_mode' || e.target === refSel || e.target.id === 'rep-kml') { refreshBoundary(); }
         if (e.target === inst) { loadInstitution(); }
+        if (e.target === compareBox) { compareWanted = compareBox.checked; syncCompare(); }
+        if (['period', 'year', 'start_date', 'end_date'].includes(e.target.name)) { loadCompareYears(); }
     });
 
     // With "verified only" on, ask first how much is verified: none or few

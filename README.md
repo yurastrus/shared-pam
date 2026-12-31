@@ -997,6 +997,27 @@ diel charts.
   the maps, all of them in the seasonal and diel charts (six species a chart,
   then the most frequent others). Every filter applies to them as well.
 
+- **RDBU species need a confirmed detection** (since 2026-12-31), also in the
+  automatic mode; the fact table says how many were left out for this reason.
+- **Presence** at a recorder = detections on 2 or more days, or one confirmed.
+  **Share of locations** counts recorders with 10 or more days, and is not given
+  below 5 of them. Constants and formulas in `report_metrics.py`.
+- **Comparison with earlier years** (switch, on by default; `report_compare.py`):
+  the same calendar window of every year, a period crossing New Year is one
+  season (`2025/26`), a period over a year has no comparison. Rules:
+  - yearly numbers are automatic detections at the threshold plus confirmed ones,
+    also in a verified-only report, whose species list stays verified;
+  - the minimum has to be reached in one of the years; a year below it gets `†`;
+  - no recordings = dash, not zero. The same for a year whose recordings were
+    never run through the classifier that finds the species (RSNR 2026 without
+    FrogNET), because nobody looked for it;
+  - low-effort years (under 5 recorders with 10 days, or under a quarter of the
+    best year's recorder-days) get `*` and are not used for the verdict;
+  - "higher"/"lower" only when the 95 % bootstrap intervals over recorders do not
+    overlap; for zero detection days the upper bound is 3 / effort;
+  - different classifier versions between years are named in the report.
+- File name ends in `_years_2023-2026` or `_single_period`.
+
 - `report_kit.py`: territory boundaries from the host's `geodata` database
   (optional; partner layers first, then the DZK register by name), KML/KMZ
   upload (one report only), maps on OSM tiles fetched by the server (cache in

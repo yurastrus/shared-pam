@@ -27,6 +27,7 @@ from . import pam_bp
 from . import access as pam_access
 from . import coord_privacy
 from . import gap_analysis as ga
+from . import report_compare as rc
 from . import report_kit as rk
 from . import report_pam
 from .domain import _
@@ -164,6 +165,27 @@ def _report_options(lang_code):
             groups = []
     return jsonify({'years': years, 'groups': groups, 'suggested': suggested,
                     'geodata': bool(groups)})
+
+
+@pam_bp.route('/<lang_code>/pam/api/report/compare-years')
+def api_pam_report_compare_years(lang_code):
+    return _guard(_compare_years)(lang_code)
+
+
+def _compare_years(lang_code):
+    """Earlier years the chosen period can be compared with, newest first."""
+    inst = _institution_or_none(request.args.get('institution_id', type=int))
+    if inst is None:
+        return jsonify({'error': _('Немає доступу до цієї установи.')}), 403
+    start, end = _period_from_form(request.args)
+    if start is None:
+        return jsonify({'error': _('Неправильний період.')}), 400
+    cond, params = report_pam._inst_condition(inst.id)
+    with get_pam_engine().connect() as conn:
+        windows, reason = rc.windows_for(conn, cond, params, start, end, date.today())
+    return jsonify({'reason': reason, 'years': [
+        {'year': w['start'].year, 'label': w['label'], 'recorder_days': w['recorder_days']}
+        for w in windows[-2::-1] if w['recorder_days']]})
 
 
 @pam_bp.route('/<lang_code>/pam/api/report/boundaries/search')
@@ -312,6 +334,8 @@ def _report_start(lang_code):
     verified_only = form.get('verified_only') == '1'
     min_detections = report_pam.clamp_min_detections(form.get('min_detections'))
     exact_coords = pam_access.can_manage_institutions(current_user, [inst.id])
+    compare = form.get('compare') == '1'
+    compare_from = form.get('compare_from', type=int)
     if verified_only:
         with get_pam_engine().connect() as conn:
             n_days, _n_species, days_any = report_pam.count_verified(
@@ -329,8 +353,8 @@ def _report_start(lang_code):
     inst_name = _inst_name(inst, lang)
     inst_id = inst.id
     filename = (f"PAM_report_{rk.safe_filename(inst.code or inst.name_en or str(inst.id))}_"
-                f"{start.isoformat()}_{end.isoformat()}{'_verified' if verified_only else ''}.docx")
-    store.update(job_id, filename=filename)
+                f"{start.isoformat()}_{end.isoformat()}{'_verified' if verified_only else ''}")
+    store.update(job_id, filename=filename + '.docx')
     app = current_app._get_current_object()
     user_agent = app.config.get('REPORT_TILE_USER_AGENT', 'biomon-report/1.0 (+https://biomon.app)')
     tile_dir = os.path.join(app.instance_path, 'report_tiles')
@@ -346,8 +370,13 @@ def _report_start(lang_code):
             report = report_pam.collect(
                 conn, inst_id, start, end, threshold=threshold, verified_only=verified_only,
                 min_detections=min_detections, exact_coords=exact_coords,
+                compare=compare, compare_from=compare_from,
                 species_condition=species_condition, species_params=species_params,
                 score_sql=_confidence_value_sql(), score_filter_sql=_confidence_filter_sql())
+        # Known only now: the switch may be on with nothing to compare with.
+        years = report['compare']['years'] if report.get('compare') else None
+        store.update(job_id, filename=filename + (
+            f"_years_{years[0]['start'].year}-{years[-1]['start'].year}" if years else '_single_period') + '.docx')
         progress(25)
         tiles = rk.TileFetcher(tile_dir, user_agent,
                                enabled=app.config.get('REPORT_BASEMAP', True))
